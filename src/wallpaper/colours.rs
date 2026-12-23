@@ -23,43 +23,6 @@ const AFTER_CHANGE: Duration = Duration::from_millis(1500);
 /// How see-through the island stays.
 const TINT_ALPHA: u8 = 0xB8;
 
-/// How many colours the band beside the dock has, from end to end.
-const BAND: usize = 12;
-/// How far around it (in picture widths) each of them looks.
-const BAND_BLUR: f32 = 0.1;
-/// How light they are (0..=1): seen, and white icons still read on them.
-const BAND_LIGHT: (f32, f32) = (0.26, 0.46);
-const BAND_COLOUR: f32 = 0.65;
-
-/// The picture's colours from left to right, once it has been looked at.
-static FROM_LEFT: Mutex<Vec<Rgba>> = Mutex::new(Vec::new());
-
-pub fn band() -> Vec<Rgba> {
-    FROM_LEFT.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
-
-/// The picture (`w` wide) blurred into one line. What is light in it counts
-/// most, so a picture that is black along the edge still gives its colours.
-fn band_of(w: usize, bgra: &[u8]) -> Vec<Rgba> {
-    let one = |i: usize| {
-        let at = i as f32 / (BAND - 1) as f32;
-        let mut sum = [0f32; 4];
-        for (n, px) in bgra.chunks_exact(4).enumerate() {
-            let far = ((n % w) as f32 / (w - 1).max(1) as f32 - at) / BAND_BLUR;
-            let light = f32::from(px[0].max(px[1]).max(px[2])) / 255.0;
-            let weight = (-0.5 * far * far).exp() * (light * light + 1e-6);
-            for (s, c) in sum.iter_mut().zip([px[2], px[1], px[0], 255]) {
-                *s += f32::from(c) / 255.0 * weight;
-            }
-        }
-        let [r, g, b, all] = sum;
-        let all = all.max(f32::MIN_POSITIVE);
-        let (h, s, v) = rgb_to_hsv(r / all, g / all, b / all);
-        rgb(h, s.min(BAND_COLOUR), v.clamp(BAND_LIGHT.0, BAND_LIGHT.1), 0xFF)
-    };
-    if w == 0 { Vec::new() } else { (0..BAND).map(one).collect() }
-}
-
 /// The picture looked at last, and when it was written.
 static SEEN: Mutex<Option<(String, Option<SystemTime>)>> = Mutex::new(None);
 
@@ -122,11 +85,9 @@ pub fn look(changed: bool, tx: EventSender) {
         if seen.as_ref() == Some(&now) {
             return;
         }
-        let Some((w, _, px)) = std::fs::read(&path).ok().and_then(|b| decode_pixels(&b, LOOK_PX).ok()) else { return };
+        let Some((_, _, px)) = std::fs::read(&path).ok().and_then(|b| decode_pixels(&b, LOOK_PX).ok()) else { return };
         *seen = Some(now);
-        let line = band_of(w as usize, &px);
-        let new_band = std::mem::replace(&mut *FROM_LEFT.lock().unwrap_or_else(|e| e.into_inner()), line.clone()) != line;
-        if config::set_wallpaper_theme(theme_of(&px)) || new_band {
+        if config::set_wallpaper_theme(theme_of(&px)) {
             tx.send(AppEvent::WallpaperColours);
         }
     });
@@ -162,19 +123,6 @@ mod tests {
     fn reds_on_both_sides_of_zero_stay_red() {
         let t = theme_of(&[fill(220, 20, 40, 10), fill(220, 40, 20, 10)].concat());
         assert!(t.accent.0 > t.accent.1 && t.accent.0 > t.accent.2 && t.accent.1.abs_diff(t.accent.2) < 12, "{t:?}");
-    }
-
-    #[test]
-    fn the_band_has_the_pictures_colours_in_their_places() {
-        // Purple on the left and blue on the right, over a black half.
-        let row = [fill(150, 90, 230, 32), fill(20, 60, 200, 32)].concat();
-        let c = band_of(64, &[row, fill(0, 0, 0, 64 * 3)].concat());
-        assert_eq!(c.len(), BAND);
-        assert!(c[0].0 > c[0].1 && c[BAND - 1].0 < c[BAND - 1].1, "{c:?}");
-        let light = |c: &Rgba| f32::from(c.0.max(c.1).max(c.2)) / 255.0;
-        assert!(c.iter().all(|c| light(c) >= BAND_LIGHT.0 - 0.01 && light(c) <= BAND_LIGHT.1 + 0.01), "{c:?}");
-        // A black picture: dark grey, not black.
-        assert!(band_of(8, &fill(0, 0, 0, 64)).iter().all(|c| c.0 == c.2 && c.0 > 50));
     }
 
     #[test]

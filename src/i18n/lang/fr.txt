@@ -649,8 +649,8 @@ The closed island stays a thin line; hover it to see the music	L'îlot fermé re
 Song title on the closed island	Titre du morceau sur l'île fermée
 Wider while music plays, with the title and artist beside the cover	Plus large pendant la musique, avec le titre et l'artiste à côté de la pochette
 Windows go under the dock	Les fenêtres passent sous le dock
-Wallpaper colours beside the dock	Couleurs du fond d'écran à côté du dock
-With Auto-hide off: a soft blur instead of the bare desktop	Masquage auto désactivé : un flou doux à la place du bureau vide
+Glass beside the dock	Verre à côté du dock
+With Auto-hide off: the rest of its edge is glass too	Masquage auto désactivé : le reste du bord est aussi en verre
 With Auto-hide off: maximised windows fill the screen	Masquage auto désactivé : les fenêtres agrandies occupent tout l'écran
 Line on Show desktop	Ligne sur Afficher le Bureau
 Without it, the strip lights up only under the pointer	Sans elle, la bande ne s'allume que sous le pointeur

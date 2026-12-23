@@ -625,8 +625,8 @@ Windows didn't take the picture	Windows resmi kabul etmedi
 Windows didn't turn {} on	Windows şunu açmadı: {}
 Windows features	Windows özellikleri
 Windows go under the dock	Pencereler dock'un altına uzanır
-Wallpaper colours beside the dock	Dock'un yanında duvar kâğıdı renkleri
-With Auto-hide off: a soft blur instead of the bare desktop	Otomatik gizleme kapalıyken: boş masaüstü yerine yumuşak bir bulanıklık
+Glass beside the dock	Dock'un yanında cam
+With Auto-hide off: the rest of its edge is glass too	Otomatik gizleme kapalıyken: kenarın geri kalanı da cam olur
 Windows has no support for this file's format	Windows bu dosyanın biçimini desteklemiyor
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows Bluetooth cihazlarınızı bulamadı. Windows'un kendi Bluetooth sayfası da aramaya devam ediyorsa Windows sorunu araştırabilir.
 Windows kept {} on	Windows şunu açık bıraktı: {}

@@ -664,8 +664,8 @@ Windows didn't take the picture	Windows לא קיבל את התמונה
 Windows didn't turn {} on	Windows לא הפעיל את {}
 Windows features	תכונות Windows
 Windows go under the dock	חלונות נכנסים מתחת לתחנת העגינה
-Wallpaper colours beside the dock	צבעי הרקע לצד תחנת העגינה
-With Auto-hide off: a soft blur instead of the bare desktop	כשההסתרה האוטומטית כבויה: טשטוש רך במקום שולחן העבודה הריק
+Glass beside the dock	זכוכית לצד תחנת העגינה
+With Auto-hide off: the rest of its edge is glass too	כשההסתרה האוטומטית כבויה: גם שאר השוליים מזכוכית
 Windows has no support for this file's format	Windows לא תומך בפורמט של הקובץ
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows לא מצא את התקני ה-Bluetooth שלך. אם גם דף ה-Bluetooth שלו ממשיך לחפש, Windows יכול לאתר את הבעיה.
 Windows kept {} on	Windows השאיר את {} מופעל

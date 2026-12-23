@@ -649,8 +649,8 @@ The closed island stays a thin line; hover it to see the music	Закрытый 
 Song title on the closed island	Название песни на закрытом острове
 Wider while music plays, with the title and artist beside the cover	Шире, пока играет музыка: название и исполнитель рядом с обложкой
 Windows go under the dock	Окна заходят под док
-Wallpaper colours beside the dock	Цвета обоев рядом с доком
-With Auto-hide off: a soft blur instead of the bare desktop	При выключенном автоскрытии: мягкое размытие вместо пустого рабочего стола
+Glass beside the dock	Стекло рядом с доком
+With Auto-hide off: the rest of its edge is glass too	При выключенном автоскрытии: остальная часть края тоже стеклянная
 With Auto-hide off: maximised windows fill the screen	При выключенном автоскрытии: развернутые окна занимают весь экран
 Line on Show desktop	Линия на «Показать рабочий стол»
 Without it, the strip lights up only under the pointer	Без неё полоса подсвечивается только под указателем

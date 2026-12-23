@@ -544,6 +544,12 @@ impl IslandVisual {
         Ok(())
     }
 
+    /// Only the blur and the tint, with no light on it and no edge: a layer
+    /// over what is behind it, not a pane. After `set_theme`.
+    pub fn without_shine(&self) -> Result<()> {
+        self.shine.show(false, false)
+    }
+
     /// Shows or hides the whole island (fullscreen apps, tray "Pause").
     pub fn set_visible(&self, visible: bool) -> Result<()> {
         self.root.SetIsVisible(visible)
