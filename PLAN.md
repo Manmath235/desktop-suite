@@ -1,0 +1,49 @@
+# Gap analysis and implementation plan
+
+Audit date: 2026-12-23. Base: imported 0.4.1 source preview.
+
+## What has been checked
+- `node --test tests/*.test.cjs`: 27 of 27 pass.
+- Everything else below comes from reading documentation and part of the source. Nothing in Rust or WPF has been compiled or run: this PC has no Rust, MSVC or Windows SDK.
+- Source not yet read line by line: most native Rust modules (about 68,000 lines).
+
+## Status against the requirements
+"Present" means code exists, not that it works.
+
+| Area | Present | Missing or weak |
+|---|---|---|
+| Island | Expand/collapse, media, popups (volume, mic, brightness, Bluetooth, caps lock), coding activity, timer, calendar reminders | Usage and charging live only in the WPF companion; notification mirroring is stubbed (`src/setup/identity.rs`) |
+| Dock | Zoom, pins, drag, previews, jump lists, auto-hide, watchdog restore | Separate launch animation; custom icon packs |
+| Top bar | Small WPF strip (time, battery, buttons) | Wi-Fi, Bluetooth, CPU, RAM, media; configurable content; should be native |
+| AI | Hooks, session states, build/test summaries, one-time review dialog, Codex quota records | Claude quota has no supported local source; usage not in the island; Codex hook events unverified |
+| Pet | WPF shape with bob animation | Reactions to AI activity and completion, customisation, size |
+| System animations | Volume, brightness, Bluetooth popups; charging card; window snap tween | Low-battery alert, device indicators. Global open/close/minimise animation needs invasive hooks: not planned |
+| Control centre | Native quick controls | Verify on hardware |
+| Productivity | Search, clipboard, shelf, notes, calendar, todo, weather, timer, task manager | Verify; graphical window overview |
+| Drive | OAuth with PKCE, DPAPI token storage, two slots, search/recent/starred/shared, pins, synced folder | In WPF only; frequent folders; sync status; live sign-in never tested |
+| Settings | Native settings window; separate companion settings | Unify; profiles in native; automatic light/dark theme |
+| Installer and signing | Per-user self-installer, update and uninstall (`src/setup`) | Certificate generation, signing, MSIX, repair, rollback tests |
+
+## Problems found
+1. Product names are visible: settings window links ("PixelPerch project", "Support PixelPerch project"), the permission denial message in `hooks/permission.cjs`, and error text. MIT notices stay in `LICENSE` and `licenses/`.
+2. The companion polls every second and runs a permanent pet animation, against the performance requirement.
+3. The companion has its own themes and settings, so it looks and behaves like a second app.
+4. The companion uses headings and section labels the brief rules out.
+5. Upstream links and sponsor URL remain in `src/update/mod.rs`.
+6. CI runs only three test groups.
+
+## Plan
+1. **Toolchain** (needs approval): Rust stable MSVC, Visual Studio 2022 Build Tools with C++ and Windows SDK.
+2. **Baseline**: build, run all tests, launch with the taskbar replacement off; record idle CPU and RAM.
+3. **Design system**: one token set (colour, type, spacing, radius, motion) with light, dark and automatic themes, used by every native surface.
+4. **Cleanup**: remove visible names and upstream links.
+5. **Consolidate into Rust**: top bar, then charging and low-battery, usage in the island, pet, Drive. Retire each WPF part only once its native replacement is tested.
+6. **Gaps**: profiles, unified settings, icon packs, window overview, launch animation.
+7. **Signing and installer**: per-user code-signing certificate with non-exportable key, trust added only after approval, never a root CA. Extend `src/setup` rather than add a new installer.
+8. **Test and report**: functional, DPI, multi-monitor, recovery, performance.
+
+## Limits to expect
+- Claude subscription limits are shown as unavailable unless a supported source appears.
+- A self-signed certificate does not remove SmartScreen reputation warnings for other people.
+- Google Drive needs your own OAuth client, and a Workspace admin may block it.
+- Some tests need you: plugging in power, a second monitor, Google sign-in.
