@@ -428,7 +428,15 @@ fn advance() {
     });
 }
 
+/// Should it ever fail, the reason is left in the folder for temporary files.
+fn note_failures() {
+    std::panic::set_hook(Box::new(|e| {
+        let _ = std::fs::write(std::env::temp_dir().join("CatDogPets-error.txt"), format!("{} {e}", env!("CARGO_PKG_VERSION")));
+    }));
+}
+
 pub fn run() {
+    note_failures();
     unsafe {
         let mutex = CreateMutexW(null(), 0, w!("Local\\CatDogPets.SingleInstance"));
         if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {

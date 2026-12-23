@@ -44,6 +44,7 @@ Must (!(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Na
 $p = Start-Process "$app\CatDogPets.exe" -PassThru
 $front = [U]::GetForegroundWindow()
 Start-Sleep 4
+if ($p.HasExited) { "exit code {0:x}" -f $p.ExitCode; Get-Content $env:TEMP\CatDogPets-error.txt -ErrorAction Ignore; Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 1 -ErrorAction Ignore | ForEach-Object Message }
 Must (!$p.HasExited) 'runs'
 $pets = [U]::Pets(); Must ($pets.Count -eq 2) "two pets on the screen ($($pets.Count))"
 Must ($pets -notcontains [U]::GetForegroundWindow()) 'did not take the keyboard'
