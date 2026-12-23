@@ -131,7 +131,6 @@ Data folder	תיקיית הנתונים
 Data usage	שימוש בנתונים
 Date and time	תאריך ושעה
 Default apps	יישומי ברירת מחדל
-Delete it?	למחוק?
 Delete settings and history too	מחק גם הגדרות והיסטוריה
 Desktop PCs only	למחשבים שולחניים בלבד
 Device Manager	מנהל ההתקנים
@@ -316,7 +315,6 @@ Network connections	חיבורי רשת
 Network on the dock	רשת בתחנת העגינה
 Network speed always shown	מהירות הרשת מוצגת תמיד
 Never	אף פעם
-New note	פתק חדש
 New notifications drop down from the island	הודעות חדשות יורדות מהאי
 New notifications from your apps show up here	הודעות חדשות מהיישומים שלך יופיעו כאן
 New wallpaper every day	תמונת רקע חדשה בכל יום
@@ -330,7 +328,6 @@ No app is playing sound	אף יישום לא משמיע קול
 No app matches	אין יישום מתאים
 No lyrics for this track	אין מילים לשיר הזה
 No matches	אין תוצאות
-No more fit	אין מקום ליותר
 No networks found	לא נמצאו רשתות
 No output device	אין התקן פלט
 No paired devices	אין התקנים מותאמים
@@ -355,7 +352,6 @@ Not saved. There is a mistake in config.toml.	לא נשמר. יש שגיאה ב-
 Not supported on this Windows build	לא נתמך בגרסת Windows זו
 Not there now	לא נמצא כרגע
 Notch	מגרעת
-Notes	פתקים
 Nothing came out of that file	לא התקבל דבר מהקובץ
 Nothing copied yet	עדיין לא הועתק דבר
 Nothing counted here yet	עדיין לא נספר כאן דבר
@@ -465,8 +461,6 @@ Right	ימין
 Rose	ורד
 Same as Windows	כמו ב-Windows
 Saved as {}	נשמר בשם {}
-Saved just now	נשמר כרגע
-Saved {} ago	נשמר לפני {}
 Say Yes when Windows asks	לחץ "כן" כש-Windows ישאל
 Screen	מסך
 Screen time	זמן מסך
@@ -687,7 +681,6 @@ With more than one screen	עם יותר ממסך אחד
 Without it, right-click the island for Settings and Quit	בלעדיו, לחץ לחיצה ימנית על האי עבור הגדרות ויציאה
 Without it, the strip lights up only under the pointer	בלעדיו, הפס מואר רק מתחת למצביע
 Working on it…	עובד על זה…
-Write something down…	רשום משהו…
 W{}	שבוע {}
 Yesterday	אתמול
 You're all caught up	אין הודעות חדשות
@@ -800,7 +793,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -824,3 +816,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

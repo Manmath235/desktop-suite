@@ -133,7 +133,6 @@ Date and time	Дата и время
 Date on the island's clock	Дата на часах острова
 Day and month	День и месяц
 Default apps	Приложения по умолчанию
-Delete it?	Удалить?
 Delete settings and history too	Также удалить параметры и журнал
 Disconnect	Отключиться
 Display	Дисплей
@@ -288,7 +287,6 @@ Nearby sharing	Обмен с устройствами поблизости
 Needs Office or LibreOffice (free)	Нужен Office или LibreOffice (бесплатно)
 Needs a password: opening Windows' Wi-Fi list	Нужен пароль: открываем список Wi-Fi Windows
 Network and internet	Сеть и Интернет
-New note	Новая заметка
 New notifications drop down from the island	Новые уведомления выпадают из острова
 New notifications from your apps show up here	Здесь появляются новые уведомления от приложений
 New wallpaper every day	Новые обои каждый день
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	В этой сборке Wind
 No Wi-Fi adapter	Нет адаптера Wi-Fi
 No lyrics for this track	Нет текста для этой песни
 No matches	Нет совпадений
-No more fit	Больше не помещается
 No networks found	Сети не найдены
 No output device	Нет устройства вывода
 No paired devices	Нет сопряженных устройств
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	Не сохранено. В config
 Not supported on this Windows build	Не поддерживается в этой сборке Windows
 Not there now	Больше нет на месте
 Notch	Вырез
-Notes	Заметки
 Nothing came out of that file	При преобразовании не создано ни одного файла
 Nothing copied yet	Пока ничего не скопировано
 Nothing counted here yet	Экранное время ещё не записано
@@ -416,8 +412,6 @@ Right	Справа
 Rose	Роза
 Same as Windows	Как в Windows
 Saved as {}	Сохранено как {}
-Saved just now	Сохранено только что
-Saved {} ago	Сохранено {} назад
 Say Yes when Windows asks	Нажмите «Да», когда Windows спросит
 Screen	Экран
 Screen time	Экранное время
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Поиск Windows не з�
 With Auto-hide on	При включенном автоскрытии
 With more than one screen	При нескольких экранах
 Working on it…	Выполняется…
-Write something down…	Запишите что-нибудь…
 W{}	Нед. {}
 Yesterday	Вчера
 You're all caught up	Новых уведомлений нет
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

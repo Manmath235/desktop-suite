@@ -526,7 +526,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Bluetooth"), "", toggle("topbar", "bluetooth", |c| c.topbar.bluetooth)),
                 row(k!("Battery"), "", toggle("topbar", "battery", |c| c.topbar.battery)),
                 row(k!("Processor and memory"), k!("How busy they are, every 3 seconds"), toggle("topbar", "load", |c| c.topbar.load)),
-                row(k!("Weather"), k!("For the place chosen in the Widgets tab"), toggle("topbar", "weather", |c| c.topbar.weather)).apart(),
+                row(k!("Weather"), k!("Where you are, or for a town typed in the Widgets tab"), toggle("topbar", "weather", |c| c.topbar.weather)).apart(),
                 row(k!("Next event"), k!("From your calendars and reminders, a week ahead"), toggle("topbar", "event", |c| c.topbar.event)),
             ],
         },

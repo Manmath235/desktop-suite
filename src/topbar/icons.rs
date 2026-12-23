@@ -3,6 +3,7 @@
 
 use windows::Win32::Foundation::POINT;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree, CoUninitialize};
+use windows::Win32::UI::HiDpi::GetDpiForSystem;
 use windows::Win32::UI::Shell::{FOLDERVIEWMODE, FWF_NOICONS, IFolderView2, SVGIO_ALLVIEW};
 use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
 use windows::core::{Interface, Result};
@@ -35,6 +36,7 @@ fn places() -> Result<Vec<RectI>> {
         }
         let (mut mode, mut icon) = (FOLDERVIEWMODE::default(), 0);
         view.GetViewModeAndIconSize(&mut mode, &mut icon)?;
+        let icon = icon_px(icon, GetDpiForSystem());
         let mut cell = POINT::default();
         view.GetSpacing(&mut cell)?;
         let origin = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
@@ -49,6 +51,12 @@ fn places() -> Result<Vec<RectI>> {
         }
         Ok(all)
     }
+}
+
+/// How large the icons' pictures are (px). Explorer says -1 for its usual
+/// ones: 48 at 100%.
+fn icon_px(said: i32, dpi: u32) -> i32 {
+    if said > 0 { said } else { (48 * dpi / 96) as i32 }
 }
 
 /// The cell of an icon whose picture's corner is `at`: the picture is in its
@@ -87,6 +95,13 @@ mod tests {
 
     fn at(col: i32, row: i32) -> RectI {
         cell_of((col * CELL.0 + 17, row * CELL.1 + 2), 60, CELL)
+    }
+
+    #[test]
+    fn the_usual_icons_have_a_size_too() {
+        assert_eq!((icon_px(-1, 120), icon_px(0, 96), icon_px(96, 120)), (60, 48, 96));
+        // As seen on a screen at 125%.
+        assert_eq!(cell_of((17, 5), icon_px(-1, 120), (95, 110)), RectI { left: 0, top: 5, right: 95, bottom: 115 });
     }
 
     #[test]

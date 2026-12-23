@@ -420,12 +420,16 @@ impl Mind {
     /// Milliseconds to the next frame: quick when it moves, slow at rest.
     pub fn frame_ms(&self) -> u32 {
         match self.act {
-            Act::Idle | Act::Sit | Act::Tired => 45,
-            Act::Sleep => 90,
-            _ => 15,
+            Act::Idle | Act::Sit | Act::Tired => 60,
+            Act::Sleep => 125,
+            _ => MOVING_MS,
         }
     }
 }
+
+/// Between frames while it moves: about 30 a second, as smooth as it needs to
+/// be at its size and at half the work of 60.
+pub const MOVING_MS: u32 = 30;
 
 /// How far the eyes are open for blinking: closed for a moment every few
 /// seconds, at another time in each stretch of four.

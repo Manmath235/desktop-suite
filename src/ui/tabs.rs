@@ -1,7 +1,7 @@
 //! The row of panel tabs at the top of the expanded island.
 
 use crate::i18n::tr;
-use crate::layout::RectF;
+use crate::layout::{BODY_TOP, CAP_H, RectF};
 use crate::panels::PanelId;
 use crate::ui::hit::{Action, HitRegion};
 use crate::config::Rgba;
@@ -12,8 +12,15 @@ const TAB_SIZE: f32 = 32.0;
 /// The room between a tab's content and the island's sides and bottom.
 const PANEL_INSET: f32 = 16.0;
 const TAB_GAP: f32 = 4.0;
-/// The corners of the light around a tab's icon.
+/// The corners of the light around a tab's icon, and of the open one's mark.
 const TAB_LIGHT_R: f32 = 9.0;
+/// The mark behind the open tab's icon.
+const MARK_W: f32 = 34.0;
+const MARK_ALPHA: u8 = 0x70;
+/// From the first and last tab to the ends of their pill.
+const CAP_PAD: f32 = 6.0;
+/// Between the body's top and what a tab shows.
+const BODY_PAD: f32 = 14.0;
 
 /// Kept free on both sides of the tabs: an arrow to update with fits there.
 const SIDE: f32 = 44.0;
@@ -30,6 +37,16 @@ fn row(full: RectF, tabs: usize) -> (f32, f32) {
     (full.x + (full.w - n * step) / 2.0, step)
 }
 
+/// The tabs' pill in the open floating island: as wide as they are, or as the
+/// island while an update button is beside them.
+pub fn cap_rect(full: RectF, tabs: usize, update: bool) -> RectF {
+    if update {
+        return RectF { h: CAP_H, ..full };
+    }
+    let (x, step) = row(full, tabs);
+    RectF { x: x - CAP_PAD, y: full.y, w: tabs.max(1) as f32 * step + 2.0 * CAP_PAD, h: CAP_H }
+}
+
 /// The update button's place right of `tabs` tabs: a word, or only an arrow
 /// where there is little room.
 fn update_place(full: RectF, tabs: usize, word_w: f32) -> RectF {
@@ -40,10 +57,13 @@ fn update_place(full: RectF, tabs: usize, word_w: f32) -> RectF {
 }
 
 /// A new version can be put in place.
-pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<HitRegion>) {
+pub fn draw_update(p: &mut Painter, full: RectF, cap: bool, tabs: usize, hits: &mut Vec<HitRegion>) {
     let st = TextStyle { size: 11.5, weight: 700, color: INK, align: Align::Center, ..TextStyle::default() };
     let word = tr("Update");
-    let r = update_place(full, tabs, p.text_width(word, &st).ceil() + 20.0);
+    let mut r = update_place(full, tabs, p.text_width(word, &st).ceil() + 20.0);
+    if cap {
+        r.y = full.y + (CAP_H - r.h) / 2.0;
+    }
     let accent = p.theme.accent;
     p.round_rect(r, r.h / 2.0, accent);
     if r.w < UPDATE_W {
@@ -100,30 +120,34 @@ impl TabSlide {
     }
 }
 
-/// Draws tab icons centred in the top row (the active one bright with a dot
-/// under it) and returns the remaining area.
-pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, marker: Option<Marker>, hits: &mut Vec<HitRegion>) -> RectF {
+/// Draws tab icons centred in the top row (the open one on a mark in the
+/// accent colour) and returns the remaining area. With `cap` the row is a pill
+/// of its own, the area in the body below it.
+pub fn draw_tabs(p: &mut Painter, full: RectF, cap: bool, order: &[PanelId], active: PanelId, marker: Option<Marker>, hits: &mut Vec<HitRegion>) -> RectF {
     let (mut x, step) = row(full, order.len());
-    let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + 4.0;
+    let y = full.y + (TAB_ROW_HEIGHT - TAB_SIZE) / 2.0 + if cap { 0.0 } else { 4.0 };
     let theme = p.theme.clone();
-    let left = x;
-    for (index, &id) in order.iter().enumerate() {
+    let cell = |x: f32| RectF { x, y: y + 1.0, w: step, h: TAB_SIZE - 2.0 };
+    if let Some(index) = order.iter().position(|id| *id == active) {
+        let m = marker.unwrap_or_else(|| Marker::resting(index));
+        let w = MARK_W.min(step) + 10.0 * m.stretch;
+        let c = cell(x + m.slot * step);
+        p.round_rect(RectF { x: c.x + (step - w) / 2.0, w, ..c }, TAB_LIGHT_R, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, MARK_ALPHA));
+    }
+    for &id in order {
         let r = RectF { x, y, w: step, h: TAB_SIZE };
         let selected = id == active;
         let color = if selected { theme.text } else { theme.subtext };
-        // The dot's room is below the icon, so the icon's middle is not the cell's.
-        let icon = RectF { h: TAB_SIZE - 6.0, ..r };
+        let icon = cell(x);
         p.icon(id.glyph(), icon, 15.0, color);
-        p.light_as(RectF { x: icon.x + 1.0, w: icon.w - 2.0, ..icon }, TAB_LIGHT_R);
-        if selected {
-            let dot = marker.unwrap_or_else(|| Marker::resting(index));
-            let center = left + (dot.slot + 0.5) * step;
-            let w = 4.0 + 10.0 * dot.stretch;
-            let rect = RectF { x: center - w / 2.0, y: r.y + TAB_SIZE - 6.0, w, h: 4.0 };
-            p.round_rect(rect, 1.0 + dot.stretch, theme.text);
-        }
+        let w = MARK_W.min(step);
+        p.light_as(RectF { x: icon.x + (step - w) / 2.0, w, ..icon }, TAB_LIGHT_R);
         hits.push(HitRegion { rect: r, action: Action::SelectTab(id), drag: false });
         x += step;
+    }
+    if cap {
+        let y = full.y + BODY_TOP + BODY_PAD;
+        return RectF { x: full.x + PANEL_INSET, y, w: full.w - 2.0 * PANEL_INSET, h: full.y + full.h - y - PANEL_INSET };
     }
     // The same room at the sides and below (#22).
     RectF { x: full.x + PANEL_INSET, y: full.y + TAB_ROW_HEIGHT + 6.0, w: full.w - 2.0 * PANEL_INSET, h: full.h - TAB_ROW_HEIGHT - 6.0 - PANEL_INSET }
@@ -193,6 +217,17 @@ mod tests {
             assert!(r.x >= x + n as f32 * step && r.x + r.w <= w, "{w} {n}");
         }
         assert_eq!(update_place(full(560.0), 6, UPDATE_W).w, UPDATE_W);
+    }
+
+    #[test]
+    fn the_cap_holds_every_tab_and_stays_within_the_island() {
+        let full = |w| RectF { x: 0.0, y: 0.0, w, h: 356.0 };
+        for (w, n) in [(520.0, 16), (700.0, 16), (700.0, 5), (700.0, 1)] {
+            let (c, (x, step)) = (cap_rect(full(w), n, false), row(full(w), n));
+            assert!(c.x <= x && c.x + c.w >= x + n as f32 * step, "{w} {n}");
+            assert!(c.x >= 0.0 && c.x + c.w <= w);
+            assert_eq!(cap_rect(full(w), n, true).w, w, "room for the update button");
+        }
     }
 
     #[test]

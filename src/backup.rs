@@ -23,7 +23,6 @@ use windows::core::{HSTRING, w};
 
 use crate::calendar::remind::Reminder;
 use crate::config::data_dir;
-use crate::notes::Note;
 use crate::todo::Todo;
 use crate::{kept, log};
 
@@ -46,6 +45,15 @@ const BEFORE: &str = "before-restore";
 const KEPT: usize = 5;
 /// How long the copy that asked may take to end.
 const ENDING: Duration = Duration::from_secs(10);
+
+/// A note of the Notes tab there was once (tasks took its place). What was
+/// written there stays in the data folder and in backups.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Note {
+    text: String,
+    /// When it was last written in (ms since 1970).
+    at_ms: i64,
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Backup {

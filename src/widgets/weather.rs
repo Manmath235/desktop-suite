@@ -1,7 +1,16 @@
-//! Weather from Open-Meteo (free, no account). Asked only once the user has
-//! typed a place; the place's name and position are all that is sent.
+//! Weather from Open-Meteo (free, no account), for where this PC is or for a
+//! town the user typed. The town's name, or the position Windows gives to about
+//! ten kilometres, is all that is sent. Windows' own Location switch decides
+//! whether there is one.
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
+use windows::Devices::Geolocation::Geolocator;
+use windows::Foundation::{PropertyValue, IReference, TimeSpan};
+use windows::Win32::Globalization::GetUserDefaultGeoName;
+use windows::core::Interface;
 
 use super::sky::Sky;
 use crate::calendar::dates::Day;
@@ -41,6 +50,8 @@ pub struct Report {
 pub enum Trouble {
     NoSuchPlace,
     Offline,
+    /// Windows didn't say where this PC is (Location may be off).
+    NotLocated,
 }
 
 /// A WMO weather code's picture and words (in English: `tr` where shown).
@@ -200,9 +211,62 @@ fn locate(net: &Net, asked: &str) -> windows::core::Result<Result<Place, Trouble
     Ok(hits.into_iter().next().map(|h| h.place).ok_or(Trouble::NoSuchPlace))
 }
 
+/// Where this PC is, and when Windows said so.
+static HERE: Mutex<Option<(Instant, Place)>> = Mutex::new(None);
+/// Asking Windows again is of no use sooner: weather is the same all around.
+const HERE_KEEPS: Duration = Duration::from_secs(3 * 60 * 60);
+const MINUTE: i64 = 60 * 10_000_000;
+
+/// The country Windows is set to ("IN"), for °C or °F.
+fn home_country() -> String {
+    let mut name = [0u16; 8];
+    let n = unsafe { GetUserDefaultGeoName(&mut name) }.max(1) as usize;
+    String::from_utf16_lossy(&name[..(n - 1).min(name.len())])
+}
+
+/// A position as it is sent: to a tenth of a degree, about ten kilometres.
+fn roughly(at: (f64, f64)) -> (f64, f64) {
+    let r = |v: f64| (v * 10.0).round() / 10.0;
+    (r(at.0), r(at.1))
+}
+
+/// Where this PC is, from Windows' location service; `None` when it won't say.
+fn here() -> Option<Place> {
+    if let Some((at, p)) = HERE.lock().ok()?.as_ref().filter(|(at, _)| at.elapsed() < HERE_KEEPS) {
+        log::debug(&format!("the position is from {} s ago", at.elapsed().as_secs()));
+        return Some(p.clone());
+    }
+    let ask = || -> windows::core::Result<Place> {
+        let g = Geolocator::new()?;
+        // A town's worth is enough: from the networks around, not a receiver.
+        let metres: IReference<u32> = PropertyValue::CreateUInt32(5000)?.cast()?;
+        g.SetDesiredAccuracyInMeters(&metres)?;
+        let found = g.GetGeopositionAsyncWithAgeAndTimeout(TimeSpan { duration: 60 * MINUTE }, TimeSpan { duration: MINUTE / 3 })?.join()?;
+        let p = found.Coordinate()?.Point()?.Position()?;
+        // Few PCs have a service that names the town.
+        let civic = found.CivicAddress().ok();
+        let text = |s: Option<windows::core::HSTRING>| s.map(|s| s.to_string_lossy()).filter(|s| !s.trim().is_empty());
+        let town = text(civic.as_ref().and_then(|c| c.City().ok()));
+        let country = text(civic.and_then(|c| c.Country().ok())).filter(|c| c.len() == 2);
+        Ok(Place { name: town.unwrap_or_else(|| crate::i18n::tr("Your location").into()), country: country.unwrap_or_else(home_country), at: roughly((p.Latitude, p.Longitude)) })
+    };
+    match ask() {
+        Ok(p) => {
+            if let Ok(mut h) = HERE.lock() {
+                *h = Some((Instant::now(), p.clone()));
+            }
+            Some(p)
+        }
+        Err(e) => {
+            log::debug(&format!("Windows gave no position: {:#010x}", e.code().0));
+            None
+        }
+    }
+}
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
-    let place = match locate(&net, asked)? {
+    let place = match if asked.is_empty() { Ok(here().ok_or(Trouble::NotLocated)) } else { locate(&net, asked) }? {
         Ok(p) => p,
         Err(t) => return Ok(Err(t)),
     };
@@ -229,7 +293,8 @@ pub fn find(asked: String, tx: EventSender) {
     });
 }
 
-/// Asks in the background; `AppEvent::Weather` brings the answer.
+/// Asks in the background, for where this PC is when `place` is empty;
+/// `AppEvent::Weather` brings the answer.
 pub fn fetch(place: String, tx: EventSender) {
     crate::net::spawn("weather", move || {
         let answer = look_up(&place).unwrap_or_else(|e| {
@@ -249,6 +314,23 @@ mod tests {
 
     fn london() -> Place {
         Place { name: "London".into(), country: "GB".into(), at: (51.5, -0.12) }
+    }
+
+    #[test]
+    fn a_position_is_sent_only_roughly() {
+        assert_eq!(roughly((22.57264, 88.36389)), (22.6, 88.4));
+        assert_eq!(roughly((-33.86, -0.04)), (-33.9, -0.0));
+    }
+
+    /// Says only whether it worked: where this PC is is nobody's business.
+    #[test]
+    #[ignore = "asks Windows for this PC's position, and the internet"]
+    fn live_here() {
+        let at = Instant::now();
+        let p = here().expect("Windows said where");
+        println!("located in {:?}, named: {}, country known: {}", at.elapsed(), p.name != "Your location", p.country.len() == 2);
+        let r = look_up("").unwrap().expect("weather");
+        println!("{} days, {}", r.days.len(), r.words);
     }
 
     #[test]

@@ -7,7 +7,7 @@
 use std::cell::Cell;
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, RGN_OR, SetWindowRgn};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, GWLP_USERDATA, GetWindowLongPtrW, IDC_ARROW, LoadCursorW,
@@ -157,10 +157,14 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
 }
 
-/// Limits the window to `rect` in window pixels, or restores the whole frame.
-pub fn set_region(hwnd: HWND, rect: Option<crate::layout::RectI>) {
+/// Limits the window to `rects` in window pixels; none restores the whole frame.
+pub fn set_region(hwnd: HWND, rects: &[crate::layout::RectI]) {
     unsafe {
-        let region = rect.map(|r| CreateRectRgn(r.left, r.top, r.right, r.bottom));
+        let region = rects.iter().map(|r| CreateRectRgn(r.left, r.top, r.right, r.bottom)).reduce(|all, one| {
+            CombineRgn(Some(all), Some(all), Some(one), RGN_OR);
+            let _ = DeleteObject(one.into());
+            all
+        });
         if region.is_some_and(|r| r.is_invalid()) || SetWindowRgn(hwnd, region, true) == 0 {
             // Windows takes ownership only on success. Never catch clicks on the whole frame by mistake.
             if let Some(r) = region {

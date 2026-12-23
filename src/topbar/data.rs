@@ -190,8 +190,6 @@ pub struct Weather {
 /// What the weather pill says.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sky {
-    /// The user hasn't named a place, and none is guessed.
-    NoPlace,
     Waiting,
     Is(Box<Report>),
     Unknown(Trouble),
@@ -215,7 +213,7 @@ impl Weather {
 
     /// The place to ask for now, if it is time to.
     pub fn due(&mut self, now: u64) -> Option<String> {
-        if self.place.is_empty() || self.asked.is_some_and(|t| now.saturating_sub(t) < self.wait()) {
+        if self.asked.is_some_and(|t| now.saturating_sub(t) < self.wait()) {
             return None;
         }
         self.asked = Some(now);
@@ -236,7 +234,6 @@ impl Weather {
 
     pub fn sky(&self, now: u64) -> Sky {
         match (&self.report, self.trouble) {
-            _ if self.place.is_empty() => Sky::NoPlace,
             (Some((r, at)), _) if now.saturating_sub(*at) < STALE => Sky::Is(Box::new(r.clone())),
             (_, Some(t)) => Sky::Unknown(t),
             (Some(_), None) => Sky::Unknown(Trouble::Offline),
@@ -305,11 +302,13 @@ mod tests {
     }
 
     #[test]
-    fn no_place_no_question() {
+    fn without_a_place_it_asks_for_where_this_pc_is() {
         let mut w = Weather::default();
-        assert_eq!((w.due(0), w.sky(0)), (None, Sky::NoPlace));
+        assert_eq!((w.due(0).as_deref(), w.sky(0)), (Some(""), Sky::Waiting));
         w.follow("  ");
-        assert_eq!(w.due(0), None);
+        assert_eq!(w.due(1), None, "no place either: the same question");
+        w.answer("", &Err(Trouble::NotLocated), 2);
+        assert_eq!(w.sky(3), Sky::Unknown(Trouble::NotLocated));
         w.follow(" Pune ");
         assert_eq!((w.due(5).as_deref(), w.sky(5)), (Some("Pune"), Sky::Waiting));
         assert_eq!(w.due(6), None, "one question at a time");

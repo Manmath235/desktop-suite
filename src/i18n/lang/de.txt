@@ -133,7 +133,6 @@ Date and time	Datum und Uhrzeit
 Date on the island's clock	Datum auf der Uhr der Insel
 Day and month	Tag und Monat
 Default apps	Standard-Apps
-Delete it?	Löschen?
 Delete settings and history too	Auch Einstellungen und Verlauf löschen
 Disconnect	Trennen
 Display	Bildschirm
@@ -288,7 +287,6 @@ Nearby sharing	Umgebungsfreigabe
 Needs Office or LibreOffice (free)	Erfordert Office oder LibreOffice (kostenlos)
 Needs a password: opening Windows' Wi-Fi list	Kennwort nötig: WLAN-Liste von Windows wird geöffnet
 Network and internet	Netzwerk und Internet
-New note	Neue Notiz
 New notifications drop down from the island	Neue Benachrichtigungen klappen aus der Insel herunter
 New notifications from your apps show up here	Neue Benachrichtigungen Ihrer Apps erscheinen hier
 New wallpaper every day	Jeden Tag ein neuer Hintergrund
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	Nachtmodus kann in diesem Win
 No Wi-Fi adapter	Kein WLAN-Adapter
 No lyrics for this track	Kein Songtext für diesen Titel
 No matches	Keine Treffer
-No more fit	Kein Platz mehr
 No networks found	Keine Netzwerke gefunden
 No output device	Kein Ausgabegerät
 No paired devices	Keine gekoppelten Geräte
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	Nicht gespeichert. In config.toml 
 Not supported on this Windows build	In diesem Windows-Build nicht unterstützt
 Not there now	Nicht mehr da
 Notch	Notch
-Notes	Notizen
 Nothing came out of that file	Die Konvertierung hat keine Datei erzeugt
 Nothing copied yet	Noch nichts kopiert
 Nothing counted here yet	Noch keine Bildschirmzeit erfasst
@@ -416,8 +412,6 @@ Right	Rechts
 Rose	Rosé
 Same as Windows	Wie Windows
 Saved as {}	Gespeichert als {}
-Saved just now	Gerade gespeichert
-Saved {} ago	Vor {} gespeichert
 Say Yes when Windows asks	Bestätigen Sie mit „Ja“, wenn Windows fragt
 Screen	Bildschirm
 Screen time	Bildschirmzeit
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Die Windows-Suche läuft ni
 With Auto-hide on	Bei automatischem Ausblenden
 With more than one screen	Mit mehreren Bildschirmen
 Working on it…	Wird ausgeführt…
-Write something down…	Etwas notieren…
 W{}	KW {}
 Yesterday	Gestern
 You're all caught up	Alles erledigt
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

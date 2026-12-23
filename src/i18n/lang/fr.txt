@@ -133,7 +133,6 @@ Date and time	Date et heure
 Date on the island's clock	Date sur l'horloge de l'îlot
 Day and month	Jour et mois
 Default apps	Applications par défaut
-Delete it?	Le supprimer ?
 Delete settings and history too	Supprimer aussi les paramètres et l'historique
 Disconnect	Se déconnecter
 Display	Écran
@@ -288,7 +287,6 @@ Nearby sharing	Partage de proximité
 Needs Office or LibreOffice (free)	Nécessite Office ou LibreOffice (gratuit)
 Needs a password: opening Windows' Wi-Fi list	Mot de passe requis : ouverture de la liste Wi-Fi de Windows
 Network and internet	Réseau et Internet
-New note	Nouvelle note
 New notifications drop down from the island	Les nouvelles notifications descendent de l'îlot
 New notifications from your apps show up here	Les nouvelles notifications de vos applications s'affichent ici
 New wallpaper every day	Nouveau fond d'écran chaque jour
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	Impossible de modifier l'écl
 No Wi-Fi adapter	Aucune carte Wi-Fi
 No lyrics for this track	Pas de paroles pour ce titre
 No matches	Aucun résultat
-No more fit	Plus de place
 No networks found	Aucun réseau trouvé
 No output device	Aucun périphérique de sortie
 No paired devices	Aucun appareil associé
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	Non enregistré. Il y a une erreur
 Not supported on this Windows build	Non pris en charge sur cette build de Windows
 Not there now	Introuvable
 Notch	Encoche
-Notes	Notes
 Nothing came out of that file	La conversion n’a produit aucun fichier
 Nothing copied yet	Rien n'a encore été copié
 Nothing counted here yet	Aucun temps d’écran enregistré
@@ -416,8 +412,6 @@ Right	Droite
 Rose	Rose
 Same as Windows	Comme Windows
 Saved as {}	Enregistré sous {}
-Saved just now	Enregistré à l'instant
-Saved {} ago	Enregistré il y a {}
 Say Yes when Windows asks	Répondez Oui quand Windows le demande
 Screen	Écran
 Screen time	Temps d'écran
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	La recherche Windows ne fon
 With Auto-hide on	Avec le masquage auto
 With more than one screen	Avec plusieurs écrans
 Working on it…	En cours…
-Write something down…	Notez quelque chose…
 W{}	S{}
 Yesterday	Hier
 You're all caught up	Vous êtes à jour
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

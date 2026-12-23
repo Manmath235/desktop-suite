@@ -328,6 +328,8 @@ fn draw_seek(p: &mut Painter, r: RectF, frac: f32, phase: Option<f32>, accent: R
 
 /// Lyrics kept for this many recent tracks.
 const LYRICS_CACHE: usize = 20;
+/// Paused, the song stays on the closed island this long, to be played on (ms).
+const LINGER_MS: u64 = 30_000;
 
 type TrackKey = (String, String);
 
@@ -423,6 +425,10 @@ pub struct MusicPanel {
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
     brands: Brands,
+    /// The closed island has buttons (`layout::has_buttons`).
+    buttons: bool,
+    /// When the song was paused.
+    paused_at: Option<u64>,
 }
 
 impl MusicPanel {
@@ -448,6 +454,20 @@ impl MusicPanel {
             last: None,
             places: Vec::new(),
             brands: Brands::default(),
+            buttons: false,
+            paused_at: None,
+        }
+    }
+
+    /// Notes a pause, by its button here or in the player itself.
+    fn note_pause(&mut self, was_playing: bool) {
+        match &self.snap {
+            Some(s) if !s.playing => {
+                if was_playing {
+                    self.paused_at = Some(now_ms());
+                }
+            }
+            _ => self.paused_at = None,
         }
     }
 
@@ -574,9 +594,11 @@ impl MusicPanel {
         if !matches!(a, MusicAction::Seek(_) | MusicAction::Switch) {
             self.pressed = Some((a, now));
         }
+        let was = self.snap.as_ref().is_some_and(|s| s.playing);
         if let Some(s) = &mut self.snap {
             local_update(s, a, now);
         }
+        self.note_pause(was);
         // A seek or track change is a real jump: don't hold the old time.
         self.shown_pos = None;
     }
@@ -740,9 +762,11 @@ impl Panel for MusicPanel {
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
+        self.buttons = ctx.cfg.island.music_title && crate::layout::has_buttons(&ctx.cfg.island, crate::layout::SizeClass::Music);
         match e {
             AppEvent::Media(snap) => {
                 let before = std::mem::replace(&mut self.snap, snap.clone());
+                self.note_pause(before.as_ref().is_some_and(|s| s.playing));
                 if let (Some(s), None) = (before, snap) {
                     self.last = Some(empty::Last { title: s.title, artist: s.artist, art: self.art.clone() });
                     self.places = empty::places(ctx.dev, &ctx.cfg.music.player, ctx.cfg.taskbar.pinned.as_deref().unwrap_or_default(), ctx.cfg.music.icons_only);
@@ -802,10 +826,11 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing {
+        let ends_ms = self.paused_at.filter(|_| self.buttons && !s.playing).map(|at| (at + LINGER_MS).saturating_sub(now_ms()) as u32);
+        if !s.playing && ends_ms.unwrap_or(0) == 0 {
             return None;
         }
-        let (lyric, next_lyric_ms) = if self.lyrics_on && self.closed_lyrics_on {
+        let (lyric, next_lyric_ms) = if s.playing && self.lyrics_on && self.closed_lyrics_on {
             let pos = estimate_position(s, now_ms());
             self.lines_for(&(s.title.clone(), s.artist.clone()))
                 .map(|lines| live_lyric(lines, pos))
@@ -816,11 +841,13 @@ impl Panel for MusicPanel {
         Some(Live {
             art: self.art.clone(),
             color: self.art_accent.unwrap_or(Rgba(0xFF, 0xFF, 0xFF, 0xFF)),
-            playing: true,
+            playing: s.playing,
             title: s.title.clone(),
             artist: s.artist.clone(),
             lyric,
             next_lyric_ms,
+            time: (self.buttons && s.duration_ms > 0).then(|| (estimate_position(s, now_ms()), s.duration_ms)),
+            ends_ms,
         })
     }
 }

@@ -12,7 +12,6 @@ mod backup;
 mod calendar;
 mod clipboard;
 mod controls;
-mod notes;
 mod notifications;
 mod config;
 mod events;

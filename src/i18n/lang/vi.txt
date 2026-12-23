@@ -133,7 +133,6 @@ Date and time	Ngày & giờ
 Date on the island's clock	Ngày trên đồng hồ của island
 Day and month	Ngày và tháng
 Default apps	Ứng dụng mặc định
-Delete it?	Xóa mục này?
 Delete settings and history too	Xóa cả cài đặt và lịch sử
 Disconnect	Ngắt kết nối
 Display	Hiển thị
@@ -290,7 +289,6 @@ Nearby sharing	Chia sẻ lân cận
 Needs Office or LibreOffice (free)	Cần Office hoặc LibreOffice (miễn phí)
 Needs a password: opening Windows' Wi-Fi list	Cần mật khẩu: đang mở danh sách Wi-Fi của Windows
 Network and internet	Mạng & Internet
-New note	Ghi chú mới
 New notifications drop down from the island	Thông báo mới trượt xuống từ island
 New notifications from your apps show up here	Thông báo mới từ ứng dụng của bạn sẽ hiện ở đây
 New wallpaper every day	Hình nền mới mỗi ngày
@@ -301,7 +299,6 @@ Night light can't be changed on this Windows build	Không thể đổi Ánh sán
 No Wi-Fi adapter	Không có bộ điều hợp Wi-Fi
 No lyrics for this track	Không có lời cho bài hát này
 No matches	Không có kết quả khớp
-No more fit	Không còn chỗ chứa thêm
 No networks found	Không tìm thấy mạng nào
 No output device	Không có thiết bị đầu ra
 No paired devices	Không có thiết bị đã ghép nối
@@ -324,7 +321,6 @@ Not saved. There is a mistake in config.toml.	Chưa lưu. Có lỗi trong config
 Not supported on this Windows build	Không được hỗ trợ trên bản dựng Windows này
 Not there now	Hiện không còn ở đó
 Notch	Notch
-Notes	Ghi chú
 Nothing came out of that file	Không lấy được gì từ tệp đó
 Nothing copied yet	Chưa sao chép gì
 Nothing counted here yet	Chưa ghi nhận thời gian sử dụng
@@ -418,8 +414,6 @@ Right	Phải
 Rose	Hồng
 Same as Windows	Giống Windows
 Saved as {}	Đã lưu thành {}
-Saved just now	Vừa lưu xong
-Saved {} ago	Đã lưu {} trước
 Say Yes when Windows asks	Chọn Có khi Windows hỏi
 Screen	Màn hình
 Screen time	Thời gian sử dụng
@@ -617,7 +611,6 @@ With Auto-hide on	Khi bật Tự động ẩn
 With more than one screen	Khi có nhiều hơn một màn hình
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…
-Write something down…	Ghi gì đó xuống…
 W{}	Tuần {}
 Yesterday	Hôm qua
 You're all caught up	Bạn đã xem hết rồi
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

@@ -17,7 +17,6 @@ pub enum PanelId {
     Agents,
     Calendar,
     Todo,
-    Notes,
     Widgets,
     Wallpapers,
     Search,
@@ -38,7 +37,6 @@ impl PanelId {
             PanelId::Agents => "agents",
             PanelId::Calendar => "calendar",
             PanelId::Todo => "todo",
-            PanelId::Notes => "notes",
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
             PanelId::Search => "search",
@@ -59,7 +57,6 @@ impl PanelId {
             "agents" => Some(PanelId::Agents),
             "calendar" => Some(PanelId::Calendar),
             "todo" => Some(PanelId::Todo),
-            "notes" => Some(PanelId::Notes),
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
             "search" => Some(PanelId::Search),
@@ -82,7 +79,6 @@ impl PanelId {
             PanelId::Agents => k!("Coding activity"),
             PanelId::Calendar => k!("Calendar"),
             PanelId::Todo => k!("Todo"),
-            PanelId::Notes => k!("Notes"),
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
             PanelId::Search => k!("Search"),
@@ -104,7 +100,6 @@ impl PanelId {
             PanelId::Agents => '\u{E943}',
             PanelId::Calendar => '\u{E787}',
             PanelId::Todo => '\u{E73A}',
-            PanelId::Notes => '\u{E70B}',
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
             PanelId::Search => '\u{E721}',
@@ -248,6 +243,10 @@ pub struct Live {
     pub lyric: Option<String>,
     /// Delay until the next lyric timestamp (ms), for a one-shot redraw.
     pub next_lyric_ms: Option<u32>,
+    /// Where the song is and how long it is (ms), where that is shown.
+    pub time: Option<(u64, u64)>,
+    /// Paused, it goes from the closed island after this (ms).
+    pub ends_ms: Option<u32>,
 }
 
 #[cfg(test)]
@@ -262,8 +261,8 @@ mod tests {
 
     #[test]
     fn reordering_leaves_tabs_not_shown_in_place() {
-        let names = ["music", "controls", "notes"].map(String::from);
-        assert_eq!(reordered(&names, &[PanelId::Notes, PanelId::Music]), ["notes", "controls", "music"]);
+        let names = ["music", "controls", "todo"].map(String::from);
+        assert_eq!(reordered(&names, &[PanelId::Todo, PanelId::Music]), ["todo", "controls", "music"]);
     }
 
     #[test]

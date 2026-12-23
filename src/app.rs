@@ -26,11 +26,12 @@ use crate::config::{self, ClockDate, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GPU_LOST, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
 };
-use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
+use crate::layout::{BODY_TOP, RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
 use crate::monitors::{self, MonitorInfo};
 
-use crate::music::panel::MusicPanel;
+use crate::music::MusicAction;
+use crate::music::panel::{MusicPanel, fmt_time};
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch, WifiWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
@@ -39,13 +40,13 @@ use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, ToggleDecision, catch_zone, closed_click_through, hover_zone, opens_on_hover, presence, rest_size, toggle_action, unseen};
 use crate::render::device::RenderDevice;
-use crate::render::island::IslandVisual;
+use crate::render::island::{Bars, CapShape, IslandVisual};
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
+use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, cap_rect, draw_tabs, draw_update, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -167,6 +168,8 @@ pub struct App {
     target_rect: RectI,
     /// An interrupted spring also posts a completion. Only the last one can restore the clip.
     shape_animations: usize,
+    /// The tabs' pill of the open floating island (DIP).
+    cap: Option<RectF>,
     shrinking: bool,
     /// Where the island may sit: the screen less any bar along its top.
     area: RectI,
@@ -295,6 +298,66 @@ fn live_title_area(full: RectF) -> RectF {
     RectF { x, w: (end - x).max(0.0), ..full }
 }
 
+/// The parts of the closed island with a song and its buttons.
+struct SongParts {
+    art: RectF,
+    title: RectF,
+    bars: RectF,
+    /// Empty when the song has no known length.
+    time: RectF,
+    /// Previous, play or pause, next.
+    buttons: [RectF; 3],
+}
+
+const SONG_BARS: usize = 8;
+const SONG_BARS_H: f32 = 18.0;
+
+fn song_parts(full: RectF, timed: bool) -> SongParts {
+    const PAD: f32 = 7.0;
+    const GAP: f32 = 10.0;
+    const TIME_W: f32 = 78.0;
+    let mid = full.y + full.h / 2.0;
+    let art = RectF { x: full.x + PAD, y: full.y + PAD, w: full.h - 2.0 * PAD, h: full.h - 2.0 * PAD };
+    let button = |x: f32, side: f32| RectF { x, y: mid - side / 2.0, w: side, h: side };
+    let next = button(full.x + full.w - PAD - 3.0 - 30.0, 30.0);
+    let play = button(next.x - 4.0 - 34.0, 34.0);
+    let prev = button(play.x - 4.0 - 30.0, 30.0);
+    let time_w = if timed { TIME_W } else { 0.0 };
+    let time = RectF { x: prev.x - 6.0 - time_w, w: time_w, ..full };
+    let bars_w = crate::render::island::Bars::width(SONG_BARS);
+    let bars = RectF { x: time.x - GAP - bars_w, y: mid - SONG_BARS_H / 2.0, w: bars_w, h: SONG_BARS_H };
+    let x = art.x + art.w + GAP;
+    SongParts { art, title: RectF { x, w: (bars.x - GAP - x).max(0.0), ..full }, bars, time, buttons: [prev, play, next] }
+}
+
+/// The closed island with a song: its cover, name and time, and the buttons.
+fn draw_song(p: &mut Painter, full: RectF, l: &crate::panels::Live, theme: &crate::config::Theme, hits: &mut Vec<HitRegion>) {
+    let at = song_parts(full, l.time.is_some());
+    match &l.art {
+        Some(bmp) => p.image(bmp, at.art, 10.0),
+        None => {
+            p.round_rect(at.art, 10.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14));
+            p.icon('\u{E8D6}', at.art, 18.0, l.color);
+        }
+    }
+    draw_live_title(p, at.title, l, theme);
+    if let Some((pos, all)) = l.time {
+        let words = format!("{} / {}", fmt_time(pos), fmt_time(all));
+        p.text(&words, at.time, &TextStyle { size: 11.0, color: theme.subtext, align: Align::Right, ..TextStyle::default() });
+    }
+    let glyphs = ['\u{E892}', if l.playing { '\u{E769}' } else { '\u{E768}' }, '\u{E893}'];
+    let does = [MusicAction::Prev, MusicAction::PlayPause, MusicAction::Next];
+    let a = theme.accent;
+    for (i, r) in at.buttons.into_iter().enumerate() {
+        if i == 1 {
+            p.round_rect(r, r.h / 2.0, crate::config::Rgba(a.0, a.1, a.2, 0x50));
+        }
+        p.light_as(r, r.h / 2.0);
+        p.icon(glyphs[i], r, if i == 1 { 14.0 } else { 12.0 }, theme.text);
+        hits.push(HitRegion { rect: r, action: Action::Music(does[i]), drag: false });
+    }
+}
+
 /// The subtitle line on the wider closed music island: the active lyric when
 /// available, otherwise the artist.
 fn live_subtitle(l: &crate::panels::Live) -> &str {
@@ -307,7 +370,13 @@ fn closed_lyric_delay(size: SizeClass, paused: bool, presence: Presence, live: O
     if size != SizeClass::Music || paused || presence == Presence::Hidden {
         return None;
     }
-    live.filter(|l| l.playing)?.next_lyric_ms
+    let l = live?;
+    if !l.playing {
+        return l.ends_ms;
+    }
+    // The time moves on each second.
+    let second = l.time.map(|(pos, _)| 1000 - (pos % 1000) as u32);
+    l.next_lyric_ms.into_iter().chain(second).min()
 }
 
 /// The song's title over its artist (or current synced lyric), each cut short with "…".
@@ -423,7 +492,6 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Agents => Box::new(crate::agents::AgentPanel::new(tx.clone())),
         PanelId::Calendar => Box::new(crate::calendar::panel::CalendarPanel::new(tx)),
         PanelId::Todo => Box::new(crate::todo::panel::TodoPanel::new()),
-        PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
         PanelId::Shelf => Box::new(crate::shelf::panel::ShelfPanel::new()),
         PanelId::ScreenTime => Box::new(crate::screentime::panel::TimePanel::new()),
         PanelId::Widgets => Box::new(crate::widgets::panel::WidgetsPanel::new()),
@@ -490,7 +558,7 @@ impl App {
         let hwnd = tx.hwnd();
         let dev = RenderDevice::new()?;
         let mut visual = IslandVisual::new(&dev, hwnd)?;
-        visual.content_from_island();
+        visual.content_from_island()?;
         visual.set_theme(cfg.active_theme())?;
         let monitor = choose_monitor(&cfg).unwrap_or(MonitorInfo {
             id: String::new(),
@@ -525,6 +593,7 @@ impl App {
             window_rect: RectI::default(),
             target_rect: RectI::default(),
             shape_animations: 0,
+            cap: None,
             shrinking: false,
             area: RectI::default(),
             reserved: None,
@@ -973,7 +1042,8 @@ impl App {
         let target = island_rect(area, scale, island, size);
         let (radius, hang, shoulder) = shape_of(island, size, scale);
         let seen = !unseen(size, self.is_live(), island.idle);
-        let tsize = Vector2 { x: target.width() as f32, y: target.height() as f32 };
+        let mut tsize = Vector2 { x: target.width() as f32, y: target.height() as f32 };
+        let cap = crate::layout::has_cap(island, size).then(|| self.cap_now());
         let frame = frame_rect(area, scale, island);
         let moved = self.window_rect != frame;
         if moved {
@@ -981,8 +1051,19 @@ impl App {
         } else if comes_to_front(size, crate::monitors::game_holds_screen()) || self.presence == Presence::FullscreenClock {
             self.come_to_front();
         }
-        let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
+        let mut offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
         let animate = animate && !moved;
+        self.visual.set_cap(cap.map(|c| CapShape {
+            size: Vector2 { x: c.w * scale, y: c.h * scale },
+            offset: Vector2 { x: offset.x + c.x * scale, y: offset.y },
+            radius: c.h / 2.0 * scale,
+            lead: (BODY_TOP * scale).round(),
+        }));
+        if cap.is_some() {
+            offset.y += (BODY_TOP * scale).round();
+            tsize.y -= (BODY_TOP * scale).round();
+        }
+        self.cap = cap;
         self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate)?;
         if animate {
             self.shape_animations += 1;
@@ -994,11 +1075,53 @@ impl App {
         self.size = size;
         self.target_rect = target;
         self.area = area;
-        crate::topbar::island_at(target);
+        crate::topbar::island_at(self.parts());
         self.sync_closed_input(!self.shrinking);
         self.keep_room();
         self.update_volume_keys();
         Ok(())
+    }
+
+    /// Where the tabs' pill goes in the open floating island (DIP).
+    fn cap_now(&self) -> RectF {
+        let (w, h) = island_size_dip(&self.cfg.current.island, SizeClass::Expanded);
+        cap_rect(RectF { x: 0.0, y: 0.0, w, h }, self.panels.len(), matches!(update::status(), Status::Ready(_)))
+    }
+
+    /// The island on the screen (px): all of it, or its pill (with the gap
+    /// below it, for a pointer on its way down) and its body.
+    fn parts(&self) -> Vec<RectI> {
+        let t = self.target_rect;
+        let Some(cap) = self.cap else { return vec![t] };
+        let px = |d: f32| (d * self.monitor.scale).round() as i32;
+        let body = t.top + px(BODY_TOP);
+        vec![RectI { left: t.left + px(cap.x), right: t.left + px(cap.x + cap.w), bottom: body, ..t }, RectI { top: body, ..t }]
+    }
+
+    /// Whether the closed island has buttons to press now.
+    fn has_buttons(&self) -> bool {
+        crate::layout::has_buttons(&self.cfg.current.island, self.size) && self.is_live() && !self.idle_hidden()
+    }
+
+    /// The button of the closed island at a point on it (DIP).
+    fn button_at(&self, x: f32, y: f32) -> Option<MusicAction> {
+        if !self.has_buttons() || self.shrinking {
+            return None;
+        }
+        match hit_test(&self.hits, x, y)?.action {
+            Action::Music(a) => Some(a),
+            _ => None,
+        }
+    }
+
+    /// The music's own panel does what a button of the closed island says.
+    fn press_button(&mut self, a: MusicAction) {
+        let hwnd = self.hwnd();
+        let Some(i) = self.panels.iter().position(|p| p.id() == PanelId::Music) else { return };
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        self.panels[i].on_action(&Action::Music(a), &mut ctx);
+        self.redraw();
+        self.update_bars();
     }
 
     /// The screen less any bar along its top (#18).
@@ -1062,11 +1185,14 @@ impl App {
         } else if self.size.is_popup() {
             app_of_popup(self.popups.current(Self::now_ms())).is_none()
         } else {
-            closed_click_through(self.cfg.current.island.open_on, false, self.idle_hidden())
+            closed_click_through(self.cfg.current.island.open_on, false, self.idle_hidden()) && !self.has_buttons()
         };
-        let region = (!through && self.size != SizeClass::Expanded).then(|| island_region(self.target_rect, self.window_rect));
+        // The open island's parts leave some of the window free, once they are
+        // where they go: a region cuts off what is drawn too.
+        let whole = through || (self.size == SizeClass::Expanded && (self.cap.is_none() || self.shape_animations > 0));
+        let region: Vec<RectI> = if whole { Vec::new() } else { self.parts().into_iter().map(|r| island_region(r, self.window_rect)).collect() };
         overlay::set_click_through(hwnd, through);
-        overlay::set_region(hwnd, region);
+        overlay::set_region(hwnd, &region);
     }
 
     /// A shape animation finished: fade the closed island's content back in.
@@ -1089,6 +1215,13 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        // A tab came or went, or an update is ready: the tabs' pill follows.
+        if self.cap.is_some_and(|c| self.size == SizeClass::Expanded && c != self.cap_now())
+            && let Err(e) = self.place(self.size, true)
+        {
+            log::debug(&format!("the tabs' pill failed: {e}"));
+        }
+        let cap = self.cap;
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -1106,6 +1239,7 @@ impl App {
         let clock_on = self.cfg.current.music.clock;
         let date = self.cfg.current.island.clock_date;
         let clock_scale = self.cfg.current.island.clock_scale();
+        let buttons = self.has_buttons();
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut shapes = Vec::new();
@@ -1113,9 +1247,9 @@ impl App {
             match size {
                 SizeClass::Expanded => {
                     p.keep_shapes();
-                    let area = draw_tabs(p, full, &order, order[active], marker, &mut hits);
+                    let area = draw_tabs(p, full, cap.is_some(), &order, order[active], marker, &mut hits);
                     if matches!(update::status(), Status::Ready(_)) {
-                        draw_update(p, full, order.len(), &mut hits);
+                        draw_update(p, full, cap.is_some(), order.len(), &mut hits);
                     }
                     panels[active].draw(p, area, &mut hits);
                     shapes = p.take_shapes();
@@ -1134,6 +1268,13 @@ impl App {
                     if let Some(k) = &popup_kind {
                         popup::draw(p, full, k);
                     }
+                }
+                SizeClass::Music if buttons && live.is_some() => {
+                    p.keep_shapes();
+                    if let Some(l) = &live {
+                        draw_song(p, full, l, &theme, &mut hits);
+                    }
+                    shapes = p.take_shapes();
                 }
                 SizeClass::Collapsed | SizeClass::Music if live.is_some() => {
                     if let Some(l) = &live {
@@ -1275,7 +1416,7 @@ impl App {
     /// Lights what the pointer is over (or puts the light out), from the hit
     /// regions of the last drawing.
     fn apply_hover(&mut self) {
-        if self.size != SizeClass::Expanded {
+        if self.size != SizeClass::Expanded && !self.has_buttons() {
             self.hover.set_pointer(None);
         }
         let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
@@ -1336,11 +1477,16 @@ impl App {
         let live = self.panels.iter().find_map(|p| p.live());
         let show = matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused, self.presence);
         let place = match (show, live) {
+            (true, Some(l)) if self.has_buttons() => {
+                let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
+                let (r, s) = (song_parts(RectF { x: 0.0, y: 0.0, w, h }, l.time.is_some()).bars, self.monitor.scale);
+                l.playing.then_some(Bars { x: r.x * s, y: r.y * s, h: r.h * s, scale: s, count: SONG_BARS, color: l.color })
+            }
             (true, Some(l)) => {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
                 let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
                 let s = self.monitor.scale;
-                Some(((w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W) * s, (h - LIVE_BARS_H) / 2.0 * s, LIVE_BARS_H * s, s, l.color))
+                Some(Bars { x: (w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W) * s, y: (h - LIVE_BARS_H) / 2.0 * s, h: LIVE_BARS_H * s, scale: s, count: 4, color: l.color })
             }
             _ => None,
         };
@@ -2016,7 +2162,10 @@ impl App {
             }
             return;
         }
-        if opens_on_hover(self.cfg.current.island.open_on) && self.dwell.update(inside, now, delay) {
+        // Resting on a button is for the button.
+        let s = self.monitor.scale;
+        let button = self.button_at((pt.x - self.target_rect.left) as f32 / s, (pt.y - self.target_rect.top) as f32 / s).is_some();
+        if opens_on_hover(self.cfg.current.island.open_on) && self.dwell.update(inside && !button, now, delay) {
             self.open_from_closed();
             return;
         }
@@ -2392,7 +2541,10 @@ impl App {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_LYRIC);
                 }
-                if self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden {
+                if self.rest_changed() {
+                    // Paused for long enough.
+                    self.refresh_rest();
+                } else if self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden {
                     self.redraw();
                 }
                 Some(LRESULT(0))
@@ -2616,7 +2768,7 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_COLLAPSE);
                 }
                 self.track_leave();
-                if self.size == SizeClass::Expanded && !touch::from_finger() {
+                if (self.size == SizeClass::Expanded || self.has_buttons()) && !touch::from_finger() {
                     let (x, y) = self.dip_from_lparam(lparam);
                     self.hover.set_pointer(Some((x, y)));
                     self.apply_hover();
@@ -2685,6 +2837,11 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_LBUTTONUP if self.size != SizeClass::Expanded => {
+                let (x, y) = self.dip_from_lparam(lparam);
+                if let Some(a) = self.button_at(x, y) {
+                    self.press_button(a);
+                    return Some(LRESULT(0));
+                }
                 let (x, y) = self.island_px(lparam);
                 if !opens_on_hover(self.cfg.current.island.open_on) && !self.idle_hidden() && !self.shrinking
                     && (0..self.target_rect.width()).contains(&x) && (0..self.target_rect.height()).contains(&y)
@@ -3027,7 +3184,7 @@ mod tests {
         };
         flush();
         println!("flushed: {}", memory());
-        for id in [PanelId::Notes, PanelId::Music, PanelId::Search, PanelId::Ai, PanelId::Calendar, PanelId::Widgets, PanelId::Wallpapers, PanelId::Tools, PanelId::Shelf, PanelId::TaskMgr, PanelId::ScreenTime, PanelId::Clipboard, PanelId::Notifications, PanelId::Controls] {
+        for id in [PanelId::Music, PanelId::Search, PanelId::Ai, PanelId::Calendar, PanelId::Widgets, PanelId::Wallpapers, PanelId::Tools, PanelId::Shelf, PanelId::TaskMgr, PanelId::ScreenTime, PanelId::Clipboard, PanelId::Notifications, PanelId::Controls] {
             for _ in 0..40 {
                 open();
                 app().select_tab(PanelId::Todo);
@@ -3165,6 +3322,8 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Current lyric line".into()),
             next_lyric_ms: Some(2_400),
+            time: None,
+            ends_ms: None,
         };
         assert_eq!(live_subtitle(&live), "Current lyric line");
         live.lyric = Some(String::new());
@@ -3183,6 +3342,8 @@ mod tests {
             artist: "Artist".into(),
             lyric: Some("Line".into()),
             next_lyric_ms: Some(1_800),
+            time: None,
+            ends_ms: None,
         };
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&live)), Some(1_800));
         assert_eq!(closed_lyric_delay(SizeClass::Expanded, false, Presence::Normal, Some(&live)), None);
@@ -3190,8 +3351,43 @@ mod tests {
         assert_eq!(closed_lyric_delay(SizeClass::Slim, false, Presence::Slim, Some(&live)), None);
         assert_eq!(closed_lyric_delay(SizeClass::Music, true, Presence::Normal, Some(&live)), None);
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Hidden, Some(&live)), None);
-        let paused = crate::panels::Live { playing: false, ..live };
+        let timed = crate::panels::Live { time: Some((61_400, 200_000)), ..live };
+        assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&timed)), Some(600), "the next second comes first");
+        let paused = crate::panels::Live { playing: false, ..timed };
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&paused)), None);
+        let going = crate::panels::Live { ends_ms: Some(9_000), ..paused };
+        assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&going)), Some(9_000));
+    }
+
+    #[test]
+    fn the_songs_parts_are_side_by_side_and_its_buttons_can_be_pressed() {
+        let island = crate::config::IslandCfg { shape: crate::config::Shape::Floating, ..Default::default() };
+        let (w, h) = island_size_dip(&island, SizeClass::Music);
+        let full = RectF { x: 0.0, y: 0.0, w, h };
+        for timed in [true, false] {
+            let at = song_parts(full, timed);
+            let row = [at.art, at.title, at.bars, at.time, at.buttons[0], at.buttons[1], at.buttons[2]];
+            assert!(row.windows(2).all(|r| r[0].x + r[0].w <= r[1].x + 0.01), "{timed}");
+            assert!(at.title.w > 110.0 && at.buttons[2].x + at.buttons[2].w <= w, "{timed}: {}", at.title.w);
+        }
+        let live = |playing, title: &str, time| crate::panels::Live {
+            art: None,
+            color: crate::config::Rgba(0xB9, 0xAC, 0xFF, 0xFF),
+            playing,
+            title: title.into(),
+            artist: "ODET".into(),
+            lyric: None,
+            next_lyric_ms: None,
+            time,
+            ends_ms: None,
+        };
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("island-song", w as u32, 2 * h as u32 + 10, |p| {
+            let theme = p.theme.clone();
+            draw_song(p, full, &live(true, "Night Drive", Some((134_000, 232_000))), &theme, &mut hits);
+            draw_song(p, RectF { y: h + 10.0, ..full }, &live(false, "A song with quite a long name", None), &theme, &mut Vec::new());
+        });
+        assert_eq!(hits.iter().map(|h| h.action.clone()).collect::<Vec<_>>(), [MusicAction::Prev, MusicAction::PlayPause, MusicAction::Next].map(Action::Music));
     }
 
     #[test]

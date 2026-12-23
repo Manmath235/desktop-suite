@@ -133,7 +133,6 @@ Date and time	日付と時刻
 Date on the island's clock	アイランドの時計の日付
 Day and month	日と月
 Default apps	既定のアプリ
-Delete it?	削除しますか？
 Delete settings and history too	設定と履歴も削除する
 Disconnect	切断
 Display	ディスプレイ
@@ -288,7 +287,6 @@ Nearby sharing	近距離共有
 Needs Office or LibreOffice (free)	Office または LibreOffice（無料）が必要です
 Needs a password: opening Windows' Wi-Fi list	パスワードが必要です：Windows の Wi-Fi 一覧を開きます
 Network and internet	ネットワークとインターネット
-New note	新しいメモ
 New notifications drop down from the island	新しい通知がアイランドから表示されます
 New notifications from your apps show up here	アプリからの新しい通知がここに表示されます
 New wallpaper every day	毎日新しい壁紙
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	この Windows ビルドで�
 No Wi-Fi adapter	Wi-Fi アダプターがありません
 No lyrics for this track	この曲の歌詞はありません
 No matches	一致する項目はありません
-No more fit	いっぱいです
 No networks found	ネットワークが見つかりません
 No output device	出力デバイスがありません
 No paired devices	ペアリングされたデバイスはありません
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	保存できませんでした。c
 Not supported on this Windows build	この Windows ビルドではサポートされていません
 Not there now	元の場所にありません
 Notch	ノッチ
-Notes	メモ
 Nothing came out of that file	変換後のファイルが生成されませんでした
 Nothing copied yet	まだ何もコピーしていません
 Nothing counted here yet	スクリーン タイムはまだ記録されていません
@@ -416,8 +412,6 @@ Right	右
 Rose	ローズ
 Same as Windows	Windows と同じ
 Saved as {}	{} として保存しました
-Saved just now	たった今保存しました
-Saved {} ago	{}前に保存しました
 Say Yes when Windows asks	Windows から確認されたら [はい] を選んでください
 Screen	画面
 Screen time	スクリーン タイム
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Windows Search が実行さ
 With Auto-hide on	自動的に隠すがオンのとき
 With more than one screen	複数の画面があるとき
 Working on it…	処理中…
-Write something down…	何か書き留めましょう…
 W{}	第 {} 週
 Yesterday	昨日
 You're all caught up	すべて確認済みです
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

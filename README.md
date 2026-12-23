@@ -3,7 +3,7 @@
 A Windows desktop enhancement suite with the native Rust island and dock from AsterDock 0.1, plus an optional lightweight WPF desktop companion. The design is original Midnight Glass: floating slate or frost surfaces, soft accent colors, an independent celestial pet and restrained animation. It is inspired by modern desktop experiences, not a replica of macOS.
 
 ## What is in this source
-- Native app: floating island and dock, media, system popups, search, widgets, notes, calendar, reminders, todos, clipboard, file shelf, quick controls, task manager, screen time, wallpaper, settings and tools. Optional dock with inherited taskbar watchdog and recovery.
+- Native app: floating island and dock, media, system popups, search, widgets, calendar, reminders, todos, clipboard, file shelf, quick controls, task manager, screen time, wallpaper, settings and tools. Optional dock with inherited taskbar watchdog and recovery.
 - Desktop companion: status strip, animated charge transitions, draggable Orbit pet, launcher, window list and opt-in snap animations, system settings links, theme/profile/opacity/motion controls.
 - Coding integration: local Claude Code and Codex status, build/test summaries, opt-in local usage metrics, and one-time desktop permission review for supported tool requests. No persistent approvals, credential access or agent telemetry.
 - Four matched palettes: Midnight, Aurora, Frost, Ember. The desktop companion also has System theme and Work/Relax/Minimal profiles. The native theme is independently selectable via its existing Settings.

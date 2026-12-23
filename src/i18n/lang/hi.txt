@@ -133,7 +133,6 @@ Date and time	दिनांक और समय
 Date on the island's clock	आइलैंड की घड़ी पर तारीख
 Day and month	दिन और महीना
 Default apps	डिफ़ॉल्ट ऐप्स
-Delete it?	हटाएँ?
 Delete settings and history too	सेटिंग्स और इतिहास भी हटाएँ
 Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
@@ -288,7 +287,6 @@ Nearby sharing	आस-पास साझाकरण
 Needs Office or LibreOffice (free)	Office या LibreOffice (निःशुल्क) चाहिए
 Needs a password: opening Windows' Wi-Fi list	पासवर्ड चाहिए: Windows की Wi-Fi सूची खोली जा रही है
 Network and internet	नेटवर्क और इंटरनेट
-New note	नया नोट
 New notifications drop down from the island	नई सूचनाएँ आइलैंड से नीचे आती हैं
 New notifications from your apps show up here	आपके ऐप्स की नई सूचनाएँ यहाँ दिखती हैं
 New wallpaper every day	हर दिन नया वॉलपेपर
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	इस Windows बिल्�
 No Wi-Fi adapter	कोई Wi-Fi एडैप्टर नहीं
 No lyrics for this track	इस गाने के बोल नहीं हैं
 No matches	कोई मिलान नहीं
-No more fit	और जगह नहीं
 No networks found	कोई नेटवर्क नहीं मिला
 No output device	कोई आउटपुट डिवाइस नहीं
 No paired devices	कोई युग्मित डिवाइस नहीं
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	सहेजा नहीं ग�
 Not supported on this Windows build	इस Windows बिल्ड पर समर्थित नहीं
 Not there now	अब यहाँ नहीं है
 Notch	नॉच
-Notes	नोट्स
 Nothing came out of that file	रूपांतरण से कोई फ़ाइल नहीं बनी
 Nothing copied yet	अभी तक कुछ कॉपी नहीं किया गया
 Nothing counted here yet	अभी तक स्क्रीन टाइम दर्ज नहीं हुआ है
@@ -416,8 +412,6 @@ Right	दाएँ
 Rose	गुलाबी
 Same as Windows	Windows के समान
 Saved as {}	{} के रूप में सहेजा गया
-Saved just now	अभी सहेजा गया
-Saved {} ago	{} पहले सहेजा गया
 Say Yes when Windows asks	Windows पूछे तो हाँ चुनें
 Screen	स्क्रीन
 Screen time	स्क्रीन टाइम
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Windows खोज नही
 With Auto-hide on	स्वतः छिपाएँ चालू होने पर
 With more than one screen	एक से अधिक स्क्रीन होने पर
 Working on it…	काम चल रहा है…
-Write something down…	कुछ लिखें…
 W{}	सप्ताह {}
 Yesterday	बीता कल
 You're all caught up	आपने सब देख लिया
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

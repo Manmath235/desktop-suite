@@ -6,11 +6,12 @@ use std::ffi::c_void;
 
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, LUID, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
+    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, HANDLE, LUID, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
 };
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+use windows::Win32::Security::{GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TokenIntegrityLevel};
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::System::Performance::{
     PDH_FMT_COUNTERVALUE, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
@@ -19,7 +20,7 @@ use windows::Win32::System::Performance::{
 };
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::{
-    GetSystemTimes, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+    GetCurrentProcess, GetSystemTimes, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR, w};
@@ -331,17 +332,41 @@ pub fn exe_path(pid: u32) -> Option<String> {
     Some(String::from_utf16_lossy(&buf[..len as usize]))
 }
 
-/// True when we are denied PROCESS_TERMINATE (the process runs elevated or
-/// belongs to another user).
+/// How far a process is trusted (its integrity level); an error when we may
+/// not even ask.
+fn trust(process: HANDLE) -> windows::core::Result<u32> {
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(process, TOKEN_QUERY, &mut token)?;
+        // A label and its SID, aligned for both.
+        let mut buf = [0u64; 16];
+        let mut len = 0;
+        let read = GetTokenInformation(token, TokenIntegrityLevel, Some(buf.as_mut_ptr().cast()), size_of_val(&buf) as u32, &mut len);
+        let _ = CloseHandle(token);
+        read?;
+        let sid = (*buf.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
+        let last = u32::from((*GetSidSubAuthorityCount(sid)).max(1)) - 1;
+        Ok(*GetSidSubAuthority(sid, last))
+    }
+}
+
+/// True when the process runs elevated or belongs to another user, so that we
+/// can't end it. Never asks for the right to end it: some antivirus programs
+/// leave that question about themselves unanswered, and the thread hangs for
+/// good, even after this app has ended.
 pub fn needs_admin(pid: u32) -> bool {
-    match unsafe { OpenProcess(PROCESS_TERMINATE, false, pid) } {
-        Ok(h) => {
-            unsafe {
-                let _ = CloseHandle(h);
-            }
-            false
-        }
-        Err(e) => e.code() == ERROR_ACCESS_DENIED.to_hresult(),
+    let denied = |e: &windows::core::Error| e.code() == ERROR_ACCESS_DENIED.to_hresult();
+    let process = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
+        Ok(h) => h,
+        Err(e) => return denied(&e),
+    };
+    let theirs = trust(process);
+    unsafe {
+        let _ = CloseHandle(process);
+    }
+    match theirs {
+        Ok(level) => trust(unsafe { GetCurrentProcess() }).is_ok_and(|own| level > own),
+        Err(e) => denied(&e),
     }
 }
 
@@ -441,6 +466,12 @@ mod tests {
             }
         });
         many("temperature", || { let _ = nvidia_luid().and_then(gpu_temperature); });
+    }
+
+    #[test]
+    fn our_own_process_needs_no_admin() {
+        assert!(!needs_admin(std::process::id()));
+        assert!(trust(unsafe { GetCurrentProcess() }).unwrap() >= 0x1000);
     }
 
     #[test]

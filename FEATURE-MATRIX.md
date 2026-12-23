@@ -55,8 +55,9 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Requirement | Status | Where / gap |
 |---|---|---|
 | Collapsed, popup and expanded states | Requires testing | `layout.rs`, `render/island.rs` |
-| Shortcut bar over the panel, as in the screenshots | Partially implemented | Tabs exist inside the panel, not as a separate pill |
-| Music with title, controls, progress | Requires testing | `music/panel.rs` |
+| Shortcut bar over the panel, as in the screenshots | Requires testing | A pill of its own above the panel (`ui/tabs.rs`, `render/island.rs`) |
+| Music with title, controls, progress | Requires testing | `music/panel.rs`; the closed island has the song, its time and previous, play and next. Not yet tried with real music |
+| Frosted glass: light from above, fine bright edge | Implemented | `render/island.rs` (`Shine`), shared by the island, top bar and dock; the first two seen on the desktop |
 | Visualiser | Partially implemented | Moving bars, not driven by the real sound |
 | Volume, brightness, microphone, Bluetooth, Wi-Fi popups | Requires testing | `popups/` |
 | Power connected and low battery | Missing | WPF only |
@@ -66,7 +67,8 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 |---|---|---|
 | Strip: date, time, Wi-Fi, Bluetooth, battery, CPU, RAM | Implemented | `topbar/`; seen with this PC's real values. Each part can be switched off in Settings > Top bar |
 | Strip keeps clear of the desktop's icons | Requires testing | `topbar/icons.rs` asks Explorer where they are |
-| Weather and next event pills | Requires testing | `topbar/`; seen before a town and a calendar were chosen, not yet with them |
+| Weather and next event pills | Requires testing | `topbar/`; they hide while a window is over them |
+| Weather for where the PC is, without typing a town | Requires testing | Windows' location, rounded to about 10 km, goes to Open-Meteo only. Position and weather fetched in a live test. A typed town still wins |
 | Focus timer pill and ring | Partially implemented | A plain timer in the Widgets tab |
 | Calendar, to-do, clipboard, shelf as desktop widgets | Partially implemented | They exist only as island tabs |
 
@@ -99,7 +101,7 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 ## Control centre and settings (screenshots 5, 8)
 | Requirement | Status | Where / gap |
 |---|---|---|
-| Volume, brightness, mic, Wi-Fi, Bluetooth, battery | Requires testing | `controls/` |
+| Volume, brightness, mic, Wi-Fi, Bluetooth, battery | Requires testing | `controls/`; every switch on one page |
 | Focus mode | Missing | |
 | Settings window | Partially implemented | Native, but laid out differently from screenshot 5 |
 | Themes | Partially implemented | Midnight, Aurora, Frost, Ember exist; no System theme |
@@ -110,7 +112,7 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Requirement | Status | Where / gap |
 |---|---|---|
 | App and file search | Requires testing | `search/` |
-| Calendar, reminders, to-do, notes | Requires testing | `calendar/`, `todo/`, `notes/` |
+| Calendar, reminders, to-do | Requires testing | `calendar/`, `todo/`. The Notes tab is gone: To-do does its work. Old `notes.json` files are kept |
 | Clipboard history, file shelf | Requires testing | `clipboard/`, `shelf/` |
 | Notifications from other apps | Requires integration | Windows allows this only for a signed package |
 
@@ -119,5 +121,6 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 |---|---|---|
 | Reduced motion | Partially implemented | Follows Windows' animation setting in some places |
 | Battery-saving mode | Missing | |
+| Low use of the processor | Implemented | Measured: about 3% of one core while the pet roams, about 1% while it naps |
 | No product name or logo | Partially implemented | Gone from the app; remains in the installer |
 | Installer, certificate, signing | Missing | An installer exists in `setup/` but is switched off |

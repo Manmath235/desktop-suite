@@ -133,7 +133,6 @@ Date and time	Fecha y hora
 Date on the island's clock	Fecha en el reloj de la isla
 Day and month	Día y mes
 Default apps	Aplicaciones predeterminadas
-Delete it?	¿Eliminar?
 Delete settings and history too	Eliminar también la configuración y el historial
 Disconnect	Desconectar
 Display	Pantalla
@@ -288,7 +287,6 @@ Nearby sharing	Uso compartido en proximidad
 Needs Office or LibreOffice (free)	Necesita Office o LibreOffice (gratis)
 Needs a password: opening Windows' Wi-Fi list	Requiere contraseña: abriendo la lista Wi-Fi de Windows
 Network and internet	Red e Internet
-New note	Nueva nota
 New notifications drop down from the island	Las notificaciones nuevas bajan desde la isla
 New notifications from your apps show up here	Las notificaciones nuevas de tus aplicaciones aparecen aquí
 New wallpaper every day	Fondo de pantalla nuevo cada día
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	La luz nocturna no se puede c
 No Wi-Fi adapter	No hay adaptador Wi-Fi
 No lyrics for this track	No hay letra para esta canción
 No matches	Sin resultados
-No more fit	No caben más
 No networks found	No se encontraron redes
 No output device	Ningún dispositivo de salida
 No paired devices	No hay dispositivos emparejados
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	No se guardó. Hay un error en con
 Not supported on this Windows build	No compatible con esta compilación de Windows
 Not there now	Ya no está ahí
 Notch	Muesca
-Notes	Notas
 Nothing came out of that file	La conversión no generó ningún archivo
 Nothing copied yet	Aún no has copiado nada
 Nothing counted here yet	Aún no se ha registrado tiempo de pantalla
@@ -416,8 +412,6 @@ Right	Derecha
 Rose	Rosa
 Same as Windows	Igual que Windows
 Saved as {}	Guardado como {}
-Saved just now	Guardado ahora mismo
-Saved {} ago	Guardado hace {}
 Say Yes when Windows asks	Di Sí cuando Windows pregunte
 Screen	Pantalla
 Screen time	Tiempo de pantalla
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	La búsqueda de Windows no 
 With Auto-hide on	Con Ocultar automáticamente activado
 With more than one screen	Con más de una pantalla
 Working on it…	Trabajando en ello…
-Write something down…	Escribe algo…
 W{}	S{}
 Yesterday	Ayer
 You're all caught up	Estás al día
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

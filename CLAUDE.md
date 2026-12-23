@@ -10,6 +10,8 @@ AsterDock uses PixelPerch's native Rust Win32 and Windows Composition architectu
 - Native build/test requires Windows MSVC, Windows SDK and Rust stable. scripts/build-windows.ps1 builds a portable zip layout; .github/workflows/windows-preview.yml runs hook tests and targeted native tests before packaging. Do not publish or change a live system as part of validation.
 
 - Desktop pet: src/pet (mind.rs behaviour, draw.rs picture, mod.rs window). It lives in its own click-through window and never takes the keyboard. It may only be away from its side of the screen on a trip (Mind::is_out); everything else happens at the side. Its place is kept in data/pet.json. TrayCommand::TogglePet switches pet.enabled for the tray, the dock and Quick Controls. Set NP_SHOTS=<folder> and run cargo test pet:: to get pictures of every mood.
+- Glass: the light and the edge are `Shine` in src/render/island.rs, kept to the pane's shape by the compositor; panels don't draw their own.
+- Weather: an empty widgets.place means where the PC is (src/widgets/weather.rs, `here`). Send the rounded position to Open-Meteo only, and never log it.
 - Top bar: src/topbar (mod.rs windows and layout, data.rs connections and load, draw.rs picture, icons.rs where the desktop's icons are). Its pills keep clear of the island (island_at) and of the icons.
 - AI tab: src/ai. Only ChatGPT and Claude are built in: they open the installed app, else the website. Everything else is the user's own (ai.apps).
 - Desktop companion: desktop/Desktop.ps1 (WPF), Native.cs (short-lived window snap helper), PermissionReview.ps1 (one-time approval). Start-AsterDock.ps1 starts both processes. Read FEATURE-MATRIX.md and WINDOWS-VALIDATION.md; do not claim Windows tests passed without running them.

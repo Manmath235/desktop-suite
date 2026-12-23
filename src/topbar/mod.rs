@@ -77,8 +77,8 @@ const HOVER_ALPHA: u8 = 0x1C;
 thread_local! {
     static BAR: RefCell<Option<Bar>> = const { RefCell::new(None) };
     static ON: Cell<bool> = const { Cell::new(false) };
-    /// Where the island is (px).
-    static ISLAND: Cell<Option<RectI>> = const { Cell::new(None) };
+    /// Where the island is (px), in its one or two parts.
+    static ISLAND: RefCell<Vec<RectI>> = const { RefCell::new(Vec::new()) };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,14 +129,14 @@ fn kinds(cfg: &TopbarCfg) -> Vec<Kind> {
     v
 }
 
-/// The room (px) left and right of the island on the strip `space`.
-fn rooms(space: RectI, island: Option<RectI>, scale: f32) -> (f32, f32) {
+/// The room (px) left and right of the `island`'s parts, for pills `h` (DIP)
+/// tall at the top of `space`.
+fn rooms(space: RectI, island: &[RectI], h: f32, scale: f32) -> (f32, f32) {
     let edge = ((SIDE + APART) * scale).round() as i32;
-    let here = island.filter(|i| i.left < space.right && i.right > space.left && i.top < space.bottom && i.bottom > space.top);
-    let (left, right) = match here {
-        Some(i) => (i.left - space.left, space.right - i.right),
-        None => (space.width() / 2, space.width() / 2),
-    };
+    let bottom = space.top + ((TOP + h) * scale).round() as i32;
+    let half = space.width() / 2;
+    let here = island.iter().filter(|i| i.left < space.right && i.right > space.left && i.top < bottom && i.bottom > space.top);
+    let (left, right) = here.fold((half, half), |(l, r), i| (l.min(i.left - space.left), r.min(space.right - i.right)));
     ((left - edge).max(0) as f32, (right - edge).max(0) as f32)
 }
 
@@ -370,7 +370,7 @@ impl Bar {
         let (space, scale) = (self.space(), self.screen.scale);
         let px = |d: f32| (d * scale).round() as i32;
         let from = space.left + px(SIDE);
-        let to = from + rooms(space, ISLAND.get(), scale).0 as i32;
+        let to = from + ISLAND.with_borrow(|i| rooms(space, i, STATUS_H, scale)).0 as i32;
         let want = self.pills.iter().find(|p| p.kind == Kind::Status).map_or(0.0, |p| p.drawn.full);
         icons::clear_of(&self.icons, (from, to), (space.top, space.top + px(TOP + STATUS_H)), px(want), px(STATUS_LEAST))
     }
@@ -378,7 +378,7 @@ impl Bar {
     /// The most room (DIP) a pill may take, and whether there is any for it.
     fn most(&self, kind: Kind) -> (f32, bool) {
         let scale = self.screen.scale;
-        let right = rooms(self.space(), ISLAND.get(), scale).1 / scale;
+        let right = ISLAND.with_borrow(|i| rooms(self.space(), i, INFO_H, scale)).1 / scale;
         let (from, to) = self.status_room();
         let left = (to - from) as f32 / scale;
         let weather = self.pills.iter().find(|p| p.kind == Kind::Weather).map_or(0.0, |p| p.drawn.full);
@@ -662,9 +662,10 @@ pub fn on_foreground() {
     with(Bar::look);
 }
 
-/// The island is going to be at `r` (px): the pills keep clear of it.
-pub fn island_at(r: RectI) {
-    if ISLAND.replace(Some(r)) != Some(r) {
+/// The island is going to be at `parts` (px): the pills keep clear of it.
+pub fn island_at(parts: Vec<RectI>) {
+    if ISLAND.with_borrow(|i| *i != parts) {
+        ISLAND.set(parts);
         with(Bar::island_moved);
     }
 }
@@ -757,11 +758,15 @@ mod tests {
     #[test]
     fn the_pills_keep_clear_of_the_island() {
         let open = RectI { left: 522, top: 11, right: 1398, bottom: 436 };
-        let (left, right) = rooms(STRIP, Some(open), 1.25);
+        let (left, right) = rooms(STRIP, &[open], STATUS_H, 1.25);
         assert_eq!((left, right), (522.0 - 33.0, 522.0 - 33.0), "26 DIP at 125% is 33 px");
         let elsewhere = RectI { left: 2500, right: 3300, ..open };
-        assert_eq!(rooms(STRIP, Some(elsewhere), 1.0), (960.0 - 26.0, 960.0 - 26.0), "it is on another screen");
-        assert_eq!(rooms(STRIP, Some(RectI { left: 5, right: 1915, ..open }), 1.0), (0.0, 0.0));
+        assert_eq!(rooms(STRIP, &[elsewhere], STATUS_H, 1.0), (960.0 - 26.0, 960.0 - 26.0), "it is on another screen");
+        assert_eq!(rooms(STRIP, &[RectI { left: 5, right: 1915, ..open }], STATUS_H, 1.0), (0.0, 0.0));
+        // In two parts, only what is beside a pill counts: the body is below this one.
+        let parts = [RectI { left: 700, top: 9, right: 1220, bottom: 49 }, RectI { left: 600, top: 57, right: 1320, bottom: 400 }];
+        assert_eq!(rooms(STRIP, &parts, STATUS_H, 1.0).0, 700.0 - 26.0);
+        assert_eq!(rooms(STRIP, &parts, INFO_H, 1.0).1, 600.0 - 26.0);
     }
 
     #[test]
@@ -820,7 +825,7 @@ mod tests {
         // The island takes most of the middle: the pills make room.
         let screen = with(|b| b.screen.rect).unwrap();
         let side = (240.0 * scale) as i32;
-        island_at(RectI { left: screen.left + side, right: screen.right - side, ..RectI { left: 0, top: screen.top, right: 0, bottom: screen.top + 300 } });
+        island_at(vec![RectI { left: screen.left + side, right: screen.right - side, top: screen.top, bottom: screen.top + 300 }]);
         with(|b| {
             assert!(b.pills[0].at.right < screen.left + side && b.pills[2].at.left > screen.right - side);
             assert!(!b.pills[1].fits && b.pills[2].fits);
@@ -828,6 +833,6 @@ mod tests {
         assert!(pills.iter().any(|p| p.3.iter().any(|h| h.1 == Hit::Tab(PanelId::Widgets))));
         sync(&Config { topbar: TopbarCfg { enabled: false, ..TopbarCfg::default() }, ..Config::default() }, &dev, &tx);
         unsafe { assert!(pills.iter().all(|p| !IsWindow(Some(p.0)).as_bool())) };
-        ISLAND.set(None);
+        ISLAND.set(Vec::new());
     }
 }

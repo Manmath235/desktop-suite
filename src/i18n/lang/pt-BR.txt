@@ -133,7 +133,6 @@ Date and time	Data e hora
 Date on the island's clock	Data no relógio da ilha
 Day and month	Dia e mês
 Default apps	Aplicativos padrão
-Delete it?	Excluir?
 Delete settings and history too	Excluir também configurações e histórico
 Disconnect	Desconectar
 Display	Tela
@@ -288,7 +287,6 @@ Nearby sharing	Compartilhamento por proximidade
 Needs Office or LibreOffice (free)	Precisa do Office ou LibreOffice (gratuito)
 Needs a password: opening Windows' Wi-Fi list	Requer senha: abrindo a lista de Wi-Fi do Windows
 Network and internet	Rede e Internet
-New note	Nova nota
 New notifications drop down from the island	Novas notificações descem da ilha
 New notifications from your apps show up here	Novas notificações dos seus aplicativos aparecem aqui
 New wallpaper every day	Papel de parede novo todo dia
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	Não é possível mudar a Luz
 No Wi-Fi adapter	Sem adaptador Wi-Fi
 No lyrics for this track	Sem letra para esta faixa
 No matches	Nenhum resultado
-No more fit	Não cabe mais
 No networks found	Nenhuma rede encontrada
 No output device	Nenhum dispositivo de saída
 No paired devices	Nenhum dispositivo emparelhado
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	Não foi salvo. Há um erro no con
 Not supported on this Windows build	Sem suporte nesta versão do Windows
 Not there now	Não está mais lá
 Notch	Notch
-Notes	Notas
 Nothing came out of that file	A conversão não gerou nenhum arquivo
 Nothing copied yet	Nada copiado ainda
 Nothing counted here yet	Ainda não há tempo de tela registrado
@@ -416,8 +412,6 @@ Right	Direita
 Rose	Rosa
 Same as Windows	Igual ao Windows
 Saved as {}	Salvo como {}
-Saved just now	Salvo agora mesmo
-Saved {} ago	Salvo há {}
 Say Yes when Windows asks	Diga Sim quando o Windows perguntar
 Screen	Tela
 Screen time	Tempo de tela
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	A pesquisa do Windows não 
 With Auto-hide on	Com Ocultar automaticamente ativado
 With more than one screen	Com mais de uma tela
 Working on it…	Trabalhando nisso…
-Write something down…	Anote algo…
 W{}	S{}
 Yesterday	Ontem
 You're all caught up	Você está em dia
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

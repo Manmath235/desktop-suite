@@ -135,7 +135,6 @@ Date and time	Tarih ve saat
 Date on the island's clock	Adadaki saatte tarih
 Day and month	Gün ve ay
 Default apps	Varsayılan uygulamalar
-Delete it?	Silinsin mi?
 Delete settings and history too	Ayarları ve geçmişi de sil
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
 Disconnect	Bağlantıyı kes
@@ -304,7 +303,6 @@ Needs a password: opening Windows' Wi-Fi list	Parola gerekiyor: Windows Wi-Fi li
 Network and internet	Ağ ve internet
 Network on the dock	Dock'ta ağ
 Never	Hiçbir zaman
-New note	Yeni not
 New notifications drop down from the island	Yeni bildirimler adadan aşağı açılır
 New notifications from your apps show up here	Uygulamalarınızdan gelen yeni bildirimler burada görünür
 New wallpaper every day	Her gün yeni duvar kağıdı
@@ -316,7 +314,6 @@ No Wi-Fi adapter	Wi-Fi bağdaştırıcısı yok
 No app is playing sound	Ses çalan uygulama yok
 No lyrics for this track	Bu parça için şarkı sözü yok
 No matches	Eşleşme yok
-No more fit	Yer kalmadı
 No networks found	Ağ bulunamadı
 No output device	Çıkış cihazı yok
 No paired devices	Eşleştirilmiş cihaz yok
@@ -340,7 +337,6 @@ Not saved. There is a mistake in config.toml.	Kaydedilmedi. config.toml dosyası
 Not supported on this Windows build	Bu Windows derlemesinde desteklenmiyor
 Not there now	Artık orada değil
 Notch	Çentik
-Notes	Notlar
 Nothing came out of that file	Dönüştürme sonucunda dosya oluşturulamadı
 Nothing copied yet	Henüz bir şey kopyalanmadı
 Nothing counted here yet	Henüz ekran süresi kaydedilmedi
@@ -436,8 +432,6 @@ Right	Sağ
 Rose	Gül
 Same as Windows	Windows ile aynı
 Saved as {}	{} olarak kaydedildi
-Saved just now	Az önce kaydedildi
-Saved {} ago	{} önce kaydedildi
 Say Yes when Windows asks	Windows sorduğunda Evet deyin
 Screen	Ekran
 Screen time	Ekran süresi
@@ -647,7 +641,6 @@ With Auto-hide on	Otomatik gizleme açıkken
 With more than one screen	Birden fazla ekranla
 Without it, the strip lights up only under the pointer	Bu kapalıyken şerit yalnızca işaretçinin altında yanar
 Working on it…	Üzerinde çalışılıyor…
-Write something down…	Bir şeyler yazın…
 W{}	H{}
 Yesterday	Dün
 You're all caught up	Yeni bildirim yok
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

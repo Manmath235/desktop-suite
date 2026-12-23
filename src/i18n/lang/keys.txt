@@ -143,7 +143,6 @@ Date and time
 Date on the island's clock
 Day and month
 Default apps
-Delete it?
 Delete settings and history too
 Desktop PCs only
 Desktop enhancement is running
@@ -197,7 +196,6 @@ Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
 Fonts
-For the place chosen in the Widgets tab
 For the weather in the Widgets tab
 Force end
 Forest
@@ -291,6 +289,7 @@ Language
 Language and region
 Last: {}
 Last: {} · {}
+Leave it empty for where you are
 Left
 Length
 LibreOffice couldn't convert that file
@@ -307,6 +306,7 @@ Local Security Policy
 Local activity from Claude Code and Codex
 Local activity · Review permissions in desktop dialog or terminal
 Location
+Location is off in Windows: type your town
 Lock screen
 Looking for apps on this PC…
 Looking outside…
@@ -360,7 +360,6 @@ Network connections
 Network on the dock
 Network speed always shown
 Never
-New note
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
@@ -375,7 +374,6 @@ No app is playing sound
 No app matches
 No lyrics for this track
 No matches
-No more fit
 No networks found
 No output device
 No paired devices
@@ -401,7 +399,6 @@ Not set up
 Not supported on this Windows build
 Not there now
 Notch
-Notes
 Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
@@ -522,8 +519,6 @@ Rose
 Run the optional hook setup, then start a coding session.
 Same as Windows
 Saved as {}
-Saved just now
-Saved {} ago
 Saved. Anyone who has the file can read the notes in it.
 Say Yes when Windows asks
 Screen
@@ -724,6 +719,7 @@ When a network connects or disconnects
 When nothing is playing
 When several apps have music, the island shows this one
 Where things are kept, and the version
+Where you are, or for a town typed in the Widgets tab
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English
 Which assistants the AI tab shows
 Which monitor shows the island
@@ -760,6 +756,7 @@ Windows notifications in the island
 Windows notifications unavailable in portable preview
 Windows refused the change
 Windows refused the change ({})
+Windows settings
 Windows tool
 Windows' folder wasn't found
 Windows' picture support is missing
@@ -772,12 +769,12 @@ Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working
 Working on it…
-Write something down…
 W{}
 Yesterday
 You're all caught up
 Your calendars
 Your info
+Your location
 Your {} minute timer
 Yours
 admin

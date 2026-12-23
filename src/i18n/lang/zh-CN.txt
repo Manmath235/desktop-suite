@@ -133,7 +133,6 @@ Date and time	日期和时间
 Date on the island's clock	灵动岛时钟上的日期
 Day and month	日和月
 Default apps	默认应用
-Delete it?	删除？
 Delete settings and history too	同时删除设置和历史记录
 Disconnect	断开连接
 Display	屏幕
@@ -288,7 +287,6 @@ Nearby sharing	就近共享
 Needs Office or LibreOffice (free)	需要 Office 或 LibreOffice（免费）
 Needs a password: opening Windows' Wi-Fi list	需要密码：正在打开 Windows 的 WLAN 列表
 Network and internet	网络和 Internet
-New note	新建笔记
 New notifications drop down from the island	新通知会从灵动岛下拉显示
 New notifications from your apps show up here	应用的新通知会显示在这里
 New wallpaper every day	每天换新壁纸
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	此 Windows 版本无法更�
 No Wi-Fi adapter	没有 WLAN 适配器
 No lyrics for this track	此曲目没有歌词
 No matches	无匹配项
-No more fit	已满
 No networks found	未找到网络
 No output device	没有输出设备
 No paired devices	没有已配对的设备
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	未保存。config.toml 中有错�
 Not supported on this Windows build	此 Windows 版本不支持
 Not there now	已不在原处
 Notch	刘海
-Notes	笔记
 Nothing came out of that file	转换后未生成文件
 Nothing copied yet	尚未复制任何内容
 Nothing counted here yet	尚未记录屏幕使用时间
@@ -416,8 +412,6 @@ Right	右侧
 Rose	玫瑰
 Same as Windows	与 Windows 相同
 Saved as {}	已另存为 {}
-Saved just now	刚刚已保存
-Saved {} ago	{}前已保存
 Say Yes when Windows asks	Windows 询问时，请选择“是”
 Screen	屏幕
 Screen time	屏幕使用时间
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Windows 搜索未运行，�
 With Auto-hide on	开启自动隐藏时
 With more than one screen	有多个屏幕时
 Working on it…	正在处理…
-Write something down…	写点什么…
 W{}	第 {} 周
 Yesterday	昨天
 You're all caught up	已全部查看
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

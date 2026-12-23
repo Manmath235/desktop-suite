@@ -1,32 +1,32 @@
 # AsterDock : Midnight Glass. Optional capabilities can be turned on in Settings.
 theme = "midnight"
-panels = ["music", "agents", "search", "ai", "calendar", "todo", "notes", "widgets", "shelf", "clipboard", "controls", "taskmgr", "tools"]
+panels = ["music", "agents", "search", "ai", "calendar", "todo", "widgets", "shelf", "clipboard", "controls", "taskmgr", "tools"]
 panels_version = 2
 
 [themes.midnight]
 backdrop = "glass"
-tint = "#151D2DD9"
+tint = "#151D2D99"
 text = "#F4F6FF"
 subtext = "#B6C0D8"
 accent = "#B9ACFF"
 
 [themes.aurora]
 backdrop = "glass"
-tint = "#102E2ED9"
+tint = "#102E2E99"
 text = "#F0FAF9"
 subtext = "#ACCFC8"
 accent = "#82E6C3"
 
 [themes.frost]
 backdrop = "glass"
-tint = "#EDF2FAE8"
+tint = "#EDF2FAB0"
 text = "#202D45"
 subtext = "#475874"
 accent = "#5C49AA"
 
 [themes.ember]
 backdrop = "glass"
-tint = "#312329D9"
+tint = "#31232999"
 text = "#FFF2E9"
 subtext = "#D9B9B0"
 accent = "#FFC497"
@@ -47,7 +47,7 @@ radius_expanded = 27
 top_offset = 9
 dodge = "slim"
 idle = "clock"
-music_title = false
+music_title = true
 
 [music]
 clock = true

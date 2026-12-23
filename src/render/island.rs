@@ -5,9 +5,13 @@
 //! └── island (ContainerVisual, rounded geometric clip)
 //!     ├── backdrop (SpriteVisual: host-backdrop blur, or solid colour)
 //!     ├── tint     (SpriteVisual: theme tint colour over the blur)
+//!     ├── sheen    (SpriteVisual: light from above, for the glass)
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
-//!     └── content  (SpriteVisual: D2D drawing surface)
+//!     ├── content  (SpriteVisual: D2D drawing surface)
+//!     └── edge     (ShapeVisual: the glass's fine bright line)
+//! └── cap (as `island`, over it: the tabs' own pill above the open island;
+//!          it comes out of the closed one and goes back into it)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
 //!
@@ -20,7 +24,7 @@ use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
     AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
-    CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
+    CompositionLinearGradientBrush, CompositionStretch, Compositor, ContainerVisual, ShapeVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -36,6 +40,164 @@ use crate::render::shoulder::{Edge, Shoulders, body_clip};
 const SPRING_DAMPING: f32 = 0.82;
 const SPRING_PERIOD_100NS: i64 = 450_000; // 45 ms
 
+/// The pill above the open island (physical px).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CapShape {
+    pub size: Vector2,
+    /// Inside the window, as the island's.
+    pub offset: Vector2,
+    pub radius: f32,
+    /// How far down the island's own body begins below the content's corner.
+    pub lead: f32,
+}
+
+/// The equaliser bars: where, how tall and how many.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bars {
+    /// From the island's corner (physical px).
+    pub x: f32,
+    pub y: f32,
+    pub h: f32,
+    pub scale: f32,
+    pub count: usize,
+    pub color: Rgba,
+}
+
+/// One bar's width, and the gap to the next (DIP).
+const BAR_W: f32 = 3.0;
+const BAR_GAP: f32 = 2.5;
+
+impl Bars {
+    /// How wide `count` of them are (DIP).
+    pub const fn width(count: usize) -> f32 {
+        count as f32 * (BAR_W + BAR_GAP) - BAR_GAP
+    }
+}
+
+/// What makes a pane look like glass: light from above on it, and a bright
+/// fine edge. The compositor keeps both to the pane's shape.
+struct Shine {
+    sheen: SpriteVisual,
+    edge: ShapeVisual,
+}
+
+impl Shine {
+    /// For the pane whose shape `clip` is.
+    fn new(c: &Compositor, clip: &CompositionRoundedRectangleGeometry) -> Result<Shine> {
+        // White from top to bottom, this strong at these places.
+        let down = |stops: &[(f32, u8)]| -> Result<CompositionLinearGradientBrush> {
+            let b = c.CreateLinearGradientBrush()?;
+            b.SetStartPoint(Vector2 { x: 0.0, y: 0.0 })?;
+            b.SetEndPoint(Vector2 { x: 0.0, y: 1.0 })?;
+            for &(at, a) in stops {
+                b.ColorStops()?.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, Color { A: a, R: 0xFF, G: 0xFF, B: 0xFF })?)?;
+            }
+            Ok(b)
+        };
+        let full = Vector2 { x: 1.0, y: 1.0 };
+        let sheen = c.CreateSpriteVisual()?;
+        sheen.SetRelativeSizeAdjustment(full)?;
+        sheen.SetBrush(&down(&[(0.0, 0x24), (0.4, 0x0A), (1.0, 0x03)])?)?;
+        let line = c.CreateRoundedRectangleGeometry()?;
+        // Half its width inside the shape, so that none of it is cut off.
+        let follow = [("Size", "clip.Size - Vector2(1, 1)"), ("Offset", "clip.Offset + Vector2(0.5, 0.5)"), ("CornerRadius", "Max(clip.CornerRadius - Vector2(0.5, 0.5), Vector2(0, 0))")];
+        for (what, how) in follow {
+            let a = c.CreateExpressionAnimationWithExpression(&HSTRING::from(how))?;
+            a.SetReferenceParameter(&HSTRING::from("clip"), clip)?;
+            line.StartAnimation(&HSTRING::from(what), &a)?;
+        }
+        let shape = c.CreateSpriteShapeWithGeometry(&line)?;
+        shape.SetStrokeBrush(&down(&[(0.0, 0x66), (0.5, 0x22), (1.0, 0x30)])?)?;
+        shape.SetStrokeThickness(1.0)?;
+        let edge = c.CreateShapeVisual()?;
+        edge.SetRelativeSizeAdjustment(full)?;
+        edge.Shapes()?.Append(&shape)?;
+        Ok(Shine { sheen, edge })
+    }
+
+    fn show(&self, glass: bool, edge: bool) -> Result<()> {
+        self.sheen.SetIsVisible(glass)?;
+        self.edge.SetIsVisible(glass && edge)
+    }
+}
+
+/// A rounded pane of glass with a light and the content on it.
+struct Cap {
+    island: ContainerVisual,
+    geometry: CompositionRoundedRectangleGeometry,
+    backdrop: SpriteVisual,
+    tint: SpriteVisual,
+    shine: Shine,
+    content: SpriteVisual,
+    hl: SpriteVisual,
+    hl_geo: CompositionRoundedRectangleGeometry,
+}
+
+impl Cap {
+    fn new(c: &Compositor, root: &ContainerVisual, anchor: &CompositionPropertySet) -> Result<Cap> {
+        let island = c.CreateContainerVisual()?;
+        let geometry = c.CreateRoundedRectangleGeometry()?;
+        island.SetClip(&c.CreateGeometricClipWithGeometry(&geometry)?)?;
+        island.SetIsVisible(false)?;
+        let full = Vector2 { x: 1.0, y: 1.0 };
+        let (backdrop, tint, content) = (c.CreateSpriteVisual()?, c.CreateSpriteVisual()?, c.CreateSpriteVisual()?);
+        backdrop.SetRelativeSizeAdjustment(full)?;
+        tint.SetRelativeSizeAdjustment(full)?;
+        let (hl_layer, hl, hl_geo) = light(c)?;
+        let kids = island.Children()?;
+        kids.InsertAtTop(&backdrop)?;
+        kids.InsertAtTop(&tint)?;
+        let shine = Shine::new(c, &geometry)?;
+        kids.InsertAtTop(&shine.sheen)?;
+        kids.InsertAtTop(&hl_layer)?;
+        kids.InsertAtTop(&content)?;
+        kids.InsertAtTop(&shine.edge)?;
+        let pin = c.CreateExpressionAnimationWithExpression(&HSTRING::from("anchor.at - island.Offset"))?;
+        pin.SetReferenceParameter(&HSTRING::from("island"), &island)?;
+        pin.SetReferenceParameter(&HSTRING::from("anchor"), anchor)?;
+        content.StartAnimation(&HSTRING::from("Offset"), &pin)?;
+        hl_layer.StartAnimation(&HSTRING::from("Offset"), &pin)?;
+        root.Children()?.InsertAtTop(&island)?;
+        Ok(Cap { island, geometry, backdrop, tint, shine, content, hl, hl_geo })
+    }
+
+    /// There at once.
+    fn put(&self, c: &Compositor, (size, off, radius): (Vector2, Vector2, f32)) -> Result<()> {
+        let (r, off) = (Vector2 { x: radius, y: radius }, Vector3 { x: off.x, y: off.y, z: 0.0 });
+        self.island.SetSize(size)?;
+        self.island.SetOffset(off)?;
+        self.geometry.SetSize(size)?;
+        self.geometry.SetCornerRadius(r)?;
+        self.island.StartAnimation(&HSTRING::from("Size"), &at_once2(c, size)?)?;
+        self.island.StartAnimation(&HSTRING::from("Offset"), &at_once3(c, off)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Size"), &at_once2(c, size)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &at_once2(c, r)?)
+    }
+
+    fn spring(&self, c: &Compositor, pace: f32, (size, off, radius): (Vector2, Vector2, f32)) -> Result<()> {
+        let (r, off) = (Vector2 { x: radius, y: radius }, Vector3 { x: off.x, y: off.y, z: 0.0 });
+        self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, pace, size)?)?;
+        self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, pace, off)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, pace, size)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, pace, r)?)
+    }
+}
+
+/// The light under the pointer: its layer, itself, and its corners' clip.
+fn light(c: &Compositor) -> Result<(ContainerVisual, SpriteVisual, CompositionRoundedRectangleGeometry)> {
+    let layer = c.CreateContainerVisual()?;
+    let hl = c.CreateSpriteVisual()?;
+    hl.SetOpacity(0.0)?;
+    let geo = c.CreateRoundedRectangleGeometry()?;
+    hl.SetClip(&c.CreateGeometricClipWithGeometry(&geo)?)?;
+    // The clip follows the highlight's (animated) size.
+    let follow = c.CreateExpressionAnimationWithExpression(&HSTRING::from("hl.Size"))?;
+    follow.SetReferenceParameter(&HSTRING::from("hl"), &hl)?;
+    geo.StartAnimation(&HSTRING::from("Size"), &follow)?;
+    layer.Children()?.InsertAtTop(&hl)?;
+    Ok((layer, hl, geo))
+}
+
 pub struct IslandVisual {
     _target: DesktopWindowTarget,
     root: ContainerVisual,
@@ -43,6 +205,11 @@ pub struct IslandVisual {
     geometry: CompositionRoundedRectangleGeometry,
     backdrop: SpriteVisual,
     tint: SpriteVisual,
+    shine: Shine,
+    /// The theme is a glass one, and the island has shoulders now: these
+    /// have no edge of their own, so it goes without.
+    glass: bool,
+    flared: bool,
     content: SpriteVisual,
     /// The glass highlight under the hovered taskbar icon.
     hl: SpriteVisual,
@@ -74,8 +241,15 @@ pub struct IslandVisual {
     /// The next shape goes with its content at once (see
     /// `snap_content_next_shape`).
     snap_content: bool,
-    /// The island's size as last set.
+    /// The island's size, offset and corners as last set.
     shape_size: Vector2,
+    shape_at: Vector2,
+    shape_radius: f32,
+    /// The tabs' pill (the notch only), what is asked of it, and whether it
+    /// is on show.
+    cap: Option<Cap>,
+    cap_want: Option<CapShape>,
+    cap_on: bool,
     /// How long its animations take next to the usual ones.
     pace: f32,
 }
@@ -180,19 +354,12 @@ impl IslandVisual {
         let tint = c.CreateSpriteVisual()?;
         tint.SetRelativeSizeAdjustment(full)?;
         let content = c.CreateSpriteVisual()?;
-        let hl_layer = c.CreateContainerVisual()?;
-        let hl = c.CreateSpriteVisual()?;
-        hl.SetOpacity(0.0)?;
-        let hl_geo = c.CreateRoundedRectangleGeometry()?;
-        hl.SetClip(&c.CreateGeometricClipWithGeometry(&hl_geo)?)?;
-        // The clip follows the highlight's (animated) size.
-        let follow = c.CreateExpressionAnimationWithExpression(&HSTRING::from("hl.Size"))?;
-        follow.SetReferenceParameter(&HSTRING::from("hl"), &hl)?;
-        hl_geo.StartAnimation(&HSTRING::from("Size"), &follow)?;
-        hl_layer.Children()?.InsertAtTop(&hl)?;
+        let (hl_layer, hl, hl_geo) = light(c)?;
         let kids = island.Children()?;
         kids.InsertAtTop(&backdrop)?;
         kids.InsertAtTop(&tint)?;
+        let shine = Shine::new(c, &geometry)?;
+        kids.InsertAtTop(&shine.sheen)?;
         kids.InsertAtTop(&hl_layer)?;
         kids.InsertAtTop(&content)?;
         let bars = c.CreateContainerVisual()?;
@@ -209,6 +376,7 @@ impl IslandVisual {
         bar_geo.StartAnimation(&HSTRING::from("Size"), &follow_bar)?;
         bar_layer.Children()?.InsertAtTop(&bar)?;
         kids.InsertAtTop(&bar_layer)?;
+        kids.InsertAtTop(&shine.edge)?;
 
         let surface = dev.create_surface(1.0, 1.0)?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
@@ -236,6 +404,9 @@ impl IslandVisual {
             geometry,
             backdrop,
             tint,
+            shine,
+            glass: false,
+            flared: false,
             content,
             hl,
             hl_geo,
@@ -255,16 +426,58 @@ impl IslandVisual {
             content_after: None,
             snap_content: false,
             shape_size: Vector2 { x: 0.0, y: 0.0 },
+            shape_at: Vector2 { x: 0.0, y: 0.0 },
+            shape_radius: 0.0,
+            cap: None,
+            cap_want: None,
+            cap_on: false,
             pace: 1.0,
         })
     }
 
-    /// Makes its animations take `pace` times as long (1 is the usual).
     /// The content is drawn from the island's own corner and goes where the
     /// island goes (the notch, whose window has room for every size). Others
-    /// draw from the window's corner.
-    pub fn content_from_island(&mut self) {
+    /// draw from the window's corner. Such an island can have a cap.
+    pub fn content_from_island(&mut self) -> Result<()> {
         self.content_from_island = true;
+        self.cap = Some(Cap::new(&self.dev_compositor, &self.root, &self.anchor)?);
+        Ok(())
+    }
+
+    /// The pill the next `set_shape` puts above the island, or none: then one
+    /// there goes back into the island.
+    pub fn set_cap(&mut self, cap: Option<CapShape>) {
+        self.cap_want = cap.filter(|_| self.cap.is_some());
+    }
+
+    /// Moves the cap along with the island, which goes to `to` (its size,
+    /// offset and corners).
+    fn shape_cap(&mut self, to: (Vector2, Vector2, f32), animate: bool) -> Result<()> {
+        let c = &self.dev_compositor;
+        let Some(cap) = &self.cap else { return Ok(()) };
+        let want = self.cap_want.map(|w| (w.size, w.offset, w.radius));
+        if want.is_none() && !(self.cap_on && animate) {
+            self.cap_on = false;
+            return cap.island.SetIsVisible(false);
+        }
+        if !self.cap_on {
+            // It comes out of the closed island, which it covers exactly.
+            cap.put(c, (self.shape_size, self.shape_at, self.shape_radius))?;
+            cap.island.SetIsVisible(true)?;
+            self.cap_on = true;
+        }
+        let to = want.unwrap_or(to);
+        if animate { cap.spring(c, self.pace, to) } else { cap.put(c, to) }
+    }
+
+    /// Everything that is content, for its fades.
+    fn contents(&self) -> impl Iterator<Item = &SpriteVisual> {
+        std::iter::once(&self.content).chain(self.cap.iter().map(|c| &c.content))
+    }
+
+    /// The lights under the pointer: the island's, and its cap's.
+    fn lights(&self) -> impl Iterator<Item = (&SpriteVisual, &CompositionRoundedRectangleGeometry)> {
+        std::iter::once((&self.hl, &self.hl_geo)).chain(self.cap.iter().map(|c| (&c.hl, &c.hl_geo)))
     }
 
     /// The next `set_shape` moves the content to its new place at once, even
@@ -276,38 +489,55 @@ impl IslandVisual {
 
     /// A shrink has settled: the content goes where the island now is.
     pub fn settle_content(&mut self) -> Result<()> {
+        if self.cap_want.is_none() && std::mem::take(&mut self.cap_on)
+            && let Some(cap) = &self.cap
+        {
+            cap.island.SetIsVisible(false)?;
+        }
         match self.content_after.take() {
             Some(at) => self.anchor.InsertVector3(&HSTRING::from("at"), at),
             None => Ok(()),
         }
     }
 
+    /// Makes its animations take `pace` times as long (1 is the usual).
     pub fn set_pace(&mut self, pace: f32) {
         self.pace = pace.clamp(0.25, 4.0);
     }
 
+    fn set_glass(&self, back: Option<&CompositionBrush>, tint: Option<&CompositionBrush>) -> Result<()> {
+        let cap = self.cap.iter().map(|c| (&c.backdrop, &c.tint));
+        for (b, t) in std::iter::once((&self.backdrop, &self.tint)).chain(cap) {
+            b.SetBrush(back)?;
+            t.SetBrush(tint)?;
+        }
+        Ok(())
+    }
+
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
+        self.glass = t.backdrop == Backdrop::Glass;
+        self.shine.show(self.glass, !self.flared)?;
+        if let Some(cap) = &self.cap {
+            cap.shine.show(self.glass, true)?;
+        }
         let c = &self.dev_compositor;
         match t.backdrop {
             // No blur behind (transparency effects off, or Windows 10): show
             // the desktop through a denser tint instead.
             Backdrop::Glass if !super::blur_behind() => {
                 let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, t.chosen)))?.cast()?;
-                self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&tint)?;
+                self.set_glass(None, Some(&tint))?;
                 self.shoulders.set_brushes(&tint, None)?;
             }
             Backdrop::Glass => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
                 let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
-                self.backdrop.SetBrush(&back)?;
-                self.tint.SetBrush(&tint)?;
+                self.set_glass(Some(&back), Some(&tint))?;
                 self.shoulders.set_brushes(&back, Some(&tint))?;
             }
             Backdrop::Solid => {
                 let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
-                self.backdrop.SetBrush(&back)?;
-                self.tint.SetBrush(None::<&CompositionBrush>)?;
+                self.set_glass(Some(&back), None)?;
                 self.shoulders.set_brushes(&back, None)?;
             }
         }
@@ -347,19 +577,26 @@ impl IslandVisual {
         let (geo_off, geo_size) = body_clip(hang, size, radius, shoulder);
         let sh = if hang.is_some() { shoulder } else { 0.0 };
         self.shoulders.set_size(hang.unwrap_or(Edge::Top), sh)?;
+        if self.flared != (sh > 0.0) {
+            self.flared = sh > 0.0;
+            self.shine.show(self.glass, !self.flared)?;
+        }
         let snap = std::mem::take(&mut self.snap_content);
+        // The content begins at the cap's top when there is one.
+        let content = Vector3 { y: off3.y - self.cap_want.map_or(0.0, |c| c.lead), ..off3 };
         if self.content_from_island {
             let shrinks = animate && !snap && size.x * size.y < self.shape_size.x * self.shape_size.y;
             if shrinks {
-                self.content_after = Some(off3);
+                self.content_after = Some(content);
             } else {
                 self.content_after = None;
-                self.anchor.InsertVector3(&HSTRING::from("at"), off3)?;
+                self.anchor.InsertVector3(&HSTRING::from("at"), content)?;
             }
         }
-        self.shape_size = size;
-        let c = &self.dev_compositor;
         if !animate {
+            self.shape_cap((size, offset, radius), false)?;
+            (self.shape_size, self.shape_at, self.shape_radius) = (size, offset, radius);
+            let c = &self.dev_compositor;
             self.island.SetSize(size)?;
             self.island.SetOffset(off3)?;
             self.geometry.SetSize(geo_size)?;
@@ -372,7 +609,10 @@ impl IslandVisual {
             return self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &at_once2(c, r)?);
         }
 
-        let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
+        let batch = self.dev_compositor.CreateScopedBatch(CompositionBatchTypes::Animation)?;
+        self.shape_cap((size, offset, radius), true)?;
+        (self.shape_size, self.shape_at, self.shape_radius) = (size, offset, radius);
+        let c = &self.dev_compositor;
         self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
         self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off3)?)?;
         self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, geo_size)?)?;
@@ -449,28 +689,33 @@ impl IslandVisual {
         let c = &self.dev_compositor;
         let Some(r) = r else {
             if self.hl_on {
+                for (hl, _) in self.lights() {
+                    hl.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, fade_ms)?)?;
+                }
                 self.hl_on = false;
-                self.hl.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, fade_ms)?)?;
             }
             return Ok(());
         };
-        self.hl.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
-        self.hl_geo.SetCornerRadius(Vector2 { x: radius, y: radius })?;
         let off = Vector3 { x: r.x, y: r.y, z: 0.0 };
         let size = Vector2 { x: r.w, y: r.h };
-        if self.hl_on && glide {
-            self.hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off)?)?;
-            self.hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
-        } else {
-            self.hl.SetOffset(off)?;
-            self.hl.SetSize(size)?;
-            self.hl.StartAnimation(&HSTRING::from("Offset"), &at_once3(c, off)?)?;
-            self.hl.StartAnimation(&HSTRING::from("Size"), &at_once2(c, size)?)?;
-            if !self.hl_on {
-                self.hl.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 1.0, fade_ms)?)?;
+        let brush = c.CreateColorBrushWithColor(color(col))?;
+        for (hl, geo) in self.lights() {
+            hl.SetBrush(&brush)?;
+            geo.SetCornerRadius(Vector2 { x: radius, y: radius })?;
+            if self.hl_on && glide {
+                hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off)?)?;
+                hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
+                continue;
             }
-            self.hl_on = true;
+            hl.SetOffset(off)?;
+            hl.SetSize(size)?;
+            hl.StartAnimation(&HSTRING::from("Offset"), &at_once3(c, off)?)?;
+            hl.StartAnimation(&HSTRING::from("Size"), &at_once2(c, size)?)?;
+            if !self.hl_on {
+                hl.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 1.0, fade_ms)?)?;
+            }
         }
+        self.hl_on = true;
         Ok(())
     }
 
@@ -516,8 +761,10 @@ impl IslandVisual {
 
     /// Sets the content layer's opacity at once (stops any running fade).
     pub fn set_content_opacity(&self, v: f32) -> Result<()> {
-        self.content.StopAnimation(&HSTRING::from("Opacity"))?;
-        self.content.SetOpacity(v)
+        self.contents().try_for_each(|content| {
+            content.StopAnimation(&HSTRING::from("Opacity"))?;
+            content.SetOpacity(v)
+        })
     }
 
     /// Fades the content layer to `to` over `duration_ms`, after `delay_ms`.
@@ -526,14 +773,13 @@ impl IslandVisual {
         a.InsertKeyFrame(1.0, to)?;
         a.SetDuration(TimeSpan { duration: duration_ms * 10_000 })?;
         a.SetDelayTime(TimeSpan { duration: delay_ms * 10_000 })?;
-        self.content.StartAnimation(&HSTRING::from("Opacity"), &a)
+        self.contents().try_for_each(|content| content.StartAnimation(&HSTRING::from("Opacity"), &a))
     }
 
-    /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
-    /// `h` tall, in `color`; `None` hides and stops them.
-    pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
-        const DURATIONS_MS: [i64; 4] = [820, 640, 960, 720];
-        let Some((x, y, h, scale, col)) = place else {
+    /// Shows animated equaliser bars; `None` hides and stops them.
+    pub fn set_bars(&mut self, place: Option<Bars>) -> Result<()> {
+        const DURATIONS_MS: [i64; 7] = [820, 640, 960, 720, 880, 600, 780];
+        let Some(Bars { x, y, h, scale, count, color: col }) = place else {
             if self.bars_on {
                 for b in &self.bar_sprites {
                     b.StopAnimation(&HSTRING::from("Scale.Y"))?;
@@ -544,24 +790,26 @@ impl IslandVisual {
             return Ok(());
         };
         let c = &self.dev_compositor;
-        while self.bar_sprites.len() < DURATIONS_MS.len() {
+        let moving = if self.bars_on { self.bar_sprites.len() } else { 0 };
+        while self.bar_sprites.len() < count {
             let b = c.CreateSpriteVisual()?;
             self.bars.Children()?.InsertAtTop(&b)?;
             self.bar_sprites.push(b);
         }
-        let (w, gap) = (3.0 * scale, 2.5 * scale);
+        let (w, gap) = (BAR_W * scale, BAR_GAP * scale);
         self.bars.SetOffset(Vector3 { x, y, z: 0.0 })?;
         for (i, b) in self.bar_sprites.iter().enumerate() {
+            b.SetIsVisible(i < count)?;
             b.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
             b.SetSize(Vector2 { x: w, y: h })?;
             b.SetOffset(Vector3 { x: i as f32 * (w + gap), y: 0.0, z: 0.0 })?;
             b.SetCenterPoint(Vector3 { x: w / 2.0, y: h / 2.0, z: 0.0 })?;
-            if !self.bars_on {
+            if i >= moving {
                 let a = c.CreateScalarKeyFrameAnimation()?;
                 a.InsertKeyFrame(0.0, 0.3)?;
                 a.InsertKeyFrame(0.5, 1.0)?;
                 a.InsertKeyFrame(1.0, 0.3)?;
-                a.SetDuration(TimeSpan { duration: DURATIONS_MS[i] * 10_000 })?;
+                a.SetDuration(TimeSpan { duration: DURATIONS_MS[i % DURATIONS_MS.len()] * 10_000 })?;
                 a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
                 b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
             }
@@ -578,8 +826,10 @@ impl IslandVisual {
         brush.SetStretch(CompositionStretch::None)?;
         brush.SetHorizontalAlignmentRatio(0.0)?;
         brush.SetVerticalAlignmentRatio(0.0)?;
-        self.content.SetBrush(&brush)?;
-        self.content.SetSize(Vector2 { x: w, y: h })
+        self.contents().try_for_each(|content| {
+            content.SetBrush(&brush)?;
+            content.SetSize(Vector2 { x: w, y: h })
+        })
     }
 
     pub fn content_surface(&self) -> &CompositionDrawingSurface {

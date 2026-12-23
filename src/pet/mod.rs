@@ -60,9 +60,11 @@ const LOOK_MS: u32 = 2000;
 const STILL_MS: u32 = 400;
 /// At rest it is drawn anew this often (s); between that the compositor
 /// moves the picture there is, which costs next to nothing.
-const REDRAW: f64 = 0.125;
-/// The same while it moves or does a trick: its window moves in every frame.
-const REDRAW_BUSY: f64 = 0.03;
+const REDRAW: f64 = 0.2;
+/// The same while it does a trick, and while it only goes somewhere: its
+/// window moves in every frame, its face hardly changes.
+const REDRAW_BUSY: f64 = 0.05;
+const REDRAW_ROAM: f64 = 0.09;
 /// Nobody has touched the PC for this long: it goes to sleep.
 const AWAY_MS: u32 = 3 * 60_000;
 /// At or under this much battery it is tired; it recovers a little above.
@@ -469,7 +471,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
-            _ => (if self.moving { 15 } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
+            _ => (if self.moving { mind::MOVING_MS } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {
             self.frame_ms = ms;
@@ -622,7 +624,11 @@ impl Pet {
                 true => d.pose == pose,
                 false if self.drag.is_some() => false,
                 false if self.mind.act.rests() && !self.moving => now - d.at < REDRAW && looks_alike(d, &pose, &m),
-                false => self.mind.act != Act::Spin && now - d.at < REDRAW_BUSY,
+                false => {
+                    let turning = (m.turn - d.m.turn).abs() > 0.02;
+                    let every = if self.mind.act == Act::Roam && !turning { REDRAW_ROAM } else { REDRAW_BUSY };
+                    self.mind.act != Act::Spin && now - d.at < every
+                }
             };
             if same {
                 return self.shift(&d.pose, &pose);

@@ -29,7 +29,7 @@ Copy the resulting target\x86_64-pc-windows-msvc\release\asterdock.exe into a ne
 
 - Exit Islet and PixelPerch first. Only one taskbar replacement should operate at a time.
 - Hover over the top-center floating island. Open the tray menu for Settings and Quit.
-- The selected Midnight Glass preset includes Music, Coding activity, Search, AI launchers, Calendar, Todo, Notes, Widgets, Shelf, Clipboard, Controls, Task Manager and Tools.
+- The selected Midnight Glass preset includes Music, Coding activity, Search, AI launchers, Calendar, Todo, Widgets, Shelf, Clipboard, Controls, Task Manager and Tools.
 - In Settings → Taskbar enable the dock only when ready. Use Preview mode first if available; the original Windows taskbar stays enabled by default. Restore via the tray menu or quit AsterDock.
 - Search: Ctrl+Alt+Space. Screenshots, clipboard recording, autostart, file preview, notification mirroring and Internet lyrics are off in the bundled preset and can be selected in Settings (notification mirroring requires future package signing).
 

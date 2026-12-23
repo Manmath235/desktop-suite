@@ -254,7 +254,7 @@ pub fn weather(p: &mut Painter, s: &Sky, units: TempUnit, most: f32) -> Drawn {
     let soft = p.theme.subtext;
     let (title, words) = match s {
         Sky::Is(r) => (degrees_unit(r.now, fahrenheit(units, &r.country)), tr(r.words)),
-        Sky::NoPlace => (tr("Weather").into(), tr("Choose your town")),
+        Sky::Unknown(Trouble::NotLocated) => (tr("Weather").into(), tr("Choose your town")),
         Sky::Waiting => (tr("Weather").into(), tr("Looking outside…")),
         Sky::Unknown(Trouble::NoSuchPlace) => (tr("Weather").into(), tr("No place by that name")),
         Sky::Unknown(Trouble::Offline) => (tr("Weather").into(), tr("Unavailable")),
@@ -356,7 +356,7 @@ mod tests {
             put(p, 10.0, 160.0, &mut |p| weather(p, &report(14.0, Picture::Partly, "Partly cloudy", true), TempUnit::Auto, MOST_W));
             put(p, 200.0, 160.0, &mut |p| event(p, Some(&Next { title: "Team sync".into(), when: "Today · 11:00 – 11:30".into(), on: false }), MOST_W));
             put(p, 420.0, 160.0, &mut |p| event(p, Some(&Next { title: "Design review with everyone".into(), when: "Now · until 11:30".into(), on: true }), 200.0));
-            put(p, 10.0, 220.0, &mut |p| weather(p, &Sky::NoPlace, TempUnit::Auto, MOST_W));
+            put(p, 10.0, 220.0, &mut |p| weather(p, &Sky::Unknown(Trouble::NotLocated), TempUnit::Auto, MOST_W));
             put(p, 220.0, 220.0, &mut |p| event(p, None, MOST_W));
             put(p, 10.0, 280.0, &mut |p| weather(p, &Sky::Unknown(Trouble::Offline), TempUnit::Auto, MOST_W));
             put(p, 220.0, 280.0, &mut |p| weather(p, &report(-3.0, Picture::Snow, "Snow", false), TempUnit::Auto, MOST_W));

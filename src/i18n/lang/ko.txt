@@ -133,7 +133,6 @@ Date and time	날짜 및 시간
 Date on the island's clock	아일랜드 시계의 날짜
 Day and month	일과 월
 Default apps	기본 앱
-Delete it?	삭제할까요?
 Delete settings and history too	설정과 기록도 삭제
 Disconnect	연결 끊기
 Display	디스플레이
@@ -288,7 +287,6 @@ Nearby sharing	근거리 공유
 Needs Office or LibreOffice (free)	Office 또는 LibreOffice(무료) 필요
 Needs a password: opening Windows' Wi-Fi list	암호가 필요합니다: Windows Wi-Fi 목록을 엽니다
 Network and internet	네트워크 및 인터넷
-New note	새 메모
 New notifications drop down from the island	새 알림이 아일랜드에서 내려옵니다
 New notifications from your apps show up here	앱의 새 알림이 여기에 표시됩니다
 New wallpaper every day	매일 새 배경 화면
@@ -299,7 +297,6 @@ Night light can't be changed on this Windows build	이 Windows 빌드에서는 �
 No Wi-Fi adapter	Wi-Fi 어댑터 없음
 No lyrics for this track	이 곡의 가사가 없습니다
 No matches	일치 항목 없음
-No more fit	더 이상 추가할 수 없음
 No networks found	네트워크를 찾을 수 없음
 No output device	출력 장치 없음
 No paired devices	페어링된 장치 없음
@@ -322,7 +319,6 @@ Not saved. There is a mistake in config.toml.	저장되지 않았습니다. conf
 Not supported on this Windows build	이 Windows 빌드에서는 지원되지 않음
 Not there now	지금은 없음
 Notch	노치
-Notes	메모
 Nothing came out of that file	변환된 파일이 생성되지 않았습니다
 Nothing copied yet	아직 복사한 항목이 없습니다
 Nothing counted here yet	아직 기록된 화면 사용 시간이 없습니다
@@ -416,8 +412,6 @@ Right	오른쪽
 Rose	로즈
 Same as Windows	Windows와 동일
 Saved as {}	{}(으)로 저장됨
-Saved just now	방금 저장됨
-Saved {} ago	{} 전에 저장됨
 Say Yes when Windows asks	Windows에서 물으면 예를 선택하세요
 Screen	화면
 Screen time	화면 사용 시간
@@ -607,7 +601,6 @@ Windows' search isn't running, so files are left out	Windows 검색이 실행되
 With Auto-hide on	자동 숨기기가 켜져 있을 때
 With more than one screen	화면이 두 개 이상일 때
 Working on it…	처리 중…
-Write something down…	메모를 입력하세요…
 W{}	{}주차
 Yesterday	어제
 You're all caught up	모두 확인했습니다
@@ -799,7 +792,6 @@ Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
-For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
 From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
 Hide top bar	Hide top bar
 How busy they are, every 3 seconds	How busy they are, every 3 seconds
@@ -823,3 +815,8 @@ It is here already	It is here already
 Paste or type a link	Paste or type a link
 Status panel	Status panel
 That isn't a link	That isn't a link
+Leave it empty for where you are	Leave it empty for where you are
+Location is off in Windows: type your town	Location is off in Windows: type your town
+Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
+Windows settings	Windows settings
+Your location	Your location

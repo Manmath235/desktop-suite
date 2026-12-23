@@ -81,7 +81,7 @@ pub enum WidgetAction {
 
 #[derive(Default)]
 pub struct WidgetsPanel {
-    /// The place from the settings, as typed.
+    /// The place from the settings, as typed; empty: where this PC is.
     place: String,
     units: TempUnit,
     field: Field,
@@ -190,7 +190,7 @@ impl WidgetsPanel {
     }
 
     fn ask(&mut self, ctx: &Ctx) {
-        if self.place.is_empty() || !stale(self.asked, self.trouble.is_some(), now_ms()) {
+        if !stale(self.asked, self.trouble.is_some(), now_ms()) {
             return;
         }
         self.asked = Some(now_ms());
@@ -264,9 +264,11 @@ impl WidgetsPanel {
         let loading = (self.waiting || self.finding.is_some()) && !self.editing;
         let note = match self.trouble {
             _ if loading => tr("Looking outside…"),
+            _ if self.editing && !self.place.is_empty() => tr("Leave it empty for where you are"),
             _ if self.editing => tr("Press Enter to save"),
             Some(Trouble::NoSuchPlace) => tr("No place by that name"),
             Some(Trouble::Offline) => tr("The weather service didn't answer"),
+            Some(Trouble::NotLocated) => tr("Location is off in Windows: type your town"),
             None => tr("Type your town to see it here"),
         };
         p.text(note, RectF { y: r.y + 86.0, h: 18.0, ..r }, &mid(11.5, 400, theme.subtext));
@@ -498,8 +500,8 @@ impl Panel for WidgetsPanel {
             '\r' => {
                 let text = self.field.text.trim().to_string();
                 self.stop_editing();
-                if text.contains(',') {
-                    // Said which one already.
+                if text.contains(',') || (text.is_empty() && !self.place.is_empty()) {
+                    // Said which one already, or nothing: where this PC is.
                     self.save_place(text, ctx);
                 } else if !text.is_empty() {
                     self.finding = Some(text.clone());
