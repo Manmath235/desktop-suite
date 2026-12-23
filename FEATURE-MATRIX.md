@@ -39,8 +39,8 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Size, change while running | Implemented | 60% to 300%; 100% is half the first version's size |
 | Reacts to an agent waiting or finishing | Implemented | Seen with a made-up session file; not yet with a real agent |
 | Petting, dragging, hiding | Requires testing | Pass in a live window test with simulated mouse messages; not tried by hand |
-| Rests only at a side of the screen; the side and height are kept between runs | Implemented | Measured on the desktop; `data/pet.json` |
-| Roams the whole screen with stops, and returns to its side | Implemented | Path measured on the desktop for a minute |
+| Rests only at a side of the screen, on the ground; the side is kept between runs | Implemented | Measured on the desktop; `data/pet.json` |
+| Walks along the bottom of the screen with stops, and returns to its side; falls when dropped in the air | Requires testing | Never floats across the screen |
 | Dances, spins, bounces, hearts, peeks round the edge, runs after the pointer | Requires testing | Behaviour and pictures tested; motion not watched |
 | Breathing, blinking, looking, sitting, yawning, stretching, napping | Requires testing | Behaviour tested; motion not watched |
 | On/off button on the dock, in the dock's menu, Quick Controls and the tray menu; stays off after a restart | Requires testing | Switching the setting seen on the running app, dock button included; not yet clicked with a real mouse |

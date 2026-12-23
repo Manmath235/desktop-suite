@@ -382,21 +382,22 @@ impl Mind {
         let clock = if still { 0.0 } else { now as f32 };
         let breath = |rate: f32| (clock * rate * TAU).sin();
         let hop = |rate: f32, high: f32| (t * rate * PI).sin().abs() * high;
-        let calm = Pose { stretch: 0.018 * breath(0.28), lift: 5.0 + 2.4 * breath(0.22), eyes: 1.0, smile: 0.55, blush: 0.55, glow: 0.45, ..Pose::default() };
+        let calm = Pose { stretch: 0.018 * breath(0.28), lift: 0.0, eyes: 1.0, smile: 0.55, blush: 0.55, glow: 0.45, ..Pose::default() };
         match self.act {
             Act::Idle => calm,
             Act::Look => Pose { lean: 7.0 * (t * 2.4).sin(), ..calm },
-            Act::Roam => Pose { steps: 0.5, lift: 8.0 + 4.0 * breath(0.9), smile: 0.85, glow: 0.7, ..calm },
-            Act::Chase => Pose { steps: 0.7, lift: 8.0 + 3.0 * breath(1.8), smile: 1.0, mouth: 0.3, blush: 0.9, glow: 0.7, ..calm },
-            Act::Spin => Pose { lift: 9.0, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, glow: 0.7, ..calm },
-            Act::Dance => Pose { stretch: 0.05 * (t * 9.0).sin(), lean: 13.0 * (t * 4.5).sin(), lift: 3.0 + hop(2.86, 6.0), steps: 0.8, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, notes: 1.0, ..calm },
+            // Waddles from foot to foot.
+            Act::Roam => Pose { steps: 1.0, lean: 3.5 * (clock * 9.0).sin(), lift: 1.2 + 1.2 * (clock * 18.0).cos(), smile: 0.85, glow: 0.7, ..calm },
+            Act::Chase => Pose { steps: 1.0, lift: 1.8 + 1.8 * (clock * 18.0).cos(), smile: 1.0, mouth: 0.3, blush: 0.9, glow: 0.7, ..calm },
+            Act::Spin => Pose { lift: 2.0, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, glow: 0.7, ..calm },
+            Act::Dance => Pose { stretch: 0.05 * (t * 9.0).sin(), lean: 13.0 * (t * 4.5).sin(), lift: hop(2.86, 6.0), steps: 0.8, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, notes: 1.0, ..calm },
             Act::Bounce => Pose { stretch: 0.10 * (t * 1.67 * TAU).cos() * -1.0, lift: hop(1.67, 17.0), smile: 1.0, mouth: 0.3, blush: 0.8, ..calm },
-            Act::Love => Pose { stretch: 0.03 * breath(1.2), lift: 5.0, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 1.0, glow: 0.8, hearts: 1.0, ..calm },
-            Act::Peek => Pose { lift: 4.0, smile: 0.9, blush: 0.9, ..calm },
+            Act::Love => Pose { stretch: 0.03 * breath(1.2), eyes: 0.0, joy: 1.0, smile: 1.0, blush: 1.0, glow: 0.8, hearts: 1.0, ..calm },
+            Act::Peek => Pose { smile: 0.9, blush: 0.9, ..calm },
             Act::Sit => Pose { stretch: -0.10 + 0.014 * breath(0.25), lift: 0.0, eyes: 0.72, smile: 0.7, ..calm },
             Act::Yawn => {
                 let open = if still { 1.0 } else { (t / 1.8 * PI).sin().max(0.0) };
-                Pose { stretch: 0.10 * open, eyes: 1.0 - open, mouth: open, smile: 0.0, lift: 2.0, ..calm }
+                Pose { stretch: 0.10 * open, eyes: 1.0 - open, mouth: open, smile: 0.0, ..calm }
             }
             Act::Stretch => {
                 let reach = if still { 1.0 } else { (t / 2.2 * PI).sin().max(0.0) };
@@ -404,14 +405,14 @@ impl Mind {
             }
             Act::Sleep => Pose { stretch: -0.13 + 0.03 * breath(0.18), lift: 0.0, eyes: 0.0, smile: 0.25, glow: 0.2, zzz: 1.0, blush: 0.7, ..calm },
             Act::Wake => Pose { stretch: 0.08, eyes: (t / 1.2).min(1.0), smile: 0.3, ..calm },
-            Act::Happy => Pose { lift: 4.0 + hop(2.4, 15.0), eyes: 0.0, joy: 1.0, smile: 1.0, blush: 1.0, glow: 0.8, sparkle: 0.7, ..calm },
+            Act::Happy => Pose { lift: hop(2.4, 15.0), eyes: 0.0, joy: 1.0, smile: 1.0, blush: 1.0, glow: 0.8, sparkle: 0.7, ..calm },
             Act::Held => Pose { stretch: 0.09, lift: 10.0, lean: 5.0 * (t * 9.0).sin(), eyes: 1.0, smile: 0.1, mouth: 0.45, steps: 0.8, ..calm },
-            Act::Charging => Pose { lift: 8.0 + 3.0 * breath(0.8), eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, glow: 1.0, bolt: 1.0, ..calm },
-            Act::Celebrate => Pose { lift: 5.0 + hop(2.0, 22.0), lean: 9.0 * (t * 6.3).sin(), eyes: 0.0, joy: 1.0, smile: 1.0, mouth: 0.6, blush: 1.0, glow: 1.0, sparkle: 1.0, ..calm },
+            Act::Charging => Pose { lift: hop(1.2, 5.0), eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, glow: 1.0, bolt: 1.0, ..calm },
+            Act::Celebrate => Pose { lift: hop(2.0, 22.0), lean: 9.0 * (t * 6.3).sin(), eyes: 0.0, joy: 1.0, smile: 1.0, mouth: 0.6, blush: 1.0, glow: 1.0, sparkle: 1.0, ..calm },
             // Hops now and then rather than all the time.
             Act::Alert => {
                 let high = if (t % 4.0) < 1.0 { hop(2.0, 11.0) } else { 0.0 };
-                Pose { lift: 5.0 + high, smile: 0.15, mouth: 0.2, glow: 0.8, alert: 1.0, ..calm }
+                Pose { lift: high, smile: 0.15, mouth: 0.2, glow: 0.8, alert: 1.0, ..calm }
             }
             Act::Tired => Pose { stretch: -0.07 + 0.02 * breath(0.2), lift: 0.0, eyes: 0.42, smile: -0.55, blush: 0.15, glow: 0.1, sweat: 1.0, ..calm },
         }
@@ -473,10 +474,9 @@ pub fn side_of(at: (f32, f32), f: Field) -> (f32, f32) {
     (if at.0 < (f.0 + f.2) / 2.0 { f.0 } else { f.2 }, at.1.clamp(f.1, f.3))
 }
 
-/// A place anywhere in `f`; now and then on its bottom edge, to walk there.
-/// `x`, `y` and `walk` are 0..1.
-pub fn somewhere(f: Field, x: f32, y: f32, walk: f32) -> (f32, f32) {
-    (f.0 + (f.2 - f.0) * x, if walk < 0.3 { f.3 } else { f.1 + (f.3 - f.1) * y })
+/// A place along the bottom edge of `f`; `x` is 0..1.
+pub fn somewhere(f: Field, x: f32) -> (f32, f32) {
+    (f.0 + (f.2 - f.0) * x, f.3)
 }
 
 /// Its speed (px/s) after `dt` on the way to `to`: turns in a curve, and
@@ -686,11 +686,13 @@ mod tests {
     }
 
     #[test]
-    fn it_roams_the_whole_screen_and_never_leaves_it() {
+    fn it_walks_from_side_to_side_and_stays_on_the_ground() {
         let f = (20.0, 90.0, 1900.0, 1030.0);
-        assert_eq!(somewhere(f, 0.0, 0.0, 0.9), (20.0, 90.0));
-        assert_eq!(somewhere(f, 1.0, 1.0, 0.9), (1900.0, 1030.0));
-        assert_eq!(somewhere(f, 0.5, 0.1, 0.1).1, 1030.0, "along the bottom");
+        assert_eq!(somewhere(f, 0.0), (20.0, 1030.0));
+        assert_eq!(somewhere(f, 0.5), (960.0, 1030.0));
+        assert_eq!(somewhere(f, 1.0), (1900.0, 1030.0));
+        let m = mind(true, true);
+        assert!((0..100).all(|i| m.pose(i as f64 / 10.0, false).lift < 5.0), "its feet are on the ground");
         assert_eq!(side_of((700.0, 500.0), f), (20.0, 500.0));
         assert_eq!(side_of((1200.0, 2000.0), f), (1900.0, 1030.0));
     }

@@ -74,12 +74,15 @@ const LOW_OVER: u8 = 25;
 const DRAG_PX: i32 = 5;
 /// How large it is at 100%, next to the drawing's own units.
 const SMALL: f32 = 0.5;
-/// How fast it goes (DIP/s): along the bottom edge, through the air, after
-/// the pointer, and back to its side when something happened.
+/// How fast it goes (DIP/s), always along the bottom edge: walking, after the
+/// pointer, and back to its side when something happened.
 const WALK: f32 = 95.0;
-const FLY: f32 = 170.0;
-const CHASE: f32 = 270.0;
-const HURRY: f32 = 330.0;
+const CHASE: f32 = 210.0;
+const HURRY: f32 = 250.0;
+/// It leans and looks ahead as much as it can at this speed (DIP/s).
+const FAST: f32 = 170.0;
+/// How it falls when it is let go of in the air (DIP/s²).
+const GRAVITY: f32 = 2200.0;
 /// This close to a place on the way (DIP) it goes on to the next.
 const PASSING: f32 = 14.0;
 /// It keeps this far from the pointer it runs after (DIP).
@@ -125,9 +128,9 @@ fn put(place: &Place, f: Field) -> (f32, f32) {
     (f.0 + (f.2 - f.0) * part(place.x), f.1 + (f.3 - f.1) * part(place.y))
 }
 
-/// Its place at a side: the nearer one, at the same height.
+/// Its place at a side: the nearer one, on the ground.
 fn at_a_side(p: Place) -> Place {
-    Place { x: if p.x < 0.5 { 0.0 } else { 1.0 }, ..p }
+    Place { x: if p.x < 0.5 { 0.0 } else { 1.0 }, y: 1.0, ..p }
 }
 
 /// Px for one of the drawing's units.
@@ -490,23 +493,22 @@ impl Pet {
             Act::Roam => {
                 let (leg, back) = self.mind.leg();
                 if back {
-                    return Some((home, FLY));
+                    return Some((home, WALK));
                 }
                 let to = match self.goal {
                     Some((l, to)) if l == leg => to,
                     _ => {
-                        let (x, y, walk) = (self.mind.chance(), self.mind.chance(), self.mind.chance());
-                        mind::somewhere(f, x, y, walk)
+                        let x = self.mind.chance();
+                        mind::somewhere(f, x)
                     }
                 };
                 self.goal = Some((leg, to));
-                let walks = to.1 == f.3 && self.at.1 > f.3 - 4.0 * dip;
-                Some((to, if walks { WALK } else { FLY }))
+                Some((to, WALK))
             }
             Act::Chase => {
-                let (x, y) = cursor?;
+                let (x, _) = cursor?;
                 let side = if self.at.0 < x { -1.0 } else { 1.0 };
-                Some((((x + side * BESIDE * dip).clamp(f.0, f.2), (y + 14.0 * dip).clamp(f.1, f.3)), CHASE))
+                Some((((x + side * BESIDE * dip).clamp(f.0, f.2), f.3), CHASE))
             }
             _ if self.mind.is_out() => None,
             _ => Some((home, HURRY)),
@@ -525,9 +527,21 @@ impl Pet {
             return;
         }
         let dip = self.screen.scale;
+        let ground = self.field().3;
+        if self.at.1 < ground {
+            // Let go of in the air: it falls, and goes on from there.
+            self.speed = (self.speed.0 * (-3.0 * dt).exp(), self.speed.1 + GRAVITY * dip * dt);
+            self.at.1 = (self.at.1 + self.speed.1 * dt).min(ground);
+            if self.at.1 >= ground {
+                self.speed.1 = 0.0;
+            }
+            self.moving = true;
+            return;
+        }
         let aim = self.aim(cursor);
-        let way = aim.map_or((0.0, 0.0), |(to, _)| (to.0 - self.at.0, to.1 - self.at.1));
-        let far = way.0.hypot(way.1);
+        // Only ever along the ground.
+        let way = (aim.map_or(0.0, |(to, _)| to.0 - self.at.0), 0.0f32);
+        let far = way.0.abs();
         if aim.is_some() && far < 0.7 && self.speed.0.hypot(self.speed.1) < 12.0 * dip {
             self.at = (self.at.0 + way.0, self.at.1 + way.1);
             self.speed = (0.0, 0.0);
@@ -576,12 +590,11 @@ impl Pet {
 
         let unit = self.unit();
         let mut pose = self.mind.pose(now, self.still);
-        let part = |v: f32| (v / (FLY * self.screen.scale)).clamp(-1.0, 1.0);
+        let part = |v: f32| (v / (FAST * self.screen.scale)).clamp(-1.0, 1.0);
         let (stride, rise) = (part(self.speed.0), part(self.speed.1));
-        pose.lean += 11.0 * stride;
+        pose.lean += 5.0 * stride;
         if self.moving && !matches!(self.mind.act, Act::Roam | Act::Chase) {
-            pose.lift = pose.lift.max(7.0);
-            pose.steps = 0.6;
+            pose.steps = 1.0;
         }
         self.peek = self.hiding(now);
         if self.still {
@@ -915,11 +928,11 @@ mod tests {
     }
 
     #[test]
-    fn it_rests_at_the_nearer_side_at_its_height() {
+    fn it_rests_at_the_nearer_side_on_the_ground() {
         let f = field(RectI { left: 0, top: 0, right: 1920, bottom: 1040 }, 1.0);
         for (x, side) in [(300.0, f.0), (1500.0, f.2)] {
             let home = put(&at_a_side(place_of((x, 500.0), f, "")), f);
-            assert!((home.0 - side).abs() < 0.01 && (home.1 - 500.0).abs() < 0.01);
+            assert!((home.0 - side).abs() < 0.01 && (home.1 - f.3).abs() < 0.01);
         }
         assert_eq!(at_a_side(Place::default()), Place::default());
     }
@@ -979,7 +992,7 @@ mod tests {
 
         // It lives at the nearest side from now on, and goes there.
         let home = PET.with(|p| p.borrow().as_ref().unwrap().home.clone());
-        assert!(home.x == 1.0 && home.y < 1.0, "{home:?}");
+        assert!(home.x == 1.0 && home.y == 1.0, "{home:?}");
         let since = Instant::now();
         while since.elapsed().as_secs_f32() < 6.0 {
             with(Pet::frame);
