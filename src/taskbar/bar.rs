@@ -837,9 +837,7 @@ impl Bar {
         let vertical = self.side.is_vertical();
         // It glides straight to the size its icon is growing to.
         let full = self.lens.on.then(|| self.thick + rest_swell());
-        // An app's icon lifts instead; what has no body of its own is lit.
-        let lifts = full.is_some() && matches!(part, Some(BarHit::Task(_)));
-        let cell = part.filter(|_| !lifts).and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
+        let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
                 Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
                 Some(t) => RectF { y: 0.0, h: t, ..*r },
@@ -1120,8 +1118,7 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     };
     let zoom = look.zoom(cell);
     if let Some(c) = back {
-        // Only the icon lifts: its background and its pill keep still.
-        p.round_rect(highlight_rect(cell, side, look.icons), HIGHLIGHT_RADIUS * look.icons, c);
+        p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
     }
     let icon = centred(cell, ICON * zoom);
     match (&t.icon, &t.large) {
@@ -1137,7 +1134,7 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     }
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
-        let pill = pill_rect(cell, side, t.active, look.icons);
+        let pill = pill_rect(cell, side, t.active, zoom);
         p.round_rect(pill, PILL_THICK / 2.0, c);
     }
 }

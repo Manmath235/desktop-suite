@@ -1,17 +1,14 @@
-//! The icon under the pointer lifts, like an app icon on an iPad: it alone
-//! grows, while the dock and the icons beside it keep still.
+//! Icons growing under the pointer, the nearest most.
 
 /// How much larger the icon right under the pointer gets.
-pub const GROWTH: f32 = 0.2;
-/// From an icon's middle, in buttons: fully lifted up to here, and not at all
-/// from there. In between two icons, one goes down as the other comes up.
-const LIFTED: f32 = 0.35;
-const DOWN: f32 = 0.65;
+pub const GROWTH: f32 = 0.35;
+/// How far the effect reaches, in buttons.
+const REACH: f32 = 2.0;
 /// One frame, and how much the effect comes or goes in it.
 pub const FRAME_MS: u32 = 15;
 const STEP: f32 = 0.125;
-/// How much thicker than its set size the dock always is (DIP), so a lifted
-/// icon has its room.
+/// How much thicker than its set size the dock always is (DIP), so the
+/// largest icon keeps its room and the dock itself never moves.
 const SWELL: f32 = 10.0;
 
 /// The effect on one dock: the pointer's place along it (DIP), and how far
@@ -26,12 +23,12 @@ pub struct Lens {
 impl Lens {
     /// How large the icon centred at `centre` is, buttons being `cell` long.
     pub fn scale(&self, centre: f32, cell: f32) -> f32 {
-        let d = ((centre - self.at) / cell).abs();
-        if d >= DOWN || self.strength <= 0.0 {
+        let d = ((centre - self.at) / cell).abs() / REACH;
+        if d >= 1.0 || self.strength <= 0.0 {
             return 1.0;
         }
-        let near = ((DOWN - d) / (DOWN - LIFTED)).min(1.0);
-        1.0 + GROWTH * self.eased() * near * near * (3.0 - 2.0 * near)
+        let near = (d * std::f32::consts::FRAC_PI_2).cos();
+        1.0 + GROWTH * self.eased() * near * near
     }
 
     /// Starts and ends gently.
@@ -69,18 +66,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_icon_under_the_pointer_lifts() {
+    fn the_icon_under_the_pointer_grows_most_and_far_ones_not_at_all() {
         let l = Lens { at: 100.0, strength: 1.0, on: true };
         assert!((l.scale(100.0, 36.0) - (1.0 + GROWTH)).abs() < 1e-5);
-        assert_eq!(l.scale(110.0, 36.0), l.scale(100.0, 36.0), "all of it, wherever on the icon the pointer is");
-        assert_eq!((l.scale(136.0, 36.0), l.scale(64.0, 36.0)), (1.0, 1.0), "the ones beside it keep still");
-        let between = l.scale(118.0, 36.0);
-        assert!(between > 1.0 && between < 1.0 + GROWTH);
+        let (near, next) = (l.scale(136.0, 36.0), l.scale(160.0, 36.0));
+        assert!(near > next && next > 1.0);
+        assert_eq!(l.scale(200.0, 36.0), 1.0);
         assert_eq!(Lens { strength: 0.0, ..l }.scale(100.0, 36.0), 1.0);
     }
 
     #[test]
-    fn the_effect_takes_its_room_gently() {
+    fn the_dock_swells_with_its_icons() {
         assert_eq!(Lens::default().swell(), 0.0);
         assert_eq!(Lens::full(0.0).swell(), SWELL);
         let half = Lens { strength: 0.5, ..Lens::full(0.0) };
