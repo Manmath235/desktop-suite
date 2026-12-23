@@ -677,6 +677,8 @@ pub struct TaskbarCfg {
     /// With `autohide` off: maximised windows fill the screen, and the dock
     /// floats over them.
     pub under: bool,
+    /// With `autohide` off: the rest of the dock's edge is glass too.
+    pub strip: bool,
     /// When it hides, with `autohide` on.
     pub hide: BarHide,
     pub apps: BarApps,
@@ -753,6 +755,7 @@ impl Default for TaskbarCfg {
             edge: BarEdge::Auto,
             autohide: true,
             under: false,
+            strip: false,
             hide: BarHide::Maximized,
             apps: BarApps::All,
             tray: BarMonitors::Primary,

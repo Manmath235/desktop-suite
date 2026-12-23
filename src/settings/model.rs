@@ -404,6 +404,7 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(k!("Windows go under the dock"), k!("With Auto-hide off: maximised windows fill the screen"), toggle("taskbar", "under", |c| c.taskbar.under)),
+                row(k!("Glass beside the dock"), k!("With Auto-hide off: the rest of its edge is glass too"), toggle("taskbar", "strip", |c| c.taskbar.strip)),
                 row(
                     k!("Screens"),
                     "",

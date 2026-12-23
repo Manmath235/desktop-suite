@@ -219,6 +219,7 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Glass beside the dock
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Group Policy
@@ -765,6 +766,7 @@ Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired
 With Auto-hide off: maximised windows fill the screen
+With Auto-hide off: the rest of its edge is glass too
 With Auto-hide on
 With more than one screen
 Without it, right-click the island for Settings and Quit
