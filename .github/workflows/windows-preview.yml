@@ -36,6 +36,17 @@ jobs:
         run: cargo test --locked --target x86_64-pc-windows-msvc config::tests
       - name: Check localization keys
         run: cargo test --locked --target x86_64-pc-windows-msvc i18n::keys
+      - name: Test the pet and keep its pictures
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:NP_SHOTS = Join-Path $PWD 'shots'
+          cargo test --locked --target x86_64-pc-windows-msvc pet::
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pet-pictures
+          path: shots/
       - name: Build portable application
         shell: pwsh
         run: ./scripts/build-windows.ps1

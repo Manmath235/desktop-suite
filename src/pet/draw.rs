@@ -29,6 +29,9 @@ const GOLD: Rgba = Rgba(0xFF, 0xD9, 0x7A, 0xFF);
 const GREEN: Rgba = Rgba(0x5F, 0xE0, 0x8A, 0xFF);
 const AMBER: Rgba = Rgba(0xFF, 0xB6, 0x4A, 0xFF);
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+/// How far the dark rim reaches past the body, so that it stands out on a
+/// light desktop as well as on a dark one.
+const RIM: f32 = 1.8;
 
 /// An appearance's colours: lit side, middle, shaded side, face, extra.
 struct Colours {
@@ -42,10 +45,10 @@ struct Colours {
 fn colours(look: PetLook) -> Colours {
     let c = |light, mid, deep, face, extra| Colours { light, mid, deep, face, extra };
     match look {
-        PetLook::Planet => c(Rgba(0xEC, 0xE4, 0xFF, 0xFF), Rgba(0xB9, 0xA4, 0xFA, 0xFF), Rgba(0x7E, 0x66, 0xDC, 0xFF), Rgba(0x2C, 0x20, 0x57, 0xFF), Rgba(0xD9, 0xCF, 0xFF, 0xFF)),
-        PetLook::Comet => c(Rgba(0xF8, 0xE2, 0xFF, 0xFF), Rgba(0xD6, 0x9C, 0xF5, 0xFF), Rgba(0x92, 0x5C, 0xD0, 0xFF), Rgba(0x35, 0x1D, 0x55, 0xFF), GOLD),
-        PetLook::Cat => c(Rgba(0xE4, 0xEB, 0xFA, 0xFF), Rgba(0xA3, 0xB4, 0xDC, 0xFF), Rgba(0x62, 0x74, 0xA8, 0xFF), Rgba(0x20, 0x2A, 0x4A, 0xFF), Rgba(0xF6, 0xB4, 0xC8, 0xFF)),
-        PetLook::Sprout => c(Rgba(0xE3, 0xFC, 0xEA, 0xFF), Rgba(0x97, 0xE3, 0xB8, 0xFF), Rgba(0x46, 0xA5, 0x80, 0xFF), Rgba(0x12, 0x40, 0x34, 0xFF), Rgba(0x6F, 0xCF, 0x7E, 0xFF)),
+        PetLook::Planet => c(Rgba(0xE8, 0xFF, 0xFF, 0xFF), Rgba(0x1F, 0xCF, 0xF5, 0xFF), Rgba(0x0A, 0x55, 0xD0, 0xFF), Rgba(0x06, 0x12, 0x2E, 0xFF), Rgba(0xFF, 0xE1, 0x4D, 0xFF)),
+        PetLook::Comet => c(Rgba(0xFF, 0xE6, 0xF8, 0xFF), Rgba(0xFF, 0x4F, 0xC0, 0xFF), Rgba(0xA0, 0x12, 0x8F, 0xFF), Rgba(0x2E, 0x06, 0x30, 0xFF), GOLD),
+        PetLook::Cat => c(Rgba(0xFF, 0xF1, 0xD2, 0xFF), Rgba(0xFF, 0x9A, 0x2E, 0xFF), Rgba(0xC2, 0x48, 0x00, 0xFF), Rgba(0x2A, 0x0F, 0x00, 0xFF), Rgba(0xFF, 0x9E, 0xBA, 0xFF)),
+        PetLook::Sprout => c(Rgba(0xF2, 0xFF, 0xC8, 0xFF), Rgba(0x62, 0xE0, 0x3A, 0xFF), Rgba(0x0C, 0x86, 0x3C, 0xFF), Rgba(0x04, 0x30, 0x1A, 0xFF), Rgba(0x2F, 0xBF, 0x4F, 0xFF)),
     }
 }
 
@@ -253,18 +256,20 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
         let mid = -BODY;
         behind(i, look, &c, pose, t);
         feet(i, &c, pose, t);
-        // The body: lit from the upper left, with a thin lighter edge.
+        // The body: lit from the upper left, with a thin dark rim.
+        i.dot(0.0, mid, BODY + RIM, BODY + RIM, c.face);
         let shading = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
         i.oval(0.0, mid, BODY, BODY, i.shaded((0.0, mid), BODY * 1.12, (-BODY * 0.38, -BODY * 0.46), &shading, 1.0));
         i.within(stand(1.0, 0.62, -28.0, -BODY * 0.42, top + BODY * 0.42), |i| i.dot(0.0, 0.0, BODY * 0.26, BODY * 0.26, faded(WHITE, 0.42)));
         face(i, &c, pose, m, look);
         before(i, look, &c, pose, t);
+        hat(i, t);
     });
     around(&ink, pose, t);
     if look == PetLook::Comet {
-        // Its star floats over its head, clear of the face.
+        // Its star floats beside its hat, clear of the face.
         let a = (t * 0.5).sin() * 0.4 - 0.8;
-        let (x, y) = (FOOT.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
+        let (x, y) = (FOOT.0 + 8.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
         ink.star(x, y, 8.5 + a.sin(), (t * 0.9).sin() * 0.4, c.extra);
     }
 }
@@ -314,11 +319,36 @@ fn before(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
     }
 }
 
+/// A Christmas hat. Its tip hangs to the left: the signs for the charger, a
+/// waiting agent and sleep are on the right.
+fn hat(i: &Ink, t: f32) {
+    let edge = Rgba(0x4A, 0x04, 0x12, 0xFF);
+    let fur = Rgba(0xB4, 0xC0, 0xD8, 0xFF);
+    i.within(stand(1.0, 1.0, (t * 1.1).sin() * 1.5, 0.0, -BODY * 2.0 + 6.0), |i| {
+        let from = (-20.0, 0.0);
+        let cone = [
+            [(-20.0, -8.0), (-19.0, -15.0), (-17.0, -22.0)],
+            [(-19.0, -26.0), (-24.0, -26.0), (-30.0, -19.0)],
+            [(-29.0, -30.0), (-19.0, -37.0), (-8.0, -37.0)],
+            [(8.0, -38.0), (20.0, -20.0), (20.0, 0.0)],
+            [(7.0, 4.0), (-7.0, 4.0), (-20.0, 0.0)],
+        ];
+        i.line(from, &cone, 2.0 * RIM, edge);
+        let red = [(0.0, Rgba(0xFF, 0x5A, 0x5F, 0xFF)), (0.45, Rgba(0xE0, 0x14, 0x2C, 0xFF)), (1.0, Rgba(0x96, 0x08, 0x20, 0xFF))];
+        i.fill(from, &cone, i.shaded((0.0, -16.0), 30.0, (-6.0, -12.0), &red, 1.0));
+        let band = [[(-8.0, 4.5), (8.0, 4.5), (21.0, 0.0)]];
+        i.line((-21.0, 0.0), &band, 11.0, fur);
+        i.line((-21.0, -0.6), &[[(-8.0, 3.9), (8.0, 3.9), (21.0, -0.6)]], 8.6, WHITE);
+        i.dot(-31.0, -16.0, 6.4, 6.4, fur);
+        i.dot(-31.4, -16.6, 5.2, 5.2, WHITE);
+    });
+}
+
 fn ring(i: &Ink, c: &Colours, t: f32, far: bool) {
     let (from, curves) = half(BODY * 1.48, BODY * 0.30, far);
     i.within(stand(1.0, 1.0, -9.0 + (t * 0.8).sin() * 2.5, 0.0, -BODY * 0.86), |i| {
-        i.line(from, &curves, 5.0, faded(c.mid, if far { 0.55 } else { 0.6 }));
-        i.line(from, &curves, 2.6, faded(c.light, if far { 0.6 } else { 0.98 }));
+        i.line(from, &curves, 5.6, faded(c.face, if far { 0.7 } else { 0.95 }));
+        i.line(from, &curves, 2.8, if far { faded(c.extra, 0.75) } else { c.extra });
     });
 }
 
@@ -326,6 +356,7 @@ fn feet(i: &Ink, c: &Colours, pose: &Pose, t: f32) {
     let step = (t * 9.0).sin() * pose.steps;
     for (side, step) in [(-1.0, step), (1.0, -step)] {
         i.within(stand(1.0, 1.0, step * 16.0, side * 12.0, -3.5 - step.max(0.0) * 4.0), |i| {
+            i.dot(0.0, 0.0, 8.0 + RIM, 6.2 + RIM, c.face);
             i.dot(0.0, 0.0, 8.0, 6.2, c.deep);
             i.dot(-0.8, -1.2, 6.2, 4.4, c.mid);
         });

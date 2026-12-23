@@ -87,16 +87,34 @@ function Poll-Usage {
 . (Join-Path $PSScriptRoot 'Drive.ps1')
 function Show-Pet {
  Close-Win $script:pet;$script:pet=$null;if(!$cfg.Pet){return}
- $script:pet=New-Window 116 118;$script:pet.Topmost=$false;$script:pet.ShowActivated=$false
+ $script:pet=New-Window 116 136;$script:pet.Topmost=$false;$script:pet.ShowActivated=$false
  $pet.Content.Padding='8'
  $stack=New-Object Windows.Controls.StackPanel;$stack.HorizontalAlignment='Center'
- $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=75
+ $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=93
  # Original small celestial companion; vector shapes, no copied mascot assets.
- $script:petOrb=New-Object Windows.Shapes.Ellipse;$petOrb.Width=54;$petOrb.Height=54;$petOrb.Fill=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($petOrb,15);[Windows.Controls.Canvas]::SetTop($petOrb,12);[void]$canvas.Children.Add($petOrb)
- foreach($x in @(31,49)){$eye=New-Object Windows.Shapes.Ellipse;$eye.Width=5;$eye.Height=7;$eye.Fill=Brush (Palette).Base;[Windows.Controls.Canvas]::SetLeft($eye,$x);[Windows.Controls.Canvas]::SetTop($eye,34);[void]$canvas.Children.Add($eye)}
- $smile=New-Label '· ·' 11;$smile.Foreground=Brush (Palette).Base;[Windows.Controls.Canvas]::SetLeft($smile,36);[Windows.Controls.Canvas]::SetTop($smile,42);[void]$canvas.Children.Add($smile)
- $star=New-Label '+' 19;$star.Foreground=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($star,65);[Windows.Controls.Canvas]::SetTop($star,0);[void]$canvas.Children.Add($star)
- $script:petMood=New-Label 'Orbit · idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack
+ # Fixed colors, not the palette's: a dark rim, a bright body and a red hat stay visible on every theme.
+ $dark=Brush '#06122E'
+ $rim=New-Object Windows.Shapes.Ellipse;$rim.Width=58;$rim.Height=58;$rim.Fill=$dark;[Windows.Controls.Canvas]::SetLeft($rim,13);[Windows.Controls.Canvas]::SetTop($rim,28);[void]$canvas.Children.Add($rim)
+ $skin=New-Object Windows.Media.RadialGradientBrush;$skin.GradientOrigin='0.3,0.25'
+ foreach($stop in @(@('#E8FFFF',0),@('#1FCFF5',0.5),@('#0A55D0',1))){$skin.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.ColorConverter]::ConvertFromString($stop[0]),$stop[1]))}
+ $script:petOrb=New-Object Windows.Shapes.Ellipse;$petOrb.Width=54;$petOrb.Height=54;$petOrb.Fill=$skin;[Windows.Controls.Canvas]::SetLeft($petOrb,15);[Windows.Controls.Canvas]::SetTop($petOrb,30);[void]$canvas.Children.Add($petOrb)
+ foreach($x in @(31,49)){$eye=New-Object Windows.Shapes.Ellipse;$eye.Width=5;$eye.Height=8;$eye.Fill=$dark;[Windows.Controls.Canvas]::SetLeft($eye,$x);[Windows.Controls.Canvas]::SetTop($eye,52);[void]$canvas.Children.Add($eye)}
+ # The hat has the shape of the native pet's (hat in src/pet/draw.rs), scaled to this orb.
+ $place=[Windows.Media.MatrixTransform]::new(0.82,0,0,0.82,42,35)
+ foreach($part in @(
+  @('M37.5,65 C40,68.5 44,68.5 46.5,65',$null,'#06122E',2,$false),
+  @('M-20,0 C-20,-8 -19,-15 -17,-22 C-19,-26 -24,-26 -30,-19 C-29,-30 -19,-37 -8,-37 C8,-38 20,-20 20,0 C7,4 -7,4 -20,0 Z','#E0142C','#4A0412',2,$true),
+  @('M-21,0 C-8,4.5 8,4.5 21,0',$null,'#B4C0D8',11,$true),
+  @('M-21,-0.6 C-8,3.9 8,3.9 21,-0.6',$null,'#FFFFFF',8.6,$true),
+  @('M-31,-16 L-31,-16.01',$null,'#B4C0D8',12.8,$true),
+  @('M-31.4,-16.6 L-31.4,-16.61',$null,'#FFFFFF',10.4,$true)
+ )){
+  $path=New-Object Windows.Shapes.Path;$path.Data=[Windows.Media.Geometry]::Parse($part[0]);if($part[1]){$path.Fill=Brush $part[1]}
+  $path.Stroke=Brush $part[2];$path.StrokeThickness=$part[3];$path.StrokeStartLineCap='Round';$path.StrokeEndLineCap='Round';$path.StrokeLineJoin='Round'
+  if($part[4]){$path.RenderTransform=$place};[void]$canvas.Children.Add($path)
+ }
+ $star=New-Label '+' 19;$star.Foreground=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($star,68);[Windows.Controls.Canvas]::SetTop($star,8);[void]$canvas.Children.Add($star)
+ $script:petMood=New-Label 'Orbit | idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack
  $pet.Add_MouseLeftButtonDown({try{$script:pet.DragMove()}catch{}})
  if($cfg.Motion -ne 'Reduced'){
   $transform=New-Object Windows.Media.TranslateTransform;$canvas.RenderTransform=$transform
