@@ -57,6 +57,8 @@ struct App {
     front: usize,
     drag: Option<Drag>,
     hidden: bool,
+    /// The menu is open: they stay behind it.
+    menu: bool,
     taskbar: u32,
 }
 
@@ -172,6 +174,9 @@ impl App {
     }
     /// On top of other windows: the ball, the front pet, the other one.
     fn stack(&self) {
+        if self.menu {
+            return;
+        }
         let o = [self.wins[1 - self.front], self.wins[self.front], self.wins[2]];
         for h in o {
             unsafe { SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
@@ -224,7 +229,12 @@ unsafe fn show(h: HWND, c: &Canvas, pos: (i32, i32)) {
 }
 
 fn menu(host: HWND) {
-    let Some(size) = with(|a| a.size) else { return };
+    let Some(size) = with(|a| {
+        a.menu = true;
+        a.size
+    }) else {
+        return;
+    };
     let names = [w!("Say hello"), w!("Chase"), w!("Play ball"), w!("Play fight"), w!("High five"), w!("Sneak up"), w!("Take a nap")];
     let id = unsafe {
         let m = CreatePopupMenu();
@@ -248,6 +258,10 @@ fn menu(host: HWND) {
         DestroyMenu(m);
         id
     };
+    with(|a| {
+        a.menu = false;
+        a.stack();
+    });
     match id {
         M_START => start_with_windows(!starts_with_windows()),
         M_QUIT => unsafe {
@@ -461,7 +475,7 @@ pub fn run() {
         let wins = [win(ex), win(ex), win(ex | WS_EX_TRANSPARENT)];
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
         let size = read(w!("Size")).filter(|v| SIZES.iter().any(|s| s.0 == *v)).unwrap_or(62);
-        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, hidden: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
+        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, hidden: false, menu: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
         a.measure();
         // they come in near each other and say hello
         let mid = a.world.w * 0.62;

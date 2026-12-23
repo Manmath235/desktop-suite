@@ -28,11 +28,16 @@ A grey tabby kitten and a brown corgi puppy that live on the desktop together.
       cargo run --release --example record greet chase ball > rec.txt
       python3 art/film.py rec.txt preview.mp4
 
-## Not done yet
-1. The owner's approval of the film.
-2. The Windows app: a small see-through window each for cat, dog and ball,
-   picking them up and petting them with the mouse, a tray menu.
-3. Installer, built by a GitHub workflow, and a test on a real PC.
+- `src/win.rs`: the Windows app. Click a pet to pet it, drag to pick it up,
+  right-click for games, size, start at sign in and Quit.
+- `installer/`: the installer, and `try.ps1`, which installs and uses the pets
+  on a real Windows machine (`.github/workflows/pets.yml`).
+
+Build on Linux (needs `gcc-mingw-w64-x86-64` and `nsis`):
+
+    rustup target add x86_64-pc-windows-gnu
+    cargo build --release --target x86_64-pc-windows-gnu
+    cd installer && makensis -DEXE=<full path of CatDogPets.exe> -DOUT=<full path of Cat-Dog-Pets-Setup.exe> setup.nsi
 
 ## Notes
 - Walk: one cycle moves 23.7 px (frame pixels) so the feet do not slide.
