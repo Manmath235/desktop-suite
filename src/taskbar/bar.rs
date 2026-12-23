@@ -618,6 +618,7 @@ impl Bar {
             unsafe {
                 let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             }
+            crate::pet::dock_raised();
         }
     }
 

@@ -139,6 +139,9 @@ enum Mode {
     Preview,
 }
 
+/// The window class of the docks, for what has to stay in front of them.
+pub const BAR_CLASS: &str = "AsterDockBar";
+
 /// `preview` wins over `enabled`, so a look never hides Windows' bar.
 /// Whether the dock will take Windows' taskbar's place: then a taskbar left
 /// hidden by the last run stays hidden for it, instead of blinking back first.

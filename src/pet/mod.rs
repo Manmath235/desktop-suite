@@ -176,6 +176,22 @@ fn looks_alike(d: &Drawn, p: &Pose, m: &draw::Moment) -> bool {
         && [(q.sparkle, p.sparkle), (q.bolt, p.bolt), (q.alert, p.alert), (q.sweat, p.sweat), (q.hearts, p.hearts), (q.notes, p.notes)].iter().all(|(a, b)| near(*a, *b))
 }
 
+/// Puts `hwnd` right in front of the windows of `class` that cover it, and of
+/// nothing else: menus and tips stay in front of it.
+fn in_front_of(hwnd: HWND, class: &str) {
+    use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetClassNameW, GetWindow, HWND_TOPMOST, SWP_NOMOVE};
+    let above = |h: HWND| unsafe { GetWindow(h, GW_HWNDPREV) }.ok().filter(|h| !h.is_invalid());
+    let is_one = |h: HWND| {
+        let mut name = [0u16; 64];
+        let n = unsafe { GetClassNameW(h, &mut name) } as usize;
+        String::from_utf16_lossy(&name[..n]) == class
+    };
+    // The order may change meanwhile, so this ends somewhere.
+    let Some(front) = std::iter::successors(above(hwnd), |h| above(*h)).take(1000).filter(|h| is_one(*h)).last() else { return };
+    let after = above(front).unwrap_or(HWND_TOPMOST);
+    let _ = unsafe { SetWindowPos(hwnd, Some(after), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+}
+
 struct Drawn {
     pose: Pose,
     m: draw::Moment,
@@ -456,6 +472,14 @@ impl Pet {
         let busy = unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE);
         let show = !busy && !screen_state(&app_windows(self.screen.rect), self.screen.rect).0;
         self.show(show);
+        self.before_dock();
+    }
+
+    /// The dock doesn't cover it.
+    fn before_dock(&self) {
+        if self.visible {
+            in_front_of(self.hwnd, crate::taskbar::BAR_CLASS);
+        }
     }
 
     fn show(&mut self, on: bool) {
@@ -874,9 +898,18 @@ pub fn shutdown() {
 }
 
 pub fn on_event(e: &AppEvent) {
+    if matches!(e, AppEvent::WorkArea) {
+        // The dock came, went or moved: it stands above that at once.
+        with(Pet::look);
+    }
     if let AppEvent::AgentActivity(all) = e {
         with(|p| p.agents(all));
     }
+}
+
+/// The dock has just come in front of other windows.
+pub fn dock_raised() {
+    with(|p| p.before_dock());
 }
 
 /// The timer in the Widgets tab ran to its end.
@@ -961,6 +994,20 @@ mod tests {
 
     fn session(id: &str, state: State) -> Session {
         Session { id: id.into(), agent: Agent::Claude, project: "p".into(), state, activity: String::new(), at: 0 }
+    }
+
+    #[test]
+    fn the_dock_doesnt_cover_it() {
+        use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow};
+        let make = || unsafe { CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, w!("Static"), w!(""), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap() };
+        let covers = |top: HWND, under: HWND| std::iter::successors(Some(under), |h| unsafe { GetWindow(*h, GW_HWNDPREV) }.ok()).take(1000).any(|h| h == top);
+        let (pet, dock) = (make(), make());
+        assert!(covers(dock, pet), "the later one is in front");
+        in_front_of(pet, "Static");
+        assert!(covers(pet, dock));
+        for h in [pet, dock] {
+            unsafe { DestroyWindow(h).unwrap() };
+        }
     }
 
     #[test]
