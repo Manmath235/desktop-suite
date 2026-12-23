@@ -1732,6 +1732,7 @@ impl App {
             | AppEvent::BluetoothDisconnected { .. }
             | AppEvent::WifiChanged { .. }
             | AppEvent::Links(_)
+            | AppEvent::DesktopIcons(_)
             | AppEvent::RemindersChanged
             | AppEvent::TrayChanged => {}
         }

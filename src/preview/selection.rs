@@ -45,8 +45,17 @@ fn browser_of(explorer: HWND) -> Result<IShellBrowser> {
                 return Ok(browser);
             }
         }
-        let mut hwnd = 0;
-        let desktop = all.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &VARIANT::default(), SWC_DESKTOP, &mut hwnd, SWFO_NEEDDISPATCH)?;
-        top_browser(&desktop)
+        desktop_among(&all)
     }
+}
+
+/// The desktop's own view.
+pub fn desktop() -> Result<IShellBrowser> {
+    desktop_among(&unsafe { CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER) }?)
+}
+
+fn desktop_among(all: &IShellWindows) -> Result<IShellBrowser> {
+    let mut hwnd = 0;
+    let desktop = unsafe { all.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &VARIANT::default(), SWC_DESKTOP, &mut hwnd, SWFO_NEEDDISPATCH)? };
+    top_browser(&desktop)
 }

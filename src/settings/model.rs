@@ -520,7 +520,8 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Show the top bar"), k!("Small panels in the screen's top corners. A click opens what belongs to them."), toggle("topbar", "enabled", |c| c.topbar.enabled)),
                 row(k!("Stay above windows"), k!("Off: a panel goes away while a window is where it is"), toggle("topbar", "over_windows", |c| c.topbar.over_windows)),
-                row(k!("Date"), "", toggle("topbar", "date", |c| c.topbar.date)).apart(),
+                row(k!("Status panel"), k!("At the left, beside the desktop's icons"), toggle("topbar", "status", |c| c.topbar.status)).apart(),
+                row(k!("Date"), "", toggle("topbar", "date", |c| c.topbar.date)),
                 row(k!("Network"), "", toggle("topbar", "network", |c| c.topbar.network)),
                 row(k!("Bluetooth"), "", toggle("topbar", "bluetooth", |c| c.topbar.bluetooth)),
                 row(k!("Battery"), "", toggle("topbar", "battery", |c| c.topbar.battery)),

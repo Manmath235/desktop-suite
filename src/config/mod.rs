@@ -950,6 +950,8 @@ impl Default for PetCfg {
 #[serde(default, deny_unknown_fields)]
 pub struct TopbarCfg {
     pub enabled: bool,
+    /// The time and the PC's state, at the left.
+    pub status: bool,
     pub date: bool,
     pub network: bool,
     pub bluetooth: bool,
@@ -967,7 +969,7 @@ pub struct TopbarCfg {
 
 impl Default for TopbarCfg {
     fn default() -> Self {
-        Self { enabled: true, date: true, network: true, bluetooth: true, battery: true, load: true, weather: true, event: true, over_windows: false }
+        Self { enabled: true, status: true, date: true, network: true, bluetooth: true, battery: true, load: true, weather: true, event: true, over_windows: false }
     }
 }
 

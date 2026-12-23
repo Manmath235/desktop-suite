@@ -818,3 +818,9 @@ Stay above windows	Stay above windows
 The time, the PC's state, the weather and the next event	The time, the PC's state, the weather and the next event
 Top bar	Top bar
 Unavailable	Unavailable
+Add	Add
+At the left, beside the desktop's icons	At the left, beside the desktop's icons
+It is here already	It is here already
+Paste or type a link	Paste or type a link
+Status panel	Status panel
+That isn't a link	That isn't a link

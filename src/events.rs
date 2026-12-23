@@ -81,6 +81,8 @@ pub enum AppEvent {
     RemindersChanged,
     /// The connection or the Bluetooth radio, for the top bar.
     Links(crate::topbar::Links),
+    /// Where the desktop's icons are (screen px), for the top bar.
+    DesktopIcons(Vec<crate::layout::RectI>),
     /// Something in the top bar was clicked: open the island on this tab.
     OpenTab(crate::panels::PanelId),
     /// The followed calendars were fetched again.

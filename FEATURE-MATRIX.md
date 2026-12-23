@@ -64,14 +64,17 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 ## Status strip and side widgets (screenshots 1, 6, 7)
 | Requirement | Status | Where / gap |
 |---|---|---|
-| Strip: date, time, Wi-Fi, Bluetooth, battery, CPU, RAM | Missing | WPF only, with time and battery |
-| Weather and next event pills | Missing | The data exists in the Widgets and Calendar tabs |
+| Strip: date, time, Wi-Fi, Bluetooth, battery, CPU, RAM | Implemented | `topbar/`; seen with this PC's real values. Each part can be switched off in Settings > Top bar |
+| Strip keeps clear of the desktop's icons | Requires testing | `topbar/icons.rs` asks Explorer where they are |
+| Weather and next event pills | Requires testing | `topbar/`; seen before a town and a calendar were chosen, not yet with them |
 | Focus timer pill and ring | Partially implemented | A plain timer in the Widgets tab |
 | Calendar, to-do, clipboard, shelf as desktop widgets | Partially implemented | They exist only as island tabs |
 
 ## AI (screenshot 1)
 | Requirement | Status | Where / gap |
 |---|---|---|
+| ChatGPT and Claude open their app, or their page without one | Requires testing | `ai/mod.rs`; both apps are found on this PC |
+| Own bookmarks: add, reorder, remove | Requires testing | `ai/panel.rs`, the Add tile |
 | Sessions and states | Requires testing | `agents.rs`; hooks are opt-in |
 | Activity timeline | Missing | |
 | Codex limits and reset | Partially implemented | `hooks/usage-snapshot.cjs`; WPF only |

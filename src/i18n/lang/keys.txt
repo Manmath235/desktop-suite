@@ -12,6 +12,7 @@ About this PC
 Accent colour
 Accessibility
 Activation
+Add
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
@@ -37,6 +38,7 @@ Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
 Assistants
+At the left, beside the desktop's icons
 Auto
 Auto-hide
 Automatic
@@ -268,6 +270,7 @@ Island in the music's colour
 It couldn't be put in that folder: {}
 It couldn't be saved
 It couldn't be started: {}
+It is here already
 It is in the AI tab already.
 It is in {}
 It starts with Windows, for this account only.
@@ -460,6 +463,7 @@ Paired
 Partly cloudy
 Paste link
 Paste on click
+Paste or type a link
 Pause notch
 Paused
 Permission wasn't given
@@ -584,6 +588,7 @@ Start settings
 Start with Windows
 Startup and where the island shows
 Startup apps
+Status panel
 Stay above windows
 Sticky keys
 Sticky keys aren't available
@@ -612,6 +617,7 @@ That file has a password
 That file has no name
 That folder can't be written to
 That isn't a calendar link: copy the link first, then press Paste link.
+That isn't a link
 That kind of file can't be converted
 That link gives a web page, not a calendar: copy the secret (iCal) address.
 That picture couldn't be written

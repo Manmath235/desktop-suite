@@ -27,6 +27,14 @@ pub enum Action {
     Time(crate::screentime::panel::TimeAction),
     /// Opens an assistant from the AI tab.
     Ai(usize),
+    /// A link of the user's own for the AI tab: show or put away its field.
+    AiAdd,
+    /// Type in it.
+    AiWrite,
+    /// Keep what is typed there.
+    AiKeep,
+    /// Take tile number `n` away.
+    AiRemove(usize),
     /// One of the places the empty Music tab offers.
     Listen(usize),
     /// The music panel's volume bar (a drag region).

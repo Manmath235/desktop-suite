@@ -9,6 +9,7 @@
 
 pub mod data;
 mod draw;
+mod icons;
 
 use std::cell::{Cell, RefCell};
 use std::sync::Once;
@@ -63,6 +64,10 @@ const GAP: f32 = 10.0;
 const APART: f32 = 12.0;
 /// The event pill isn't made narrower than this.
 const EVENT_LEAST: f32 = 130.0;
+/// Less room than this between desktop icons is none for the status pill.
+const STATUS_LEAST: f32 = 200.0;
+/// The desktop's icons are looked for again this long after (ms).
+const ICONS_MS: u64 = 5_000;
 /// A window's edge has an unseen part to resize it by (DIP).
 const UNSEEN_EDGE: f32 = 8.0;
 /// How far down the pills reach (DIP).
@@ -117,7 +122,8 @@ impl Drop for Pill {
 
 /// The pills the settings ask for.
 fn kinds(cfg: &TopbarCfg) -> Vec<Kind> {
-    let mut v = vec![Kind::Status];
+    let mut v = Vec::new();
+    v.extend(cfg.status.then_some(Kind::Status));
     v.extend(cfg.weather.then_some(Kind::Weather));
     v.extend(cfg.event.then_some(Kind::Event));
     v
@@ -250,6 +256,9 @@ struct Bar {
     load: Load,
     weather: Weather,
     watch: Option<LinkWatch>,
+    /// The desktop's icons (screen px), and when they were asked for.
+    icons: Vec<RectI>,
+    icons_asked: Option<u64>,
     /// How often the load is read now; 0: not at all.
     load_ms: u32,
 }
@@ -279,6 +288,8 @@ impl Bar {
             load: Load::default(),
             weather: Weather::default(),
             watch: None,
+            icons: Vec::new(),
+            icons_asked: None,
             load_ms: 0,
         };
         bar.weather.follow(&cfg.widgets.place);
@@ -290,7 +301,7 @@ impl Bar {
     }
 
     fn watch_links(&mut self) {
-        if !self.cfg.network && !self.cfg.bluetooth {
+        if !self.cfg.status || (!self.cfg.network && !self.cfg.bluetooth) {
             self.watch = None;
         } else if self.watch.is_none() {
             self.watch = Some(LinkWatch::start(self.tx.clone()));
@@ -353,11 +364,23 @@ impl Bar {
         self.arrange();
     }
 
+    /// From where to where (px) the status pill may be: beside the desktop's
+    /// icons.
+    fn status_room(&self) -> (i32, i32) {
+        let (space, scale) = (self.space(), self.screen.scale);
+        let px = |d: f32| (d * scale).round() as i32;
+        let from = space.left + px(SIDE);
+        let to = from + rooms(space, ISLAND.get(), scale).0 as i32;
+        let want = self.pills.iter().find(|p| p.kind == Kind::Status).map_or(0.0, |p| p.drawn.full);
+        icons::clear_of(&self.icons, (from, to), (space.top, space.top + px(TOP + STATUS_H)), px(want), px(STATUS_LEAST))
+    }
+
     /// The most room (DIP) a pill may take, and whether there is any for it.
     fn most(&self, kind: Kind) -> (f32, bool) {
         let scale = self.screen.scale;
-        let (left, right) = rooms(self.space(), ISLAND.get(), scale);
-        let (left, right) = (left / scale, right / scale);
+        let right = rooms(self.space(), ISLAND.get(), scale).1 / scale;
+        let (from, to) = self.status_room();
+        let left = (to - from) as f32 / scale;
         let weather = self.pills.iter().find(|p| p.kind == Kind::Weather).map_or(0.0, |p| p.drawn.full);
         let has_event = self.pills.iter().any(|p| p.kind == Kind::Event);
         let (most, fits) = match kind {
@@ -401,13 +424,14 @@ impl Bar {
         let (space, scale) = (self.space(), self.screen.scale);
         let px = |d: f32| (d * scale).round() as i32;
         let top = space.top + px(TOP);
+        let status_left = self.status_room().0;
         let mut right = space.right - px(SIDE);
         let fits: Vec<bool> = self.pills.iter().map(|p| self.most(p.kind).1).collect();
         // From the corner inwards: the event, then the weather.
         for (pill, fits) in self.pills.iter_mut().zip(fits).rev() {
             pill.fits = fits;
             let (w, h) = (px(pill.drawn.w), px(pill.kind.height()));
-            let left = if pill.kind == Kind::Status { space.left + px(SIDE) } else { right - w };
+            let left = if pill.kind == Kind::Status { status_left } else { right - w };
             if pill.kind != Kind::Status && fits {
                 right = left - px(GAP);
             }
@@ -436,7 +460,17 @@ impl Bar {
         if self.seen() && !was {
             self.catch_up();
         }
+        self.ask_icons();
         self.pace();
+    }
+
+    /// An icon may have been moved, added or taken away.
+    fn ask_icons(&mut self) {
+        let now = crate::widgets::timer::now_ms();
+        if self.pills.iter().any(|p| p.kind == Kind::Status && p.seen) && self.icons_asked.is_none_or(|t| now.saturating_sub(t) >= ICONS_MS) {
+            self.icons_asked = Some(now);
+            icons::look(self.tx.clone());
+        }
     }
 
     /// Back in sight: everything may have changed since.
@@ -540,6 +574,13 @@ impl Bar {
                 self.links = Some(*l);
                 if self.read() {
                     self.draw(Kind::Status);
+                }
+            }
+            AppEvent::DesktopIcons(icons) => {
+                if self.icons != *icons {
+                    self.icons = icons.clone();
+                    self.draw(Kind::Status);
+                    self.look();
                 }
             }
             AppEvent::Weather { place, answer } => {
@@ -740,9 +781,8 @@ mod tests {
     }
 
     #[test]
-    fn the_status_pill_is_always_there() {
-        let none = TopbarCfg { weather: false, event: false, ..TopbarCfg::default() };
-        assert_eq!(kinds(&none), [Kind::Status]);
+    fn there_is_a_pill_for_everything_switched_on() {
+        assert_eq!(kinds(&TopbarCfg { status: false, event: false, ..TopbarCfg::default() }), [Kind::Weather]);
         assert_eq!(kinds(&TopbarCfg::default()), [Kind::Status, Kind::Weather, Kind::Event]);
     }
 

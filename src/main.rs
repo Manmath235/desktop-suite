@@ -48,9 +48,9 @@ mod widgets;
 mod window;
 mod winver;
 
-use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, LPARAM, WPARAM};
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LPARAM, WAIT_TIMEOUT, WPARAM};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT, DispatcherQueueOptions};
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, FindWindowW, GetMessageW, MSG, PostMessageW, TranslateMessage};
 use windows::System::DispatcherQueueController;
@@ -78,6 +78,13 @@ pub fn ui_thread() -> Result<DispatcherQueueController> {
     }
 }
 
+/// Whether a running copy has `mutex`. One that ended doesn't, even while
+/// Windows can't clear it away yet (a thread stuck in a driver): its lock is
+/// abandoned, and becomes ours.
+fn held(mutex: HANDLE) -> bool {
+    unsafe { WaitForSingleObject(mutex, 0) == WAIT_TIMEOUT }
+}
+
 fn run() -> Result<()> {
     // `asterdock.exe --settings` opens the Settings window.
     let args: Vec<String> = std::env::args().collect();
@@ -96,7 +103,7 @@ fn run() -> Result<()> {
     }
     unsafe {
         let mutex = CreateMutexW(None, true, w!("Local\\AsterDock.Personal.SingleInstance"))?;
-        if GetLastError() == ERROR_ALREADY_EXISTS {
+        if GetLastError() == ERROR_ALREADY_EXISTS && held(mutex) {
             // Sign-in should not disturb the already-running copy, even if it is paused.
             if launch::opens_settings(args, true)
                 && let Ok(existing) = FindWindowW(window::overlay::CLASS_NAME, None)
@@ -137,5 +144,30 @@ fn run() -> Result<()> {
             DispatchMessageW(&msg);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_running_copy_keeps_another_from_starting() {
+        let make = || HANDLE(unsafe { CreateMutexW(None, true, w!("Local\\AsterDock.Test.SingleInstance")) }.unwrap().0);
+        // Its thread is alive and has the lock.
+        let (ready, is_ready) = std::sync::mpsc::channel();
+        let (end, ends) = std::sync::mpsc::channel::<()>();
+        let copy = std::thread::spawn(move || {
+            make();
+            ready.send(()).unwrap();
+            let _ = ends.recv();
+        });
+        is_ready.recv().unwrap();
+        let ours = make();
+        assert!(held(ours));
+        // It ended without letting go, and its handle is still open.
+        end.send(()).unwrap();
+        copy.join().unwrap();
+        assert!(!held(ours));
     }
 }

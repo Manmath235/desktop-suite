@@ -242,10 +242,10 @@ mod tests {
     #[test]
     fn hiding_and_showing_an_assistant_writes_the_list_once_each() {
         let mut cfg = Config::default();
-        let hidden = hidden_after(&cfg, "poe", false).expect("hidden");
-        assert_eq!(hidden, vec!["poe".to_string()]);
+        let hidden = hidden_after(&cfg, "claude", false).expect("hidden");
+        assert_eq!(hidden, vec!["claude".to_string()]);
         cfg.ai.hidden = hidden;
-        assert_eq!(hidden_after(&cfg, "poe", true), Some(vec![]));
+        assert_eq!(hidden_after(&cfg, "claude", true), Some(vec![]));
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
         let list = apps_after_adding(&cfg, jan.clone()).expect("added");
         cfg.ai.apps = list;
         assert_eq!(apps_after_adding(&cfg, jan), None, "already there");
-        cfg.ai.apps = (0..7).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
+        cfg.ai.apps = (0..ai::MAX_TILES).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
         assert_eq!(apps_after_adding(&cfg, AiApp { name: "X".into(), target: "https://x.example.com/".into() }), None, "full");
         assert_eq!(apps_after_adding(&Config::default(), AiApp { name: "X".into(), target: "cmd /c x".into() }), None, "not openable");
     }

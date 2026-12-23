@@ -3,17 +3,30 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use super::{Face, Tile, reordered, tiles};
-use crate::config::{Rgba, Theme};
+use super::{Face, LINKS, MAX_TILES, Tile, from_typed, reordered, tiles};
+use crate::config::{AiApp, Rgba, Theme};
 use crate::controls::system;
 use crate::events::AppEvent;
+use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::brand::Brands;
+use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
 const COLUMNS: usize = 7;
+/// Few tiles don't grow past this; they stay together in the middle.
+const MOST_W: f32 = 132.0;
+const MOST_H: f32 = 116.0;
+/// The line a link is typed in, and the button at its end.
+const WRITE_H: f32 = 34.0;
+const KEEP_W: f32 = 64.0;
+/// The cross that takes one of the user's own away.
+const CROSS: f32 = 20.0;
+/// Links are longer than what is usually typed.
+const MOST_TEXT: usize = 300;
+const CTRL_V: char = '\u{16}';
 const GAP: f32 = 6.0;
 const RADIUS: f32 = 16.0;
 const TILE_ALPHA: u8 = 0x12;
@@ -25,6 +38,8 @@ const SPACE: f32 = 10.0;
 /// A website's tile and an app's until its icon is read.
 const GLYPH_SITE: char = '\u{E774}';
 const GLYPH_APP: char = '\u{E71D}';
+const GLYPH_ADD: char = '\u{E710}';
+const GLYPH_REMOVE: char = '\u{E711}';
 
 /// Pointer travel (DIP) before a press turns into a reorder drag.
 const DRAG_START_DIP: f32 = 6.0;
@@ -107,6 +122,11 @@ pub struct AiPanel {
     motion: HashMap<String, Motion>,
     last_step: Option<Instant>,
     animating: bool,
+    /// A link is being added; its own tiles can be taken away meanwhile.
+    adding: bool,
+    field: Field,
+    /// What is wrong with what was typed.
+    said: Option<&'static str>,
 }
 
 impl Default for AiPanel {
@@ -120,16 +140,21 @@ impl Default for AiPanel {
             motion: HashMap::new(),
             last_step: None,
             animating: false,
+            adding: false,
+            field: Field::with_room(MOST_TEXT),
+            said: None,
         }
     }
 }
 
-/// Tile number `i` of `n`: up to seven a row, fewer share the width.
+/// Tile number `i` of `n`: up to seven a row, fewer in the middle.
 fn tile(i: usize, n: usize, area: RectF) -> RectF {
     let cols = n.clamp(1, COLUMNS);
     let rows = n.div_ceil(cols).max(1);
-    let w = (area.w - GAP * (cols - 1) as f32) / cols as f32;
-    let h = (area.h - GAP * (rows - 1) as f32) / rows as f32;
+    let w = ((area.w - GAP * (cols - 1) as f32) / cols as f32).min(MOST_W);
+    let h = ((area.h - GAP * (rows - 1) as f32) / rows as f32).min(MOST_H);
+    let all = (cols as f32 * (w + GAP) - GAP, rows as f32 * (h + GAP) - GAP);
+    let area = RectF { x: area.x + (area.w - all.0) / 2.0, y: area.y + (area.h - all.1) / 2.0, ..area };
     RectF { x: area.x + (i % cols) as f32 * (w + GAP), y: area.y + (i / cols) as f32 * (h + GAP), w, h }
 }
 
@@ -173,13 +198,112 @@ fn same_area(a: RectF, b: RectF) -> bool {
 impl AiPanel {
     fn open_tile(&self, index: usize, ctx: &mut Ctx) {
         if let Some(item) = self.tiles.get(index) {
-            if super::is_site(&item.target) {
+            if let Some(link) = LINKS.iter().find(|l| l.id == item.key) {
+                super::open_link(link);
+            } else if super::is_site(&item.target) {
                 system::open(&item.target);
             } else if super::opens(&item.target) && !crate::taskbar::pins::invoke_item(&item.target) {
                 crate::log::debug("ai: the app did not start");
             }
             ctx.tx.send(AppEvent::CloseIsland);
         }
+    }
+
+    /// The tiles there are, and the one to add another with.
+    fn slots(&self) -> usize {
+        self.tiles.len() + usize::from(self.tiles.len() < MAX_TILES)
+    }
+
+    /// Writes the user's own list and shows it; false when it can't be kept.
+    fn keep(&mut self, list: &[AiApp], ctx: &mut Ctx) -> bool {
+        match crate::settings::edit::save_key("ai", "apps", &super::apps_toml(list)) {
+            Ok(cfg) => {
+                self.show(&cfg.ai, ctx);
+                crate::settings::window::reread();
+                ctx.tx.send(AppEvent::ConfigChanged);
+                true
+            }
+            Err(e) => {
+                crate::log::debug(&e.to_string());
+                false
+            }
+        }
+    }
+
+    fn show(&mut self, cfg: &crate::config::AiCfg, ctx: &mut Ctx) {
+        self.drag = None;
+        self.reset_motion();
+        self.tiles = tiles(cfg);
+        if self.tiles.iter().any(|item| matches!(item.face, Face::App(_))) {
+            crate::ui::app_icons::start(ctx.tx.clone());
+        }
+    }
+
+    fn stop_adding(&mut self) {
+        self.field.release();
+        self.field.text.clear();
+        self.adding = false;
+        self.said = None;
+    }
+
+    fn add_typed(&mut self, ctx: &mut Ctx) {
+        if self.field.text.trim().is_empty() {
+            return;
+        }
+        let Some(new) = from_typed(&self.field.text) else {
+            self.said = Some(k!("That isn't a link"));
+            return;
+        };
+        if ctx.cfg.ai.apps.iter().any(|a| a.target.eq_ignore_ascii_case(&new.target)) {
+            self.said = Some(k!("It is here already"));
+            return;
+        }
+        let list: Vec<AiApp> = ctx.cfg.ai.apps.iter().cloned().chain([new]).collect();
+        if self.keep(&list, ctx) {
+            self.stop_adding();
+        } else {
+            self.said = Some(k!("It couldn't be saved"));
+        }
+    }
+
+    fn remove(&mut self, index: usize, ctx: &mut Ctx) {
+        let Some(key) = self.tiles.get(index).map(|t| t.key.clone()) else { return };
+        let list: Vec<AiApp> = ctx.cfg.ai.apps.iter().filter(|a| super::app_order_key(&a.target) != key).cloned().collect();
+        if list.len() < ctx.cfg.ai.apps.len() {
+            self.keep(&list, ctx);
+        }
+    }
+
+    fn draw_write(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        p.round_rect(r, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x20));
+        let keep = RectF { x: r.x + r.w - KEEP_W - 4.0, y: r.y + 4.0, w: KEEP_W, h: r.h - 8.0 };
+        let said = self.said.map(tr);
+        let st = TextStyle { size: 11.5, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
+        let said_w = said.map_or(0.0, |s| p.text_width(s, &st).ceil() + 12.0);
+        let text = RectF { x: r.x + 16.0, w: keep.x - r.x - 26.0 - said_w, ..r };
+        self.field.draw(p, text, tr("Paste or type a link"), 12.5);
+        if self.field.active() && self.field.text.is_empty() {
+            p.text(tr("Paste or type a link"), RectF { x: text.x + 5.0, ..text }, &TextStyle { size: 12.5, color: theme.subtext, ..TextStyle::default() });
+        }
+        if let Some(s) = said {
+            p.text(s, RectF { x: keep.x - said_w - 6.0, w: said_w, ..r }, &st);
+        }
+        hits.push(HitRegion { rect: r, action: Action::AiWrite, drag: false });
+        p.round_rect(keep, keep.h / 2.0, theme.accent);
+        p.text(tr("Add"), keep, &TextStyle { size: 11.5, weight: 700, color: Rgba(0x10, 0x10, 0x12, 0xFF), align: Align::Center, ..TextStyle::default() });
+        hits.push(HitRegion { rect: keep, action: Action::AiKeep, drag: false });
+    }
+
+    fn draw_add(&self, p: &mut Painter, slot: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
+        p.round_rect_stroke(slot, RADIUS, 1.25, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x30));
+        let y = slot.y + (slot.h - LOGO - SPACE - LABEL_H) / 2.0;
+        let (glyph, word) = if self.adding { (GLYPH_REMOVE, tr("Done")) } else { (GLYPH_ADD, tr("Add")) };
+        p.icon(glyph, RectF { x: slot.x, y, w: slot.w, h: LOGO }, 18.0, theme.subtext);
+        let name = TextStyle { size: 11.0, weight: 600, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
+        p.text(word, RectF { y: y + LOGO + SPACE, h: LABEL_H, ..slot }, &name);
+        hits.push(HitRegion { rect: slot, action: Action::AiAdd, drag: false });
     }
 
     fn reset_motion(&mut self) {
@@ -202,11 +326,11 @@ impl AiPanel {
     }
 
     fn update_drag_order(&mut self, area: RectF) {
-        let count = self.tiles.len();
+        let (count, slots) = (self.tiles.len(), self.slots());
         let Some(drag) = self.drag.as_mut().filter(|drag| drag.active) else { return };
-        let sample = tile(0, count, area);
+        let sample = tile(0, slots, area);
         let (tx, ty) = drag_top_left(drag.pointer, drag.grab, (sample.w, sample.h), area);
-        let next = target_slot(tx + sample.w / 2.0, ty + sample.h / 2.0, drag.index, count, area);
+        let next = target_slot(tx + sample.w / 2.0, ty + sample.h / 2.0, drag.index, slots, area).min(count.saturating_sub(1));
         if next != drag.index && drag.index < count && next < count {
             let moved = self.tiles.remove(drag.index);
             self.tiles.insert(next, moved);
@@ -221,14 +345,15 @@ impl AiPanel {
             self.reset_motion();
             return;
         }
-        let sample = tile(0, count, area);
+        let slots = self.slots();
+        let sample = tile(0, slots, area);
         let drag_target = self.drag.as_ref().filter(|drag| drag.active).map(|drag| {
             drag_top_left(drag.pointer, drag.grab, (sample.w, sample.h), area)
         });
         let mut any_moving = dragging_key.is_some();
 
         for (idx, item) in self.tiles.iter().enumerate() {
-            let slot = tile(idx, count, area);
+            let slot = tile(idx, slots, area);
             let is_dragged = dragging_key == Some(item.key.as_str());
             let (tx, ty, target_lift, omega) = if is_dragged {
                 let (dx, dy) = drag_target.unwrap_or((slot.x, slot.y));
@@ -300,17 +425,14 @@ impl Panel for AiPanel {
     }
 
     fn on_open(&mut self, ctx: &mut Ctx) {
-        self.tiles = tiles(&ctx.cfg.ai);
-        self.drag = None;
-        self.reset_motion();
-        if self.tiles.iter().any(|item| matches!(item.face, Face::App(_))) {
-            crate::ui::app_icons::start(ctx.tx.clone());
-        }
+        self.show(&ctx.cfg.ai, ctx);
+        super::look_ahead();
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.cancel_drag();
         self.reset_motion();
+        self.stop_adding();
     }
 
     fn tick_ms(&self) -> Option<u32> {
@@ -318,16 +440,17 @@ impl Panel for AiPanel {
     }
 
     fn holds_open(&self) -> bool {
-        self.drag.as_ref().is_some_and(|drag| drag.active)
+        self.drag.as_ref().is_some_and(|drag| drag.active) || self.field.has_keyboard()
     }
 
     fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
-        if self.tiles.len() <= 1 || crate::ui::touch::from_finger() {
+        // While adding, a press may be on a tile's cross.
+        if self.adding || self.tiles.len() <= 1 || crate::ui::touch::from_finger() {
             return false;
         }
         let Some(area) = self.area else { return false };
-        let count = self.tiles.len();
-        let Some(index) = (0..count).find(|&idx| tile(idx, count, area).contains(x, y)) else { return false };
+        let count = self.slots();
+        let Some(index) = (0..self.tiles.len()).find(|&idx| tile(idx, count, area).contains(x, y)) else { return false };
         let key = self.tiles[index].key.clone();
         let slot = tile(index, count, area);
         let (rx, ry) = self.motion.get(&key).map_or((slot.x, slot.y), |state| (state.x.pos, state.y.pos));
@@ -343,7 +466,7 @@ impl Panel for AiPanel {
         if !drag.active && (x - drag.origin.0).hypot(y - drag.origin.1) >= DRAG_START_DIP {
             drag.active = true;
             let key = drag.key.clone();
-            let count = self.tiles.len();
+            let count = self.slots();
             for (idx, item) in self.tiles.iter().enumerate() {
                 let slot = tile(idx, count, area);
                 self.motion.entry(item.key.clone()).or_insert_with(|| Motion::at(slot.x, slot.y));
@@ -360,7 +483,7 @@ impl Panel for AiPanel {
         if !drag.active {
             if let_go
                 && let Some(area) = self.area
-                && tile(drag.index, self.tiles.len(), area).contains(drag.pointer.0, drag.pointer.1)
+                && tile(drag.index, self.slots(), area).contains(drag.pointer.0, drag.pointer.1)
             {
                 self.open_tile(drag.index, ctx);
             }
@@ -393,7 +516,11 @@ impl Panel for AiPanel {
         true
     }
 
-    fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw(&mut self, p: &mut Painter, mut area: RectF, hits: &mut Vec<HitRegion>) {
+        if self.adding {
+            self.draw_write(p, RectF { h: WRITE_H, ..area }, hits);
+            area = RectF { y: area.y + WRITE_H + 10.0, h: area.h - WRITE_H - 10.0, ..area };
+        }
         if self.area.is_some_and(|prev| !same_area(prev, area)) {
             self.motion.clear();
             self.floating = self.drag.as_ref().filter(|drag| drag.active).map(|drag| drag.key.clone());
@@ -407,14 +534,17 @@ impl Panel for AiPanel {
         self.last_step = self.animating.then_some(now);
 
         let theme = p.theme.clone();
-        let count = self.tiles.len();
+        let (count, slots) = (self.tiles.len(), self.slots());
+        if slots > count {
+            self.draw_add(p, tile(count, slots, area), hits);
+        }
         let is_dragging = self.drag.as_ref().is_some_and(|drag| drag.active);
         let floating_key = self.floating.clone();
 
         if let Some(drag) = self.drag.as_ref().filter(|drag| drag.active) {
             let lift = self.motion.get(&drag.key).map_or(1.0, |state| state.lift.pos).clamp(0.0, 1.0);
             if lift > 0.01 && drag.index < count {
-                let slot = tile(drag.index, count, area);
+                let slot = tile(drag.index, slots, area);
                 p.round_rect(slot, RADIUS, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, (16.0 * lift).round() as u8));
                 p.round_rect_stroke(slot, RADIUS, 1.25, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, (96.0 * lift).round() as u8));
             }
@@ -422,7 +552,7 @@ impl Panel for AiPanel {
 
         let mut floating_draw: Option<(usize, RectF, f32)> = None;
         for idx in 0..count {
-            let slot = tile(idx, count, area);
+            let slot = tile(idx, slots, area);
             let key = &self.tiles[idx].key;
             let (rect, lift) = match self.motion.get(key) {
                 Some(state) => (RectF { x: state.x.pos, y: state.y.pos, w: slot.w, h: slot.h }, state.lift.pos),
@@ -437,6 +567,12 @@ impl Panel for AiPanel {
             if !is_dragging {
                 hits.push(HitRegion { rect: slot, action: Action::Ai(idx), drag: false });
             }
+            if self.adding && self.tiles[idx].key.starts_with("app:") {
+                let x = RectF { x: slot.x + slot.w - CROSS - 5.0, y: slot.y + 5.0, w: CROSS, h: CROSS };
+                p.round_rect(x, CROSS / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x24));
+                p.icon(GLYPH_REMOVE, x, 8.0, theme.text);
+                hits.push(HitRegion { rect: x, action: Action::AiRemove(idx), drag: false });
+            }
         }
 
         if let Some((idx, rect, lift)) = floating_draw {
@@ -446,14 +582,50 @@ impl Panel for AiPanel {
     }
 
     fn on_action(&mut self, action: &Action, ctx: &mut Ctx) -> bool {
-        if let Action::Ai(index) = action {
-            self.open_tile(*index, ctx);
+        match action {
+            Action::Ai(index) => {
+                self.open_tile(*index, ctx);
+                return false;
+            }
+            Action::AiWrite => self.field.focus(ctx.hwnd),
+            Action::AiAdd if self.adding => self.stop_adding(),
+            Action::AiAdd => {
+                self.adding = true;
+                self.field.focus(ctx.hwnd);
+            }
+            Action::AiKeep => self.add_typed(ctx),
+            Action::AiRemove(index) => self.remove(*index, ctx),
+            _ => return false,
         }
-        false
+        true
     }
 
-    fn on_event(&mut self, _event: &AppEvent, _ctx: &mut Ctx) -> bool {
-        false
+    fn on_event(&mut self, event: &AppEvent, ctx: &mut Ctx) -> bool {
+        // Changed in Settings meanwhile.
+        let changed = matches!(event, AppEvent::ConfigChanged) && self.drag.is_none() && self.tiles != tiles(&ctx.cfg.ai);
+        if changed {
+            self.show(&ctx.cfg.ai, ctx);
+        }
+        changed
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
+        if !self.field.active() {
+            return false;
+        }
+        self.said = None;
+        match c {
+            '\r' => self.add_typed(ctx),
+            CTRL_V => {
+                // Only on these keys: the clipboard is read once and not kept.
+                if let Some(t) = crate::clipboard::watch::read_text(ctx.hwnd) {
+                    self.field.paste(&t);
+                }
+            }
+            '\u{1b}' if self.field.text.is_empty() => self.stop_adding(),
+            c => self.field.type_char(c),
+        }
+        true
     }
 }
 
@@ -463,25 +635,46 @@ mod tests {
 
     const AREA: RectF = RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 };
 
+    /// The two built-in ones and `n` of the user's own.
+    fn with_own(n: usize) -> AiPanel {
+        let sites = ["https://gemini.google.com/", "https://www.perplexity.ai/", "https://www.phind.com/"];
+        let apps = (0..n).map(|i| AiApp { name: format!("Site {i}"), target: sites.get(i).map_or(format!("https://s{i}.example.com/"), |s| s.to_string()) }).collect();
+        AiPanel { tiles: tiles(&crate::config::AiCfg { apps, ..Default::default() }), ..AiPanel::default() }
+    }
+
     #[test]
-    fn every_assistant_has_a_tile_of_its_own_with_room_for_its_name() {
-        let mut hits = Vec::new();
-        crate::ui::painter::shot::take("ai", 528, 202, |p| {
-            AiPanel::default().draw(p, AREA, &mut hits);
-            let st = TextStyle { size: 11.0, weight: 600, ..TextStyle::default() };
-            for link in &super::super::LINKS {
-                assert!(p.text_width(link.name, &st) <= tile(0, super::super::LINKS.len(), AREA).w, "{}", link.name);
-                assert!(link.url.starts_with("https://"));
+    fn every_tile_has_its_own_place_and_the_last_one_adds() {
+        for n in [0, 1, 3, 9, MAX_TILES - LINKS.len()] {
+            let (mut hits, mut panel) = (Vec::new(), with_own(n));
+            crate::ui::painter::shot::take(&format!("ai-{n}"), 528, 202, |p| panel.draw(p, AREA, &mut hits));
+            let full = n + LINKS.len() == MAX_TILES;
+            assert_eq!(hits.len(), n + LINKS.len() + usize::from(!full), "{n}");
+            assert_eq!(hits.iter().any(|h| h.action == Action::AiAdd), !full);
+            for (i, a) in hits.iter().enumerate() {
+                assert!(a.rect.x >= -0.01 && a.rect.y >= -0.01 && a.rect.x + a.rect.w <= AREA.w + 0.01 && a.rect.y + a.rect.h <= AREA.h + 0.01);
+                assert!(hits[..i].iter().all(|b| !b.rect.inset(1.0).contains(a.rect.x + a.rect.w / 2.0, a.rect.y + a.rect.h / 2.0)));
             }
-        });
-        assert_eq!(hits.len(), super::super::LINKS.len());
-        let last = hits.last().unwrap().rect;
-        assert!(last.x + last.w <= AREA.w + 0.01 && last.y + last.h <= AREA.h + 0.01);
+        }
+    }
+
+    #[test]
+    fn while_adding_only_ones_own_tiles_have_a_cross() {
+        let (mut hits, mut panel) = (Vec::new(), with_own(3));
+        panel.adding = true;
+        panel.field = Field::typed("chat.deepseek.com");
+        crate::ui::painter::shot::take("ai-adding", 528, 202, |p| panel.draw(p, AREA, &mut hits));
+        let crosses: Vec<usize> = hits.iter().filter_map(|h| if let Action::AiRemove(i) = h.action { Some(i) } else { None }).collect();
+        assert_eq!(crosses, [2, 3, 4]);
+        // The cross and the button lie over what they are on.
+        for h in &hits {
+            let hit = crate::ui::hit::hit_test(&hits, h.rect.x + h.rect.w / 2.0, h.rect.y + h.rect.h / 2.0).unwrap();
+            assert_eq!(hit.action, h.action);
+        }
     }
 
     #[test]
     fn dragging_across_slots_reorders_tiles_and_keeps_gap_hysteresis() {
-        let count = super::super::LINKS.len();
+        let count = 14;
         let first = tile(0, count, AREA);
         let second = tile(1, count, AREA);
         let gap_x = first.x + first.w + GAP / 2.0;
@@ -501,9 +694,9 @@ mod tests {
 
     #[test]
     fn displaced_tiles_glide_smoothly_and_settle_to_rest() {
-        let mut panel = AiPanel::default();
+        let mut panel = with_own(4);
         panel.area = Some(AREA);
-        let count = panel.tiles.len();
+        let count = panel.slots();
         let first = tile(0, count, AREA);
         let third = tile(2, count, AREA);
         let start = (first.x + first.w / 2.0, first.y + first.h / 2.0);
@@ -546,9 +739,9 @@ mod tests {
 
     #[test]
     fn cancelling_a_drag_restores_the_previous_order() {
-        let mut panel = AiPanel::default();
+        let mut panel = with_own(4);
         panel.area = Some(AREA);
-        let count = panel.tiles.len();
+        let count = panel.slots();
         let first = tile(0, count, AREA);
         let second = tile(1, count, AREA);
         let before: Vec<String> = panel.tiles.iter().map(|item| item.key.clone()).collect();
