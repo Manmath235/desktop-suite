@@ -23,9 +23,9 @@ public static class U {
 '@
 [void][U]::SetProcessDPIAware()
 New-Item -ItemType Directory -Force shots | Out-Null
-$W = [U]::GetSystemMetrics(0); $H = [U]::GetSystemMetrics(1); "screen $W x $H"
+$ScreenW = [U]::GetSystemMetrics(0); $ScreenH = [U]::GetSystemMetrics(1); "screen $ScreenW x $ScreenH"
 function Shot($n) {
-  $b = [Drawing.Bitmap]::new($W, $H); $g = [Drawing.Graphics]::FromImage($b)
+  $b = [Drawing.Bitmap]::new($ScreenW, $ScreenH); $g = [Drawing.Graphics]::FromImage($b)
   $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
   $b.Save("$PWD\shots\$n.png"); $g.Dispose(); $b.Dispose()
 }
