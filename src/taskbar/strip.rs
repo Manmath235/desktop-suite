@@ -1,6 +1,7 @@
 //! The glass along the rest of a dock's edge: a plain layer that blurs what
-//! the wallpaper has there, where windows are kept out beside a dock that stays. It lies right on the desktop, beneath
-//! every app's window, so full screen apps and dragged windows cover it.
+//! the wallpaper has there, where windows are kept out beside a dock that
+//! stays. It lies right on the desktop, beneath every app's window, so full
+//! screen apps and dragged windows cover it.
 
 use std::sync::Once;
 

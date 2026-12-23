@@ -99,8 +99,10 @@ impl Shine {
         sheen.SetRelativeSizeAdjustment(full)?;
         sheen.SetBrush(&down(&[(0.0, 0x24), (0.4, 0x0A), (1.0, 0x03)])?)?;
         let line = c.CreateRoundedRectangleGeometry()?;
-        // Half its width inside the shape, so that none of it is cut off.
-        let follow = [("Size", "clip.Size - Vector2(1, 1)"), ("Offset", "clip.Offset + Vector2(0.5, 0.5)"), ("CornerRadius", "Max(clip.CornerRadius - Vector2(0.5, 0.5), Vector2(0, 0))")];
+        // Along the shape's own border, which cuts off its outer half. Smoothed
+        // by that alone, the corners are as bright as the sides; a line just
+        // inside would be smoothed twice there and look broken.
+        let follow = [("Size", "clip.Size"), ("Offset", "clip.Offset"), ("CornerRadius", "clip.CornerRadius")];
         for (what, how) in follow {
             let a = c.CreateExpressionAnimationWithExpression(&HSTRING::from(how))?;
             a.SetReferenceParameter(&HSTRING::from("clip"), clip)?;
@@ -108,7 +110,7 @@ impl Shine {
         }
         let shape = c.CreateSpriteShapeWithGeometry(&line)?;
         shape.SetStrokeBrush(&down(&[(0.0, 0x66), (0.5, 0x22), (1.0, 0x30)])?)?;
-        shape.SetStrokeThickness(1.0)?;
+        shape.SetStrokeThickness(2.0)?;
         let edge = c.CreateShapeVisual()?;
         edge.SetRelativeSizeAdjustment(full)?;
         edge.Shapes()?.Append(&shape)?;
