@@ -3,7 +3,7 @@
 
 use std::f32::consts::TAU;
 
-use super::{Colours, Gait, Ink, Moment, WHITE, faded, hat, shift, stand, times};
+use super::{Colours, Gait, Ink, Moment, WHITE, faded, shift, stand, times};
 use crate::config::Rgba;
 use crate::pet::mind::Pose;
 
@@ -218,8 +218,6 @@ fn head(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
     i.line((31.8, -46.4), &[[(34.0, -43.4), (41.0, -43.0), (45.4, -47.6)]], 1.5, c.face);
     i.fill(NOSE.0, NOSE.1, i.plain(c.face));
     i.dot(45.0, -52.6, 1.5, 0.7, Rgba(0xA8, 0x6A, 0x5C, 0xFF));
-    // The hat sits behind the near ear, and its tip hangs backwards.
-    i.within(stand(1.0, 1.0, 14.0, 23.0, -78.5), |i| hat(i, m.time, (0.0, 0.0), 0.6));
     i.within(shift(-3.0, 2.0), |i| {
         edge(i, EAR);
         i.fill(EAR.0, EAR.1, i.plain(Rgba(0xFB, 0x84, 0x20, 0xFF)));

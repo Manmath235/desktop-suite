@@ -341,14 +341,13 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
         let cream = [(0.0, WHITE), (0.6, Rgba(0xFF, 0xF6, 0xE6, 0xFF)), (1.0, Rgba(0xF6, 0xDF, 0xC8, 0xFF))];
         i.fill((0.0, -46.0), &mask, i.shaded((0.0, -32.0), 34.0, (-6.0, -10.0), &cream, 1.0));
         face(i, &c, pose, m, look);
-        hat(i, t, (1.0, -56.0), 0.88);
         before(i, look, &c, pose, t);
     });
     around(&ink, pose, t);
     if look == PetLook::Comet {
-        // Its star floats beside its hat, clear of the face.
+        // Its star floats over its head, clear of the face.
         let a = (t * 0.5).sin() * 0.4 - 0.8;
-        let (x, y) = (FOOT.0 + 14.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
+        let (x, y) = (FOOT.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
         ink.star(x, y, 8.5 + a.sin(), (t * 0.9).sin() * 0.4, c.extra);
     }
 }
@@ -386,13 +385,15 @@ fn behind(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
     }
 }
 
-/// What is in front of the body: the ring's near half, a sprig on the hat.
+/// What is in front of the body: the ring's near half, leaves.
 fn before(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
     match look {
         PetLook::Planet => ring(i, c, t, false),
         PetLook::Sprout => {
-            let sway = 20.0 + (t * 1.3).sin() * 5.0 + 8.0 * (-pose.smile).max(0.0);
-            i.within(stand(0.8, 0.8, sway, 17.0, -50.0), |i| {
+            let sway = (t * 1.3).sin() * 5.0 - 8.0 * (-pose.smile).max(0.0);
+            i.within(stand(0.9, 0.9, sway, 0.0, -2.0 * BODY + 1.0), |i| {
+                i.line((0.0, 0.0), &[[(0.0, -5.0), (1.0, -9.0), (0.0, -13.0)]], 3.0 + 2.0 * RIM, c.face);
+                i.line((0.0, 0.0), &[[(0.0, -5.0), (1.0, -9.0), (0.0, -13.0)]], 3.0, c.deep);
                 for side in [-1.0, 1.0] {
                     let leaf = [[(side * 3.0, -25.0), (side * 15.0, -28.0), (side * 22.0, -24.0)], [(side * 19.0, -13.0), (side * 9.0, -7.0), (0.0, -12.0)]];
                     i.line((0.0, -12.0), &leaf, 2.0 * RIM, c.face);
@@ -532,7 +533,6 @@ fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
         let flip = if f < 0.0 { -1.0 } else { 1.0 };
         let m = Moment { gaze: (m.gaze.0 * flip, m.gaze.1), ..*m };
         i.within(stand(flip, 1.0, 0.0, 0.0, 0.0), |i| fox_head(i, c, pose, &m));
-        hat(i, t, (0.0, -64.0), 0.68);
     });
 }
 
@@ -651,37 +651,6 @@ fn fox_face(i: &Ink, c: &Colours, pose: &Pose, m: &Moment, side_on: f32) {
         let nose = whole((0.0, -36.4), &[[(3.0, -36.4), (4.8, -35.4), (4.4, -33.6)], [(3.8, -31.4), (1.4, -30.4), (0.0, -30.4)]]);
         i.fill((0.0, -36.4), &nose, i.plain(c.face));
         i.dot(-1.2 * lit, -34.9, 1.4, 0.7, Rgba(0xA8, 0x6A, 0x5C, 0xFF));
-    });
-}
-
-/// A Christmas hat. Its tip hangs to the left: the signs for the charger, a
-/// waiting agent and sleep are on the right.
-fn hat(i: &Ink, t: f32, at: (f32, f32), size: f32) {
-    let edge = Rgba(0x5A, 0x06, 0x16, 0xFF);
-    let (rim, fur) = (Rgba(0x8E, 0x9B, 0xBB, 0xFF), Rgba(0xDC, 0xE4, 0xF3, 0xFF));
-    i.within(stand(size, size, -6.0 + (t * 1.1).sin() * 1.5, at.0, at.1), |i| {
-        let from = (-25.0, 1.0);
-        let cone = [
-            [(-26.0, -10.0), (-24.0, -18.0), (-20.0, -24.0)],
-            [(-25.0, -27.0), (-31.0, -24.0), (-35.0, -15.0)],
-            [(-41.0, -27.0), (-28.0, -41.0), (-10.0, -40.0)],
-            [(12.0, -39.0), (26.0, -20.0), (26.0, 1.0)],
-            [(9.0, 7.0), (-9.0, 7.0), (-25.0, 1.0)],
-        ];
-        i.line(from, &cone, 2.0 * RIM, edge);
-        let red = [(0.0, Rgba(0xFF, 0x5E, 0x62, 0xFF)), (0.5, Rgba(0xE3, 0x18, 0x2F, 0xFF)), (1.0, Rgba(0xA0, 0x0A, 0x22, 0xFF))];
-        i.fill(from, &cone, i.shaded((-2.0, -16.0), 36.0, (2.0, -14.0), &red, 1.0));
-        // A fold where the tip hangs over, and a soft light.
-        i.line((-20.0, -24.0), &[[(-15.0, -29.0), (-9.0, -30.0), (-4.0, -28.0)]], 1.8, faded(Rgba(0x8E, 0x0A, 0x20, 0xFF), 0.8));
-        i.line((2.0, -33.0), &[[(10.0, -29.0), (15.0, -23.0), (17.0, -16.0)]], 3.0, faded(Rgba(0xFF, 0x9A, 0x98, 0xFF), 0.75));
-        // Fur: tufts in a row, all of a layer before the next one.
-        let tufts = [(-25.0, -0.5, 5.6), (-17.0, 2.0, 6.4), (-8.5, 3.6, 6.8), (0.0, 4.0, 7.0), (8.5, 3.6, 6.8), (17.0, 2.0, 6.4), (25.0, -0.5, 5.6)];
-        tufts.iter().for_each(|&(x, y, r)| i.dot(x, y + 0.6, r + 1.2, r + 1.2, rim));
-        tufts.iter().for_each(|&(x, y, r)| i.dot(x, y, r, r, fur));
-        tufts.iter().for_each(|&(x, y, r)| i.dot(x - 0.5, y - 1.1, r * 0.82, r * 0.8, WHITE));
-        i.dot(-36.0, -11.5, 8.4, 8.4, rim);
-        i.dot(-36.0, -12.0, 7.2, 7.2, fur);
-        i.dot(-36.7, -13.1, 5.7, 5.6, WHITE);
     });
 }
 
