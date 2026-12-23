@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Force shots | Out-Null
 $W = [U]::GetSystemMetrics(0); $H = [U]::GetSystemMetrics(1); "screen $W x $H"
 function Shot($n) {
   $b = [Drawing.Bitmap]::new($W, $H); $g = [Drawing.Graphics]::FromImage($b)
-  $g.CopyFromScreen(0, 0, 0, 0, $b.Size, [Drawing.CopyPixelOperation]([int][Drawing.CopyPixelOperation]::SourceCopy -bor [int][Drawing.CopyPixelOperation]::CaptureBlt))
+  $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
   $b.Save("$PWD\shots\$n.png"); $g.Dispose(); $b.Dispose()
 }
 function Rect($h) { $r = [U+R]::new(); [void][U]::GetWindowRect($h, [ref]$r); $r }
