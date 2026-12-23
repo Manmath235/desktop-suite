@@ -649,8 +649,8 @@ The closed island stays a thin line; hover it to see the music	닫힌 아일랜�
 Song title on the closed island	닫힌 아일랜드에 곡 제목 표시
 Wider while music plays, with the title and artist beside the cover	음악이 재생되는 동안 넓어지며 커버 옆에 제목과 아티스트를 표시
 Windows go under the dock	창이 독 아래까지 확장
-Glass beside the dock	독 옆의 유리
-With Auto-hide off: the rest of its edge is glass too	자동 숨기기가 꺼져 있을 때: 나머지 가장자리도 유리로 표시됩니다
+Wallpaper colours beside the dock	독 옆에 배경 화면 색 표시
+With Auto-hide off: a soft blur instead of the bare desktop	자동 숨기기가 꺼져 있을 때: 빈 바탕 화면 대신 부드러운 흐림 효과를 표시합니다
 With Auto-hide off: maximised windows fill the screen	자동 숨기기가 꺼져 있을 때: 최대화된 창이 화면 전체를 채웁니다
 Line on Show desktop	바탕 화면 보기의 선
 Without it, the strip lights up only under the pointer	끄면 포인터를 올렸을 때만 표시됩니다

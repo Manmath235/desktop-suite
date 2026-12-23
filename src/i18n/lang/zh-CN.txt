@@ -649,8 +649,8 @@ The closed island stays a thin line; hover it to see the music	收起的灵动�
 Song title on the closed island	收起的灵动岛上显示歌名
 Wider while music plays, with the title and artist beside the cover	播放音乐时变宽，在封面旁显示歌名和歌手
 Windows go under the dock	窗口延伸到程序坞下方
-Glass beside the dock	程序坞旁的玻璃
-With Auto-hide off: the rest of its edge is glass too	关闭自动隐藏时：其余边缘也显示为玻璃
+Wallpaper colours beside the dock	程序坞旁显示壁纸颜色
+With Auto-hide off: a soft blur instead of the bare desktop	关闭自动隐藏时：以柔和的模糊代替空白桌面
 With Auto-hide off: maximised windows fill the screen	关闭自动隐藏时：最大化的窗口占满整个屏幕
 Line on Show desktop	显示桌面上的线条
 Without it, the strip lights up only under the pointer	关闭后，该区域仅在指针经过时亮起

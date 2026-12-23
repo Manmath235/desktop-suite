@@ -219,7 +219,6 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
-Glass beside the dock
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Group Policy
@@ -710,6 +709,7 @@ Volume with the wheel
 Volume, Wi-Fi and more in one click
 Wait for this one first
 Wallpaper
+Wallpaper colours beside the dock
 Wallpapers
 Weather
 Website
@@ -765,8 +765,8 @@ Windows' folder wasn't found
 Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired
+With Auto-hide off: a soft blur instead of the bare desktop
 With Auto-hide off: maximised windows fill the screen
-With Auto-hide off: the rest of its edge is glass too
 With Auto-hide on
 With more than one screen
 Without it, right-click the island for Settings and Quit

@@ -465,6 +465,22 @@ impl Painter<'_> {
         self.circle(end.x, end.y, 2.4, c);
     }
 
+    /// `r` in `colours`, running into each other along its longer side.
+    pub fn band(&mut self, r: RectF, colours: &[Rgba]) {
+        let last = colours.len().saturating_sub(1).max(1) as f32;
+        let stops: Vec<_> = colours.iter().enumerate().map(|(i, c)| D2D1_GRADIENT_STOP { position: i as f32 / last, color: d2d_color(*c) }).collect();
+        let end = if r.w >= r.h { Vector2 { x: r.x + r.w, y: r.y } } else { Vector2 { x: r.x, y: r.y + r.h } };
+        let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: Vector2 { x: r.x, y: r.y }, endPoint: end };
+        let rt: &ID2D1RenderTarget = &self.ctx;
+        unsafe {
+            let Ok(stops) = rt.CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) else { return };
+            if let Ok(b) = self.ctx.CreateLinearGradientBrush(&props, None, &stops) {
+                let to = D2D_RECT_F { left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h };
+                self.ctx.FillRectangle(&to, &b);
+            }
+        }
+    }
+
     /// A line whose colour fades from `c` at `from` to clear at `to`.
     pub fn fading_stroke(&mut self, pts: &[Vector2], width: f32, c: Rgba, from: Vector2, to: Vector2) {
         if let (Some(geo), Some(brush)) = (self.geometry(pts, false), self.gradient(c, c.3, from, to)) {
