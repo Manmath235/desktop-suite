@@ -23,9 +23,9 @@ use crate::render::island::IslandVisual;
 
 const CLASS: PCWSTR = w!("AsterDockStrip");
 
-/// Light enough to be seen as glass on a black wallpaper too, where there is
-/// nothing to blur, and to set off the dock's own darker glass.
-const TINT: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1C);
+/// Smoked glass: black stays black behind it, and a bright picture is dimmed
+/// rather than washed out.
+const TINT: Rgba = Rgba(0x14, 0x14, 0x18, 0x66);
 
 /// The strips to have, given each dock's edge and whether it fills it.
 pub fn wanted(on: bool, stays: bool, docks: impl Iterator<Item = (RectI, bool)>) -> Vec<RectI> {
