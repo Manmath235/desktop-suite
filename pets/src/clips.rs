@@ -5,7 +5,7 @@ pub const CLIPS: &[Clip] = &[
     Clip { name: "idle", n: 28, fps: 11., looped: true, post: Post::Stand },
     Clip { name: "look", n: 24, fps: 11., looped: true, post: Post::Stand },
     Clip { name: "walk", n: 16, fps: 16., looped: true, post: Post::Stand },
-    Clip { name: "run", n: 8, fps: 16., looped: true, post: Post::Run },
+    Clip { name: "run", n: 12, fps: 24., looped: true, post: Post::Run },
     Clip { name: "air", n: 9, fps: 16., looped: false, post: Post::Run },
     Clip { name: "land", n: 5, fps: 18., looped: false, post: Post::Stand },
     Clip { name: "crouch", n: 12, fps: 14., looped: true, post: Post::Crouch },

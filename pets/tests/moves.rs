@@ -51,6 +51,19 @@ fn natural_on_a_very_wide_screen() {
         watch(4200., s * 13, 30);
     }
 }
+/// Full HD and 4K at 100 %, at the size they have.
+#[test]
+fn natural_on_full_hd() {
+    for s in 1..12 {
+        watch(1920. / 0.315, s * 17, 30);
+    }
+}
+#[test]
+fn natural_on_4k() {
+    for s in 1..8 {
+        watch(3840. / 0.315, s * 19, 30);
+    }
+}
 #[test]
 fn paws_meet_in_a_high_five() {
     let mut a = World::new(1200., 5);

@@ -1,5 +1,6 @@
 import math,numpy as np,cv2,sys,json
 from rig import *;from check import faults
+RUN_S=50
 TAU=2*math.pi;sn=lambda x:math.sin(TAU*x);cs=lambda x:math.cos(TAU*x);ease=lambda t:t*t*(3-2*t)
 def mix(a,b,t):
     r={}
@@ -22,11 +23,19 @@ def clips(A,B):
         u=(p-d)/(1-d);return (-s+2*s*ease(u),-h*math.sin(math.pi*u),tip*math.sin(math.pi*u)*(1-2*u))
     S=22
     put('walk',16,16,lambda t,i:dict(nh=foot(t,S,15),nf=foot(t+.25+.5,S,17),fh=foot(t+.5,S,8),ff=foot(t+.25,S,15),dy=-2.5*abs(sn(t+.1)),rear=2*sn(t*2),front=2*sn(t*2+.4),tilt=1.8*sn(t*2+.2),hy=2*sn(t*2+.55),ear=.25*max(0,sn(t*2)),**tw(t,1 if cat else 2)))
-    # a bounding run, from the leaping picture
+    # a trot at full speed: a hind leg and the front one across from it together
+    d=B.d['legs'];gy=max(B.d['ground'])
+    def paw(p,hip,ground,s,lift,kn):
+        p%=1;D=.42
+        if p<D:
+            u=p/D;return (hip[0],hip[1],hip[0]+s-2*s*u,ground-34,-14*max(0,1-4*u)+34*max(0,u-.6)/.4,kn*.4)
+        u=(p-D)/(1-D);e=ease(u);return (hip[0],hip[1],hip[0]-s+2*s*e,ground-34-lift*math.sin(math.pi*u**.85),34+(-48)*ease(min(1,u*1.15)),kn*(.4+math.sin(math.pi*u)))
     def run(t,i):
-        g=(1-cs(t))/2      # gathered 1, stretched 0
-        return dict(nh=(44*g,4*g,-8*g),fh=(26*g,0,0),nf=(-30*g,-6*g,6*g),ff=(-26*g,20*g,16*g),dy=-14*(1-g)+4,front=-9*(1-g)+8*g,rear=7*(1-g)-6*g,tilt=-3+6*g,hy=3*sn(t-.1),tail=8*sn(t)+(-10 if cat else 0),curl=12*sn(t-.2),ear=.7*(1-g))
-    put('run',8,16,run,post='run')
+        nh,nf,ff,fh=(d[k][1] for k in('nh','nf','ff','fh'));S=RUN_S
+        up=abs(sn(t-.03))
+        return dict(gait=dict(nh=paw(t,(nh[0]+8,nh[1]-2),gy-14,S,34,-16),ff=paw(t+.03,(ff[0]-6,ff[1]-8),gy-20,S,40,-14),nf=paw(t+.53,(nf[0]+4,nf[1]),gy,S,42,-14),fh=paw(t+.5,(nh[0]+46,nh[1]),gy-24,S,30,-16)),
+            dy=4-12*up,rear=3*sn(t*2),front=-3*sn(t*2),tilt=2.5*sn(t*2+.1),hy=2.5*sn(t*2-.12),tail=(-8 if cat else 0)+7*sn(t*2),curl=11*sn(t*2-.2),ear=.6*up)
+    put('run',12,24,run,post='run')
     def air(t,i):       # up with the front, gathered at the top, down with the front paws reaching
         g=math.sin(math.pi*t)
         return dict(rot=-15+27*ease(t),nh=(34*g,-4*g,-6*g),fh=(20*g,-4*g,0),nf=(-12*g+14*t,-10*g,8*g),ff=(-10*g,8*g,8*g),front=-5+5*t,ear=.4+.5*g,mouth=1,tail=-10+18*t,curl=10*sn(t))
@@ -81,16 +90,17 @@ def hearts():
     return o
 if __name__=='__main__':
     from multiprocessing import Pool
-    which=sys.argv[1];A,B=Rig(which+'S'),Rig(which+'W');A.borrow(B);C=clips(A,B)
+    which=sys.argv[1];A,B=Rig(which+'S'),Rig(which+'W');A.borrow(B);B.leg_art(A);C=clips(A,B)
     def one(j):
         n,i=j;r=B if C[n]['post']=='run' else A;x=r.draw(C[n]['q'][i],(672,672),(330,612));ro=C[n]['q'][i].get('rot',0)
         if ro:x=cv2.warpAffine(x,cv2.getRotationMatrix2D((330,440),-ro,1),(672,672),flags=cv2.INTER_LINEAR)
         return n,i,small(x,3),faults(x)
-    jobs=[(n,i) for n in C for i in range(C[n]['n'])]
+    only=sys.argv[2:];jobs=[(n,i) for n in C for i in range(C[n]['n']) if not only or n in only]
     with Pool(2) as p:R=p.map(one,jobs,8)
     bad=[(n,i,f) for n,i,_,f in R if f[0] or f[1]];print(which,len(R),'frames; faults:',len(bad),bad[:12])
     F={}
     for n,i,x,_ in R:F.setdefault(n,[]).append(x)
+    if only:cv2.imwrite(which+'_z.png',np.vstack([np.hstack([on(v) for v in F[n]][k:k+6]) for n in F for k in range(0,len(F[n])-5,6)]));sys.exit()
     np.savez_compressed(which+'.npz',**{n:np.array(np.clip(np.round(v),0,255),np.uint8) for n,v in F.items()})
     if which=='cat':open('../src/clips.rs','w').write('// Written by art/anim.py.\nuse crate::world::{Clip, Post};\n#[rustfmt::skip]\npub const CLIPS: &[Clip] = &[\n'+''.join('    Clip { name: "%s", n: %d, fps: %d., looped: %s, post: Post::%s },\n'%(n,c['n'],c['fps'],str(c['loop']).lower(),c['post'].capitalize()) for n,c in C.items())+'];\n')
     json.dump({n:{k:c[k] for k in('n','fps','loop','post')} for n,c in C.items()},open(which+'.json','w'))

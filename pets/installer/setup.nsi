@@ -6,16 +6,16 @@ Name "Cat and Dog Pets"
 OutFile "${OUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\CatDogPets"
-VIProductVersion 0.1.1.0
+VIProductVersion 0.1.2.0
 VIAddVersionKey ProductName "Cat and Dog Pets"
 VIAddVersionKey FileDescription "Cat and Dog Pets Setup"
 VIAddVersionKey CompanyName "AsterDock contributors"
-VIAddVersionKey FileVersion "0.1.1"
+VIAddVersionKey FileVersion "0.1.2"
 VIAddVersionKey LegalCopyright "MIT License"
 !define MUI_ICON "..\res\pets.ico"
 !define MUI_UNICON "..\res\pets.ico"
 !define MUI_WELCOMEPAGE_TITLE "Cat and Dog Pets"
-!define MUI_WELCOMEPAGE_TEXT "A kitten and a puppy who live at the bottom of your screen and play together.$\r$\n$\r$\nClick one to pet it. Drag it to pick it up. Right-click for games, size and Quit."
+!define MUI_WELCOMEPAGE_TEXT "A kitten and a puppy who live at the bottom of your screen and play together.$\r$\n$\r$\nClick one to pet it. Drag it to pick it up. Right-click for games and Quit."
 !define MUI_COMPONENTSPAGE_NODESC
 !define MUI_FINISHPAGE_RUN "$INSTDIR\CatDogPets.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start the pets now"
@@ -60,7 +60,7 @@ Section "Cat and Dog Pets"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Cat and Dog Pets.lnk" "$INSTDIR\CatDogPets.exe"
   WriteRegStr HKCU "${UNKEY}" DisplayName "Cat and Dog Pets"
-  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.1"
+  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.2"
   WriteRegStr HKCU "${UNKEY}" Publisher "AsterDock contributors"
   WriteRegStr HKCU "${UNKEY}" DisplayIcon "$INSTDIR\CatDogPets.exe"
   WriteRegStr HKCU "${UNKEY}" UninstallString '"$INSTDIR\Uninstall.exe"'

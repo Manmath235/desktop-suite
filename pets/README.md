@@ -29,7 +29,7 @@ A grey tabby kitten and a brown corgi puppy that live on the desktop together.
       python3 art/film.py rec.txt preview.mp4
 
 - `src/win.rs`: the Windows app. Click a pet to pet it, drag to pick it up,
-  right-click for games, size, start at sign in and Quit.
+  right-click for games, start at sign in and Quit.
 - `installer/`: the installer, and `try.ps1`, which installs and uses the pets
   on a real Windows machine (`.github/workflows/pets.yml`).
 
@@ -41,4 +41,6 @@ Build on Linux (needs `gcc-mingw-w64-x86-64` and `nsis`):
 
 ## Notes
 - Walk: one cycle moves 23.7 px (frame pixels) so the feet do not slide.
+- Run: a trot, all four legs swinging, 79.4 px a cycle for the same reason.
+- One size only, 31.5 % of the frames: 30 % below the first version's Small.
 - Santa and the fox are not in this repository, only on the owner's PC.

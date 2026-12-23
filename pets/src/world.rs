@@ -30,7 +30,7 @@ pub fn clip(name: &str) -> usize {
 pub const TOUCH: f32 = 148.;
 /// One cycle of the walk moves this far; the feet stay where they are put.
 pub const WALK_CYCLE: f32 = 23.66;
-const RUN_CYCLE: f32 = 88.;
+const RUN_CYCLE: f32 = 79.4;
 const WALK: f32 = 50.;
 const RUN: f32 = 250.;
 const EDGE: f32 = 105.;
@@ -390,7 +390,9 @@ impl World {
         let w = self.w;
         // The end of the ground further from the other one.
         let left = self.pets[a].x < self.pets[b].x;
-        let (home, away) = if left { (EDGE + 20., w - EDGE - 20.) } else { (w - EDGE - 20., EDGE + 20.) };
+        // games keep to a stretch of the screen: a wide one takes minutes to cross
+        let (l, r) = ((self.pets[b].x - 1400.).max(EDGE + 20.), (self.pets[b].x + 1400.).min(w - EDGE - 20.));
+        let (home, away) = if left { (l, r) } else { (r, l) };
         match game {
             "greet" => {
                 for i in [a, b] {
@@ -406,7 +408,8 @@ impl World {
                 self.say(b, &[FaceOther, Play("happy", 2.4)]);
             }
             "ball" => {
-                let (m, half) = (w / 2., 215f32.min(w / 2. - EDGE));
+                let half = 215f32.min(w / 2. - EDGE);
+                let m = ((self.pets[0].x + self.pets[1].x) / 2.).clamp(EDGE + half, w - EDGE - half);
                 let s = if left { 1. } else { -1. };
                 self.say(a, &[Go(m - half * s, false), FaceOther, Meet, DropBall, Play("look", 1.2), Meet]);
                 self.say(b, &[Go(m + half * s, false), FaceOther, Meet, Show(Bang), Play("crouch", 1.2), Meet]);

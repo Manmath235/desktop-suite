@@ -116,6 +116,16 @@ class Rig:
                         o=E(sh,(nx-1,ny+62),(31,38))*P(sh,[(0,ny+32),(W,ny+32),(W,H),(0,H)]);q=tint(q,o,(50,8,10));q=tint(q,E(sh,(nx-1,ny+78),(21,17)),(240,92,100))
                 s.heads[e,m]=rgba(q,al*head)
         s.cache={}
+    def leg_art(s,src):
+        """One straight leg for all four in the run: the near front one of the standing picture."""
+        img,hip,poly=src.legs['nf'];img=img.copy();H,W=img.shape[:2];y0=min(p[1] for p in poly);y1=max(np.where(img[...,3]>128)[0])+1
+        full=src.body.copy();a=full[...,3:]/255
+        # the top of the leg goes on into the shoulder, so that it can swing out of it
+        cx=float(np.mean([p[0] for p in poly if p[1]>y1-60]));top=y1-150
+        up=P((H,W),[(cx-40,top),(cx+40,top),(cx+42,y0+26),(cx-42,y0+26)],2);col=np.where(img[...,3:]>200,img[...,:3]*255/np.maximum(img[...,3:],1),full[...,:3]*255/np.maximum(full[...,3:],1));base=np.dstack([col,np.maximum(img[...,3]*(img[...,3]>200),up*255*(full[...,3]>200))]).astype(np.float32)
+        yy=np.arange(H)[:,None];base[...,3]*=np.clip((yy-top)/26.,0,1);b=biggest(base);b[...,:3]*=b[...,3:]/255
+        m=(b[...,3]>128).astype(np.uint8);e=(m-cv2.erode(m,np.ones((9,9),np.uint8)))*(yy>top+62);b[e>0]=np.array([*DARK,255]);s.leg=(b,cx,top,y1-34.)
+        f=b.copy();f[...,:3]=np.where((b[...,:3].sum(-1)>90)[...,None],b[...,:3]*.8,b[...,:3]);s.farleg=(f,cx,top,y1-34.)
     def borrow(s,w):
         img,hip,poly=w.legs['ff'];s.raised=(img,(hip[0]-6,hip[1]+4),None)
     def cells(s,key,img,step=12):
@@ -152,18 +162,27 @@ class Rig:
             def f(p):
                 w=sm(hip[1]+6,pw[1]-10,p[:,1])[:,None];A=body(p);B=pw+np.array([ax,ay])+rotm(p,pw,ar);return A*(1-w)+B*w
             s.warp(out,k,img,f,off)
+        def stride(k,far):      # hip, a knee, and a paw that keeps its own angle
+            img,cx,top,an=s.farleg if far else s.leg;hx,hy,ax,ay,ar,kn=q['gait'][k];Hp=body(np.array([[hx,hy]],float))[0];An=np.array([ax,ay],float);mid=(Hp+An)/2;v=An-Hp;L=np.hypot(*v);K=mid+np.array([v[1],-v[0]])/max(L,1)*kn
+            def f(p):
+                t=np.clip((p[:,1]-top)/(an-top),0,1)[:,None];B=(1-t)**2*Hp+2*t*(1-t)*K+t*t*An;T=2*(1-t)*(K-Hp)+2*t*(An-K);a=np.degrees(np.arctan2(T[:,1],T[:,0]))-90
+                w=sm(.55,1.,t[:,0]);a=np.radians(a*(1-w)+ar*w);x=(p[:,0]-cx)*.86;y=np.maximum(p[:,1]-an,0)*.95
+                return B+np.stack([x*np.cos(a)-y*np.sin(a),x*np.sin(a)+y*np.cos(a)],1)
+            s.warp(out,'farleg' if far else 'leg',img,f,off)
         # tail, bending along its length
         tp=np.array(d['tpiv'],float);t1=body(tp[None])[0]
         def tail(p):
             r=np.linalg.norm(p-tp,axis=1)/d['tail_len'];a=q['tail']+q['curl']*np.clip(r,0,1.3)**1.0;a=np.radians(a);v=p-tp
             return t1+np.stack([v[:,0]*np.cos(a)-v[:,1]*np.sin(a),v[:,0]*np.sin(a)+v[:,1]*np.cos(a)],1)
         s.warp(out,'tail',s.tail,tail,off);
-        if not q['nofh']:limb('fh')
-        if q['paw'] is None:limb('ff')
+        if q['gait']:stride('fh',1);stride('ff',1);s.warp(out,'body',s.body,body,off);stride('nh',0);stride('nf',0)
+        elif not q['nofh']:limb('fh')
+        if q['gait']:pass
+        elif q['paw'] is None:limb('ff')
         else:      # the raised paw, from the walking picture
             img,hip,piv=s.raised;h=body(np.array(d['legs']['ff'][1],float)[None])[0];a,ex,ey=q['paw'];hp=np.array(hip,float)
             s.warp(out,'raised',img,lambda p:h+rotm(p,hp,a)+np.array([ex,ey]),off)
-        s.warp(out,'body' if q['paw'] is None else 'body2',s.body if q['paw'] is None else s.body2,body,off);limb('nh');limb('nf')
+        if not q['gait']:s.warp(out,'body' if q['paw'] is None else 'body2',s.body if q['paw'] is None else s.body2,body,off);limb('nh');limb('nf')
         n=np.array(d['neck'],float);n1=body(n[None])[0]
         ear=q['ear']
         def head(p):
@@ -188,7 +207,7 @@ class Rig:
         for i in range(1,n):
             if st[i,4]<90 and st[i,1]>330:out[l==i]=0
         return out
-BASE=dict(rot=0,haunch=0,rear=0,front=0,breath=0,sway=0,dx=0,dy=0,tail=0,curl=0,tilt=0,hx=0,hy=0,hs=0,ear=0,eyes='open',mouth=0,nh=(0,0,0),nf=(0,0,0),ff=(0,0,0),fh=(0,0,0),paw=None,nofh=False)
+BASE=dict(gait=None,rot=0,haunch=0,rear=0,front=0,breath=0,sway=0,dx=0,dy=0,tail=0,curl=0,tilt=0,hx=0,hy=0,hs=0,ear=0,eyes='open',mouth=0,nh=(0,0,0),nf=(0,0,0),ff=(0,0,0),fh=(0,0,0),paw=None,nofh=False)
 def small(img,k=4):
     h,w=img.shape[:2];return cv2.resize(img,(w//k,h//k),interpolation=cv2.INTER_AREA)
 def on(img,bg=(235,228,222)):

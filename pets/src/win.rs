@@ -20,10 +20,9 @@ const TRAY: u32 = WM_APP + 1;
 /// From a second start: come out.
 const CALL: u32 = WM_APP + 2;
 const TICK: f32 = 1. / 60.;
-/// Percent of the frame size at 100 % scaling.
-const SIZES: [(u32, *const u16); 4] = [(45, w!("Small")), (62, w!("Medium")), (80, w!("Large")), (105, w!("Very large"))];
+/// The one size: of the frames, at 100 % scaling.
+const SIZE_OF_PETS: f32 = 0.315;
 const M_GAME: u32 = 100;
-const M_SIZE: u32 = 200;
 const M_START: u32 = 300;
 const M_QUIT: u32 = 301;
 const KEY: *const u16 = w!("Software\\CatDogPets");
@@ -65,7 +64,6 @@ struct App {
     shown: [Shown; 3],
     world: World,
     art: Art,
-    size: u32,
     scale: f32,
     area: RECT,
     front: usize,
@@ -115,7 +113,7 @@ impl App {
         let mut a: RECT = unsafe { std::mem::zeroed() };
         unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut a as *mut RECT as *mut _, 0) };
         let dpi = unsafe { GetDpiForWindow(self.host) }.max(96) as f32;
-        let scale = self.size as f32 / 100. * dpi / 96.;
+        let scale = SIZE_OF_PETS * dpi / 96.;
         let same = (a.left, a.top, a.right, a.bottom) == (self.area.left, self.area.top, self.area.right, self.area.bottom);
         if same && scale == self.scale || a.right <= a.left {
             return;
@@ -144,7 +142,7 @@ impl App {
             for (a, b) in n.szInfoTitle.iter_mut().zip("Your cat and dog are here".encode_utf16()) {
                 *a = b;
             }
-            for (a, b) in n.szInfo.iter_mut().zip("They live at the bottom of your main screen. Right-click one for games, size and Quit.".encode_utf16()) {
+            for (a, b) in n.szInfo.iter_mut().zip("They live at the bottom of your main screen. Right-click one for games and Quit.".encode_utf16()) {
                 *a = b;
             }
             Shell_NotifyIconW(NIM_MODIFY, &n);
@@ -264,24 +262,16 @@ unsafe fn show(h: HWND, c: &Canvas, pos: (i32, i32)) {
 }
 
 fn menu(host: HWND) {
-    let Some(size) = with(|a| {
-        a.menu = true;
-        a.size
-    }) else {
+    if with(|a| a.menu = true).is_none() {
         return;
-    };
+    }
     let names = [w!("Say hello"), w!("Chase"), w!("Play ball"), w!("Play fight"), w!("High five"), w!("Sneak up"), w!("Take a nap")];
     let id = unsafe {
         let m = CreatePopupMenu();
-        let sizes = CreatePopupMenu();
         for (i, n) in names.iter().enumerate() {
             AppendMenuW(m, MF_STRING, M_GAME as usize + i, *n);
         }
-        for (i, (v, n)) in SIZES.iter().enumerate() {
-            AppendMenuW(sizes, if *v == size { MF_CHECKED } else { 0 }, M_SIZE as usize + i, *n);
-        }
         AppendMenuW(m, MF_SEPARATOR, 0, null());
-        AppendMenuW(m, MF_POPUP, sizes as usize, w!("Size"));
         AppendMenuW(m, if starts_with_windows() { MF_CHECKED } else { 0 }, M_START as usize, w!("Start when I sign in"));
         AppendMenuW(m, MF_SEPARATOR, 0, null());
         AppendMenuW(m, MF_STRING, M_QUIT as usize, w!("Quit"));
@@ -304,14 +294,6 @@ fn menu(host: HWND) {
         },
         i if (M_GAME..M_GAME + 7).contains(&i) => {
             with(|a| a.world.ask(GAMES[(i - M_GAME) as usize]));
-        }
-        i if (M_SIZE..M_SIZE + 4).contains(&i) => {
-            let v = SIZES[(i - M_SIZE) as usize].0;
-            write(w!("Size"), v);
-            with(|a| {
-                a.size = v;
-                a.measure();
-            });
         }
         _ => {}
     }
@@ -517,8 +499,7 @@ pub fn run() {
         // clicks go through the ball
         let wins = [win(ex), win(ex), win(ex | WS_EX_TRANSPARENT)];
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
-        let size = read(w!("Size")).filter(|v| SIZES.iter().any(|s| s.0 == *v)).unwrap_or(62);
-        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, menu: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
+        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), scale: 0., area: std::mem::zeroed(), front: 0, drag: None, menu: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
         a.measure();
         // they come in near each other and say hello
         let mid = a.world.w * 0.62;
