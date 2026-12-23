@@ -2,13 +2,13 @@ name: Windows portable preview
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, christmas-pet]
 permissions:
   contents: read
 jobs:
-  windows:
+  scripts:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +25,11 @@ jobs:
             if($errors.Count) { throw ($_.FullName + ": " + ($errors -join "; ")) }
           }
           Add-Type -Path desktop/Native.cs
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
       - name: Prepare Rust
         run: |
           rustup toolchain install stable --profile minimal
@@ -47,6 +52,16 @@ jobs:
         with:
           name: pet-pictures
           path: shots/
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
       - name: Build portable application
         shell: pwsh
         run: ./scripts/build-windows.ps1
