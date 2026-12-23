@@ -774,6 +774,7 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	Zorro
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
