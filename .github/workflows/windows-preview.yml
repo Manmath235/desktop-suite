@@ -1,0 +1,46 @@
+name: Windows portable preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Local hook tests
+        run: node --test tests/*.test.cjs
+      - name: Parse PowerShell scripts and compile native helper
+        shell: powershell
+        run: |
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $tokens=$null; $errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
+            if($errors.Count) { throw ($_.FullName + ": " + ($errors -join "; ")) }
+          }
+          Add-Type -Path desktop/Native.cs
+      - name: Prepare Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+      - name: Test coding panel data model
+        run: cargo test --locked --target x86_64-pc-windows-msvc agents::tests
+      - name: Test configuration parsing
+        run: cargo test --locked --target x86_64-pc-windows-msvc config::tests
+      - name: Check localization keys
+        run: cargo test --locked --target x86_64-pc-windows-msvc i18n::keys
+      - name: Build portable application
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AsterDock-Windows-x64
+          path: dist/AsterDock/
+          if-no-files-found: error

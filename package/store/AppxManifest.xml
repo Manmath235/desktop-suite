@@ -1,0 +1,6 @@
+<!-- Inert unit-test fixture only. Not a valid package manifest. -->
+<fixture>
+  <Extension Category="windows.startupTask" uap10:Parameters="--startup">
+    <StartupTask TaskId="AsterDock"/>
+  </Extension>
+</fixture>

@@ -1,0 +1,89 @@
+# AsterDock : Midnight Glass. Optional capabilities can be turned on in Settings.
+theme = "midnight"
+panels = ["music", "agents", "search", "ai", "calendar", "todo", "notes", "widgets", "shelf", "clipboard", "controls", "taskmgr", "tools"]
+panels_version = 2
+
+[themes.midnight]
+backdrop = "glass"
+tint = "#151D2DD9"
+text = "#F4F6FF"
+subtext = "#B6C0D8"
+accent = "#B9ACFF"
+
+[themes.aurora]
+backdrop = "glass"
+tint = "#102E2ED9"
+text = "#F0FAF9"
+subtext = "#ACCFC8"
+accent = "#82E6C3"
+
+[themes.frost]
+backdrop = "glass"
+tint = "#EDF2FAE8"
+text = "#202D45"
+subtext = "#475874"
+accent = "#5C49AA"
+
+[themes.ember]
+backdrop = "glass"
+tint = "#312329D9"
+text = "#FFF2E9"
+subtext = "#D9B9B0"
+accent = "#FFC497"
+
+[general]
+start_with_windows = false
+updates = false
+show_tray_icon = true
+
+[island]
+shape = "floating"
+collapsed_w = 248
+collapsed_h = 38
+expanded_w = 700
+expanded_h = 340
+radius_collapsed = 19
+radius_expanded = 27
+top_offset = 9
+dodge = "slim"
+idle = "clock"
+music_title = false
+
+[music]
+clock = true
+tint = false
+lyrics = false
+
+[taskbar]
+enabled = false
+preview = false
+shape = "island"
+edge = "bottom"
+height = 54
+gap = 10
+icons = 115
+zoom = true
+autohide = true
+hide = "maximized"
+
+[search]
+key = "ctrl+alt+space"
+
+[preview]
+enabled = false
+
+[screenshots]
+key = "off"
+copy = false
+
+[clipboard]
+enabled = false
+capture_private = false
+paste_on_click = false
+
+[notifications]
+enabled = false
+without_banners = false
+
+[popups]
+notifications = false

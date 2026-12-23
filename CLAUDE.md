@@ -1,0 +1,14 @@
+# Architecture
+
+AsterDock uses PixelPerch's native Rust Win32 and Windows Composition architecture. The UI thread owns App (src/app.rs). Each panel implements Panel (src/panels/mod.rs), draws through Painter and sends slow jobs to a worker; changes reach the UI via AppEvent / EventSender (src/events.rs). Avoid blocking the UI thread. Source code retains the original MIT notices. The native infrastructure is inherited from PixelPerch.
+- Native coding activity: src/agents.rs. A worker reads bounded per-session snapshots, filters stale and invalid data, and posts only changes. Dropping its panel stops the worker. The native panel remains read-only. Optional desktop permission review lives in hooks/permission.cjs and desktop/PermissionReview.ps1.
+- Optional local hooks: hooks/asterdock-agent-hook.cjs, hooks/setup-hooks.cjs. Test with node --test tests/hooks.test.cjs. Never auto-install hooks, send agent data to an external service, or wipe unrelated settings. Use per-user minimal snapshots, no persisted prompts, output, commands or credentials. One-time supported permission input is passed directly to the opted-in review dialog via stdin.
+- Config: data/config.toml alongside the exe. portable/data/config.toml is the curated default shipped by the build script. Maintain backwards-compatible optional settings. Existing data stays in place during rebuild.
+- The app uses a separate identity; original updater and package enrollment have been deliberately disabled. No old signing certificates should be added back. Notification mirroring needs a distinct, signed package as a separate future task.
+- Dock: src/taskbar. Keep crash restoration marker and watchdog intact; test via preview before taking over the Explorer taskbar. Never launch two taskbar replacement tools at the same time.
+- Translation keys: source tr/trf/k! literals map to src/i18n/lang/keys.txt. Run NP_WRITE_KEYS=1 cargo test keys_txt on Windows when changing copy; keep existing translations and use English fallback for preview-only additions.
+- Native build/test requires Windows MSVC, Windows SDK and Rust stable. scripts/build-windows.ps1 builds a portable zip layout; .github/workflows/windows-preview.yml runs hook tests and targeted native tests before packaging. Do not publish or change a live system as part of validation.
+
+- Desktop companion: desktop/Desktop.ps1 (WPF), Native.cs (short-lived window snap helper), PermissionReview.ps1 (one-time approval). Start-AsterDock.ps1 starts both processes. Read FEATURE-MATRIX.md and WINDOWS-VALIDATION.md; do not claim Windows tests passed without running them.
+
+- Drive integration: desktop/Drive.ps1, desktop/DriveToken.ps1 and hooks/drive.cjs. Read GOOGLE-DRIVE.md before connecting accounts. No credentials shipped; only metadata scope. Respect Google Workspace policy, read-only access, encrypted local token storage and validated links. Preserve unbranded UI as a product requirement.
