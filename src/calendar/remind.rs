@@ -2,6 +2,7 @@
 //! (or as soon as the app runs again after it).
 
 use std::path::PathBuf;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -47,6 +48,14 @@ pub fn now() -> i64 {
 /// Counts changes: a wait begun before the last one is over.
 static WAIT: AtomicU64 = AtomicU64::new(0);
 
+/// Those still to come, for what shows them outside the Calendar tab.
+static COMING: Mutex<Vec<Reminder>> = Mutex::new(Vec::new());
+
+/// The reminders still to come, the first one first.
+pub fn coming() -> Vec<Reminder> {
+    COMING.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
 #[derive(Default)]
 pub struct Reminders {
     list: Vec<Reminder>,
@@ -58,8 +67,17 @@ impl Reminders {
     /// Those kept in `file`; `ReminderDue` comes when one's time has come.
     pub fn load(file: PathBuf, tx: Option<EventSender>) -> Reminders {
         let r = Reminders { list: without_old(&kept::load::<Vec<Reminder>>(&file), now()), file: Some(file), tx };
+        r.share();
         r.wait();
         r
+    }
+
+    fn share(&self) {
+        // Only the app's own list: pictures and tests make others.
+        if let Some(tx) = &self.tx {
+            *COMING.lock().unwrap_or_else(|e| e.into_inner()) = self.next().cloned().collect();
+            tx.send(AppEvent::RemindersChanged);
+        }
     }
 
     /// Those of a day, the first one first.
@@ -110,6 +128,7 @@ impl Reminders {
         if !due.is_empty() {
             self.list.iter_mut().filter(|r| r.at <= now).for_each(|r| r.said = true);
             self.save();
+            self.share();
         }
         self.wait();
         due
@@ -117,6 +136,7 @@ impl Reminders {
 
     fn changed(&self) {
         self.save();
+        self.share();
         self.wait();
     }
 

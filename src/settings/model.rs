@@ -513,6 +513,23 @@ pub fn pages() -> Vec<Page> {
             ],
         },
         Page {
+            title: k!("Top bar"),
+            glyph: '\u{E90C}',
+            subtitle: k!("The time, the PC's state, the weather and the next event"),
+            colour: Rgba(0x5B, 0x8D, 0xEF, 0xFF),
+            rows: vec![
+                row(k!("Show the top bar"), k!("Small panels in the screen's top corners. A click opens what belongs to them."), toggle("topbar", "enabled", |c| c.topbar.enabled)),
+                row(k!("Stay above windows"), k!("Off: a panel goes away while a window is where it is"), toggle("topbar", "over_windows", |c| c.topbar.over_windows)),
+                row(k!("Date"), "", toggle("topbar", "date", |c| c.topbar.date)).apart(),
+                row(k!("Network"), "", toggle("topbar", "network", |c| c.topbar.network)),
+                row(k!("Bluetooth"), "", toggle("topbar", "bluetooth", |c| c.topbar.bluetooth)),
+                row(k!("Battery"), "", toggle("topbar", "battery", |c| c.topbar.battery)),
+                row(k!("Processor and memory"), k!("How busy they are, every 3 seconds"), toggle("topbar", "load", |c| c.topbar.load)),
+                row(k!("Weather"), k!("For the place chosen in the Widgets tab"), toggle("topbar", "weather", |c| c.topbar.weather)).apart(),
+                row(k!("Next event"), k!("From your calendars and reminders, a week ahead"), toggle("topbar", "event", |c| c.topbar.event)),
+            ],
+        },
+        Page {
             title: k!("Desktop pet"),
             glyph: '\u{E76E}',
             subtitle: k!("A small companion that lives on the desktop"),

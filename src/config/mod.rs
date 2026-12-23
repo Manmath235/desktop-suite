@@ -945,6 +945,32 @@ impl Default for PetCfg {
     }
 }
 
+/// The pills in the screen's top corners (src/topbar).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TopbarCfg {
+    pub enabled: bool,
+    pub date: bool,
+    pub network: bool,
+    pub bluetooth: bool,
+    pub battery: bool,
+    /// How busy the processor and the memory are.
+    pub load: bool,
+    /// The pill with the weather.
+    pub weather: bool,
+    /// The pill with the next event.
+    pub event: bool,
+    /// Stays in front of windows below it; else a pill goes while a window is
+    /// there.
+    pub over_windows: bool,
+}
+
+impl Default for TopbarCfg {
+    fn default() -> Self {
+        Self { enabled: true, date: true, network: true, bluetooth: true, battery: true, load: true, weather: true, event: true, over_windows: false }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PreviewCfg {
@@ -1014,6 +1040,7 @@ pub struct Config {
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
     pub pet: PetCfg,
+    pub topbar: TopbarCfg,
 }
 
 impl Default for Config {
@@ -1039,6 +1066,7 @@ impl Default for Config {
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
             pet: PetCfg::default(),
+            topbar: TopbarCfg::default(),
         };
         c.add_builtin_themes();
         c

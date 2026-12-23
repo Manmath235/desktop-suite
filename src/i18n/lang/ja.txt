@@ -796,3 +796,24 @@ Off: it stays at the side you drag it to	Off: it stays at the side you drag it t
 Pet button	Pet button
 Roam the screen	Roam the screen
 Switches the desktop pet on and off	Switches the desktop pet on and off
+Battery	Battery
+Choose your town	Choose your town
+Date	Date
+For the place chosen in the Widgets tab	For the place chosen in the Widgets tab
+From your calendars and reminders, a week ahead	From your calendars and reminders, a week ahead
+Hide top bar	Hide top bar
+How busy they are, every 3 seconds	How busy they are, every 3 seconds
+In the next 7 days	In the next 7 days
+Network	Network
+Next event	Next event
+Nothing planned	Nothing planned
+Now · until {}	Now · until {}
+Off: a panel goes away while a window is where it is	Off: a panel goes away while a window is where it is
+Processor and memory	Processor and memory
+Show the top bar	Show the top bar
+Show top bar	Show top bar
+Small panels in the screen's top corners. A click opens what belongs to them.	Small panels in the screen's top corners. A click opens what belongs to them.
+Stay above windows	Stay above windows
+The time, the PC's state, the weather and the next event	The time, the PC's state, the weather and the next event
+Top bar	Top bar
+Unavailable	Unavailable

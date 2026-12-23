@@ -77,6 +77,12 @@ pub enum AppEvent {
     TimerEnded(u64),
     /// A reminder's time has come.
     ReminderDue,
+    /// The reminders to come are others now.
+    RemindersChanged,
+    /// The connection or the Bluetooth radio, for the top bar.
+    Links(crate::topbar::Links),
+    /// Something in the top bar was clicked: open the island on this tab.
+    OpenTab(crate::panels::PanelId),
     /// The followed calendars were fetched again.
     CalendarsChanged,
     /// A calendar event starts soon (local minutes).

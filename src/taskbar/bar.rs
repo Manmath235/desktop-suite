@@ -1242,7 +1242,7 @@ fn windows_logo(p: &mut Painter, cell: RectF, colours: [Rgba; 4], zoom: f32) {
 }
 
 /// Wi-Fi by its bars, a cable when wired, a faint Wi-Fi when offline.
-fn net_look(n: Net, theme: &Theme) -> (char, Rgba) {
+pub fn net_look(n: Net, theme: &Theme) -> (char, Rgba) {
     match n {
         Net::Wifi(Some(0 | 1)) => (GLYPH_WIFI_1, theme.text),
         Net::Wifi(Some(2)) => (GLYPH_WIFI_2, theme.text),

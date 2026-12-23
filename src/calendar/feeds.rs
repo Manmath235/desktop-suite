@@ -410,6 +410,13 @@ pub fn on(d: Day) -> Vec<(Rgba, Event)> {
     out
 }
 
+/// The events that touch `from..to` (local minutes), first ones first.
+pub fn between(from: i64, to: i64) -> Vec<Event> {
+    let mut out: Vec<Event> = state().events.iter().filter(|(_, e)| e.start < to && e.end.max(e.start + 1) > from).map(|(_, e)| e.clone()).collect();
+    out.sort_by_key(|e| e.start);
+    out
+}
+
 /// The colours of the calendars with events on day `d`, once each.
 pub fn colours_on(d: Day) -> Vec<Rgba> {
     let s = state();

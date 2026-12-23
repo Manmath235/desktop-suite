@@ -138,6 +138,46 @@ pub fn app_windows(screen: RectI) -> Vec<AppWindow> {
     walk.found
 }
 
+/// The app windows someone can see on `screen`, down to the desktop.
+pub fn windows_over(screen: RectI) -> Vec<RectI> {
+    struct Walk {
+        screen: RectI,
+        found: Vec<RectI>,
+    }
+    unsafe extern "system" fn each(hwnd: HWND, lp: LPARAM) -> BOOL {
+        // SAFETY: lp is the &mut Walk passed below, alive for the call.
+        let walk = unsafe { &mut *(lp.0 as *mut Walk) };
+        unsafe {
+            if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+                return BOOL(1);
+            }
+            let mut r = RECT::default();
+            if GetWindowRect(hwnd, &mut r).is_err() {
+                return BOOL(1);
+            }
+            let s = walk.screen;
+            if r.left >= s.right || r.right <= s.left || r.top >= s.bottom || r.bottom <= s.top {
+                return BOOL(1);
+            }
+            let f = facts(hwnd);
+            // What is behind the desktop can't be seen.
+            if is_desktop(&f.class) {
+                return BOOL(0);
+            }
+            if counts_as_task(&f) {
+                walk.found.push(RectI { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+            }
+        }
+        BOOL(1)
+    }
+    let mut walk = Walk { screen, found: Vec::new() };
+    unsafe {
+        // Ended early at the desktop: that counts as an error.
+        let _ = EnumWindows(Some(each), LPARAM(&mut walk as *mut Walk as isize));
+    }
+    walk.found
+}
+
 fn post() {
     let h = TARGET.with(|t| t.get());
     if h != 0 {

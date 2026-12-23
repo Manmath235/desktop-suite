@@ -25,6 +25,8 @@ pub enum TrayCommand {
     Update,
     /// Switches the pet off or on, and keeps it so.
     TogglePet,
+    /// Switches the pills at the top off or on, and keeps it so.
+    ToggleTopbar,
 }
 
 const ID_SETTINGS: u32 = 1;
@@ -35,6 +37,7 @@ const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
 const ID_USE_PIXELPERCH: u32 = 7;
 const ID_PET: u32 = 8;
+const ID_TOPBAR: u32 = 9;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
@@ -51,6 +54,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool, pet: bool) -> Vec<(
         items.push((ID_USE_PIXELPERCH, tr("Use floating dock")));
     }
     items.push((ID_PET, if pet { tr("Hide pet") } else { tr("Show pet") }));
+    items.push((ID_TOPBAR, if crate::topbar::is_on() { tr("Hide top bar") } else { tr("Show top bar") }));
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
 }
@@ -152,6 +156,7 @@ impl Tray {
                 ID_USE_PIXELPERCH => Some(TrayCommand::UseAsterDockTaskbar),
                 ID_UPDATE => Some(TrayCommand::Update),
                 ID_PET => Some(TrayCommand::TogglePet),
+                ID_TOPBAR => Some(TrayCommand::ToggleTopbar),
                 _ => None,
             }
         }

@@ -40,6 +40,7 @@ mod search;
 mod taskmgr;
 mod todo;
 mod tools;
+mod topbar;
 mod ui;
 mod update;
 mod wallpaper;

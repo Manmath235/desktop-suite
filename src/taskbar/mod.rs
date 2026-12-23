@@ -12,7 +12,7 @@
 
 
 pub mod appbar;
-mod net;
+pub mod net;
 mod ontop;
 pub mod badges;
 pub mod bar;

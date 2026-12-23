@@ -42,6 +42,7 @@ Auto-hide
 Automatic
 Background
 Backup
+Battery
 Battery opens
 Behaviour
 Black
@@ -71,6 +72,7 @@ Charger, low battery, coding agents and a finished timer
 Checking the link…
 Choose files
 Choose installation folder
+Choose your town
 City
 Clear
 Clear all
@@ -134,6 +136,7 @@ Daily
 Data & about
 Data folder
 Data usage
+Date
 Date and time
 Date on the island's clock
 Day and month
@@ -192,6 +195,7 @@ Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
 Fonts
+For the place chosen in the Widgets tab
 For the weather in the Widgets tab
 Force end
 Forest
@@ -200,6 +204,7 @@ Found {} events in {} ✓
 Frequent
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
+From your calendars and reminders, a week ahead
 Full over maximised windows
 Full width
 GPU
@@ -226,9 +231,11 @@ Hidden on screen and encrypted for your Windows account
 Hide in fullscreen
 Hide pet
 Hide the dock
+Hide top bar
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
 Hover
+How busy they are, every 3 seconds
 How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
@@ -244,6 +251,7 @@ Icons grow under the pointer
 Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In the next 7 days
 In {} days
 Install
 Install and restart
@@ -343,6 +351,7 @@ Nearby sharing
 Needs Office or LibreOffice (free)
 Needs a password: opening Windows' Wi-Fi list
 Needs attention
+Network
 Network and internet
 Network connections
 Network on the dock
@@ -352,6 +361,7 @@ New note
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
+Next event
 Next to the original, which is unchanged
 Next: {}
 Night light
@@ -393,6 +403,7 @@ Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
 Nothing on this day
+Nothing planned
 Nothing playing
 Nothing to do
 Notification access is off
@@ -402,9 +413,11 @@ Notifications couldn't be set up: {}
 Notifications in the island
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
+Now · until {}
 Ocean
 Of the words in the island, the dock and Settings
 Off
+Off: a panel goes away while a window is where it is
 Off: it stays at the side you drag it to
 Off: nothing is counted. It never leaves your PC.
 Off: the Windows key still opens Start
@@ -470,6 +483,7 @@ Press Enter to save
 Preview files with Space
 Printers and scanners
 Privacy and security
+Processor and memory
 Programs and Features
 Project
 Push the pointer against the edge to bring the dock back
@@ -538,6 +552,8 @@ Show notifications
 Show pet
 Show the current line on the closed island while playing
 Show the pet
+Show the top bar
+Show top bar
 Show tray icon
 Showers
 Shown beside the time; Windows means your short date
@@ -547,6 +563,7 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Small panels in the screen's top corners. A click opens what belongs to them.
 Snow
 Solid when closed
 Some files are still in use: {}
@@ -567,6 +584,7 @@ Start settings
 Start with Windows
 Startup and where the island shows
 Startup apps
+Stay above windows
 Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
@@ -612,6 +630,7 @@ The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
 The shelf is full
+The time, the PC's state, the weather and the next event
 The update couldn't be put in place. Nothing has changed.
 The weather service didn't answer
 The window couldn't be opened.
@@ -647,6 +666,7 @@ Todo
 Tomorrow
 Tools
 Top
+Top bar
 Touchpad
 Town or city
 Tray icons
@@ -660,6 +680,7 @@ Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
 Type your town to see it here
 Typing
+Unavailable
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
 Unknown title

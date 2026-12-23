@@ -577,6 +577,7 @@ impl App {
         };
         app.resize_content()?;
         crate::pet::sync(&app.cfg.current, &app.dev, &app.tx);
+        crate::topbar::sync(&app.cfg.current, &app.dev, &app.tx);
         taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         app.update_foreground_watch();
         app.presence = app.compute_presence();
@@ -993,6 +994,7 @@ impl App {
         self.size = size;
         self.target_rect = target;
         self.area = area;
+        crate::topbar::island_at(target);
         self.sync_closed_input(!self.shrinking);
         self.keep_room();
         self.update_volume_keys();
@@ -1009,7 +1011,12 @@ impl App {
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
         let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        let want = island.reserve.then(|| {
+            let strip = crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island);
+            // The pills beside the island reach further down than it does.
+            let pills = if crate::topbar::is_on() { strip.top + (crate::topbar::REACH * self.monitor.scale).round() as i32 } else { 0 };
+            crate::layout::RectI { bottom: strip.bottom.max(pills), ..strip }
+        });
         self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
         if want.is_some() && self.reserved.is_none() {
             log::debug("island: Windows wouldn't keep room for it");
@@ -1464,6 +1471,20 @@ impl App {
         }
     }
 
+    /// A click in the top bar: the island opens on `id`, or closes when that
+    /// is what it shows.
+    fn open_tab(&mut self, id: PanelId) {
+        if self.size == SizeClass::Expanded && self.panels[self.active].id() == id {
+            return self.collapse();
+        }
+        if self.show_tab(id) {
+            self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
+        } else if !self.panels.iter().any(|p| p.id() == id) {
+            // That tab is switched off: this is where to switch it on.
+            self.open_settings();
+        }
+    }
+
     /// Show the calendar instead of an empty Music tab.
     fn pick_first_tab(&mut self) {
         let at = |id| self.panels.iter().position(|p| p.id() == id);
@@ -1612,6 +1633,7 @@ impl App {
     pub fn on_event(&mut self, e: AppEvent) {
         taskbar::on_event(&e);
         crate::pet::on_event(&e);
+        crate::topbar::on_event(&e);
         // The Quick Controls tab shows these too.
         if matches!(e, AppEvent::Volume { .. } | AppEvent::MicMuted(_) | AppEvent::Brightness(_)) {
             self.route_to_panels(&e);
@@ -1626,6 +1648,7 @@ impl App {
             }
             AppEvent::Run(cmd) => self.run_tray(cmd),
             AppEvent::OpenControls => self.open_controls(),
+            AppEvent::OpenTab(id) => self.open_tab(id),
             AppEvent::CloseIsland => self.collapse(),
             AppEvent::Tool(n) => {
                 self.on_tool(&n);
@@ -1708,6 +1731,8 @@ impl App {
             | AppEvent::BluetoothConnected { .. }
             | AppEvent::BluetoothDisconnected { .. }
             | AppEvent::WifiChanged { .. }
+            | AppEvent::Links(_)
+            | AppEvent::RemindersChanged
             | AppEvent::TrayChanged => {}
         }
     }
@@ -1807,6 +1832,7 @@ impl App {
         let cfg = &self.cfg.current;
         // First: the dock and the Quick Controls show whether it is on.
         crate::pet::sync(cfg, &self.dev, &self.tx);
+        crate::topbar::sync(cfg, &self.dev, &self.tx);
         taskbar::sync(cfg, &self.dev, &self.tx);
         let new_order = panel_ids(cfg);
         let old_order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
@@ -1896,7 +1922,7 @@ impl App {
     /// Foreground hooks run only when something depends on them.
     fn update_foreground_watch(&self) {
         let i = &self.cfg.current.island;
-        if i.hide_in_fullscreen || i.fullscreen_clock || i.dodge != Dodge::Off || taskbar::enabled() {
+        if i.hide_in_fullscreen || i.fullscreen_clock || i.dodge != Dodge::Off || taskbar::enabled() || crate::topbar::is_on() {
             foreground::start(self.hwnd());
         } else {
             foreground::stop();
@@ -2046,6 +2072,16 @@ impl App {
                     }
                     Err(e) => {
                         log::debug(&format!("pet switch failed: {e}"));
+                        self.push_popup(PopupKind::Error(e.to_string()));
+                    }
+                }
+            }
+            TrayCommand::ToggleTopbar => {
+                let value = if crate::topbar::is_on() { "false" } else { "true" };
+                match crate::settings::edit::save_key("topbar", "enabled", value) {
+                    Ok(cfg) => crate::topbar::sync(&cfg, &self.dev, &self.tx),
+                    Err(e) => {
+                        log::debug(&format!("top bar switch failed: {e}"));
                         self.push_popup(PopupKind::Error(e.to_string()));
                     }
                 }
@@ -2238,6 +2274,7 @@ impl App {
                 }
                 self.on_foreground();
                 taskbar::on_foreground();
+                crate::topbar::on_foreground();
                 Some(LRESULT(0))
             }
             WM_LBUTTONDOWN if self.size == SizeClass::Expanded && self.grab_bar(lparam) => Some(LRESULT(0)),
@@ -2376,6 +2413,7 @@ impl App {
                 foreground::refresh_hook();
                 self.on_foreground();
                 taskbar::on_foreground();
+                crate::topbar::on_foreground();
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_DAILY => {
@@ -2756,6 +2794,7 @@ impl App {
 impl Drop for App {
     fn drop(&mut self) {
         crate::pet::shutdown();
+        crate::topbar::shutdown();
         taskbar::shutdown();
         tools::convert::end();
         foreground::stop();
