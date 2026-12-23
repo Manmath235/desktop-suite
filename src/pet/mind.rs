@@ -64,6 +64,8 @@ pub struct Habits {
     pub roam: bool,
     pub reactions: bool,
     pub pace: PetPace,
+    /// Never rolls over, and hardly tilts (`PetLook::upright`).
+    pub upright: bool,
 }
 
 /// How the pet looks at one moment. Every value moves smoothly to the next
@@ -208,8 +210,8 @@ impl Mind {
 
     /// Any of `all` but the last one, the heavier the likelier.
     fn pick(&mut self, all: &[(Act, u32)]) -> Act {
-        let last = self.last;
-        let open = || all.iter().filter(move |(a, _)| *a != last);
+        let (last, upright) = (self.last, self.habits.upright);
+        let open = || all.iter().filter(move |(a, _)| *a != last && !(upright && *a == Act::Spin));
         let total: u32 = open().map(|a| a.1).sum();
         let mut at = (self.chance() * total as f32) as u32;
         let act = open().find(|(_, w)| if at < *w { true } else { at -= w; false }).map_or(Act::Look, |a| a.0);
@@ -378,6 +380,14 @@ impl Mind {
 
     /// The pose to move to now. `still`: no movement, only how it looks.
     pub fn pose(&self, now: f64, still: bool) -> Pose {
+        let mut pose = self.act_pose(now, still);
+        if self.habits.upright {
+            pose.lean *= UPRIGHT;
+        }
+        pose
+    }
+
+    fn act_pose(&self, now: f64, still: bool) -> Pose {
         let t = if still { 0.0 } else { self.age(now) };
         let clock = if still { 0.0 } else { now as f32 };
         let breath = |rate: f32| (clock * rate * TAU).sin();
@@ -444,6 +454,9 @@ pub fn blink(now: f64) -> f32 {
 
 const PEEK: f32 = 3.4;
 const SPIN: f32 = 1.3;
+/// How much of a tilt is left for one that stays upright: the whole picture
+/// tilts, and a body that stands on its legs doesn't.
+const UPRIGHT: f32 = 0.25;
 
 fn smooth(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
@@ -498,7 +511,7 @@ mod tests {
     const ALL: [Act; 20] = [Act::Idle, Act::Look, Act::Roam, Act::Chase, Act::Spin, Act::Dance, Act::Bounce, Act::Love, Act::Peek, Act::Sit, Act::Yawn, Act::Stretch, Act::Sleep, Act::Wake, Act::Happy, Act::Held, Act::Charging, Act::Celebrate, Act::Alert, Act::Tired];
 
     fn mind(roam: bool, reactions: bool) -> Mind {
-        Mind::new(7, 0.0, Habits { roam, reactions, pace: PetPace::Normal })
+        Mind::new(7, 0.0, Habits { roam, reactions, pace: PetPace::Normal, upright: false })
     }
 
     fn acts_over(m: &mut Mind, seconds: u32) -> Vec<Act> {
@@ -574,6 +587,21 @@ mod tests {
         m.act = Act::Peek;
         assert_eq!(m.hidden(0.0), 0.0);
         assert!(m.hidden(1.0) > 0.99 && (0.3..0.6).contains(&m.hidden(2.0)) && m.hidden(PEEK as f64).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_person_or_an_animal_never_rolls_over_and_hardly_tilts() {
+        let mut m = mind(true, true);
+        m.habits.upright = true;
+        for i in 0..40_000 {
+            let now = i as f64 * 0.1;
+            m.tick(now);
+            if i % 50 == 0 {
+                m.arrived(now);
+            }
+            assert!(m.act != Act::Spin && m.turn(now) == 0.0);
+            assert!(m.pose(now, false).lean.abs() < 3.5, "{:?}", m.act);
+        }
     }
 
     #[test]

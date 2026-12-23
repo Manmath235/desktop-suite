@@ -901,6 +901,12 @@ impl PetLook {
             PetLook::Sprout => "sprout",
         }
     }
+
+    /// A person or an animal: it stays on its feet, where the made-up ones
+    /// roll over and swing from side to side.
+    pub fn upright(self) -> bool {
+        matches!(self, PetLook::Fox | PetLook::Santa | PetLook::Cat)
+    }
 }
 
 /// How often the pet finds something to do.

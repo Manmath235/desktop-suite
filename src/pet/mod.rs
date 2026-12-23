@@ -263,7 +263,7 @@ struct Pet {
 }
 
 fn habits(cfg: &PetCfg, still: bool) -> Habits {
-    Habits { roam: cfg.roam && !still, reactions: cfg.reactions, pace: cfg.pace }
+    Habits { roam: cfg.roam && !still, reactions: cfg.reactions, pace: cfg.pace, upright: cfg.look.upright() }
 }
 
 fn screen_for(id: &str) -> Option<MonitorInfo> {
@@ -681,7 +681,7 @@ impl Pet {
         let (stride, rise) = (part(self.speed.0), part(self.speed.1));
         let stride = if self.walks() { (self.speed.0 / (self.walk() * self.unit())).clamp(-0.8, 0.8) } else { stride };
         if !self.walks() {
-            pose.lean += 5.0 * stride;
+            pose.lean += if self.cfg.look.upright() { 1.5 } else { 5.0 } * stride;
         } else if matches!(self.mind.act, Act::Roam | Act::Chase) {
             // Its legs carry it; it doesn't waddle.
             (pose.lean, pose.lift, pose.steps) = (0.0, 0.0, 0.0);
@@ -1157,7 +1157,7 @@ mod tests {
             }
             println!("{name}: {:.2} ms of processor a frame, {:.1} s in all", (cpu() - before) / 200.0, wall.elapsed().as_secs_f32());
         };
-        let pose = Mind::new(1, 0.0, Habits { roam: false, reactions: true, pace: Default::default() }).pose(1.0, false);
+        let pose = Mind::new(1, 0.0, Habits { roam: false, reactions: true, pace: Default::default(), upright: false }).pose(1.0, false);
         time("nothing", &|_| {});
         time("an empty drawing", &|_| draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |_| {}).unwrap());
         let kit = draw::Kit::default();

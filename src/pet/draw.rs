@@ -797,13 +797,13 @@ mod tests {
     use crate::ui::painter::shot;
 
     fn pose_after(events: &[Event], t: f64) -> Pose {
-        let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
+        let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm, upright: false });
         events.iter().for_each(|e| m.on(*e, 0.0));
         m.pose(t, false)
     }
 
     fn pose_of(act: Act, t: f64) -> Pose {
-        let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
+        let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm, upright: false });
         m.act = act;
         m.pose(t, false)
     }
@@ -811,7 +811,7 @@ mod tests {
     const LOOKS: [PetLook; 6] = [PetLook::Fox, PetLook::Santa, PetLook::Planet, PetLook::Comet, PetLook::Cat, PetLook::Sprout];
 
     fn moods() -> Vec<Pose> {
-        let mut asleep = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
+        let mut asleep = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm, upright: false });
         asleep.on(Event::UserAway(true), 0.0);
         asleep.tick(2.0);
         vec![
@@ -843,7 +843,7 @@ mod tests {
             for (row, look) in LOOKS.iter().enumerate() {
                 for (col, pose) in moods.iter().enumerate() {
                     unsafe { p.ctx.SetTransform(&times(shift(col as f32 * SIDE, row as f32 * SIDE), base)) };
-                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0, turn: if col == 13 { 140.0 } else { 0.0 }, ..Default::default() });
+                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0, turn: if col == 13 && !look.upright() { 140.0 } else { 0.0 }, ..Default::default() });
                 }
             }
             unsafe { p.ctx.SetTransform(&base) };
@@ -919,7 +919,7 @@ mod tests {
         for look in LOOKS {
             for (n, pose) in moods().iter().enumerate() {
                 for step in 0..12 {
-                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0, turn: if n == 13 { step as f32 * 30.0 } else { 0.0 }, ..Default::default() };
+                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0, turn: if n == 13 && !look.upright() { step as f32 * 30.0 } else { 0.0 }, ..Default::default() };
                     let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, look, pose, &m));
                     let alpha = |x: u32, y: u32| px[((y * side + x) * 4 + 3) as usize];
                     let edge = (0..side).flat_map(|i| [(i, 0), (i, side - 1), (0, i), (side - 1, i)]).map(|(x, y)| alpha(x, y)).max().unwrap();
