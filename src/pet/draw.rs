@@ -29,8 +29,9 @@ const GOLD: Rgba = Rgba(0xFF, 0xD9, 0x7A, 0xFF);
 const GREEN: Rgba = Rgba(0x5F, 0xE0, 0x8A, 0xFF);
 const AMBER: Rgba = Rgba(0xFF, 0xB6, 0x4A, 0xFF);
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
-/// How far the walking fox turns its head: a little short of a full profile.
-const SIDE_ON: f32 = 0.8;
+/// How far the walking fox turns its head: both eyes and
+/// the cheeks stay in sight.
+const SIDE_ON: f32 = 0.58;
 /// How far the dark rim reaches past the body, so that it stands out on a
 /// light desktop as well as on a dark one.
 const RIM: f32 = 1.8;
@@ -413,7 +414,7 @@ fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
     let wave = |later: f32| ((g.phase + later) * TAU).sin();
     // The body dips twice in a round, the head a little after it.
     let dip = |later: f32| w * (0.9 + 0.9 * run) * (2.0 * TAU * (g.phase + later)).cos();
-    let (bob, body_x, head_x) = (dip(0.0), -f * 9.0 * w, f * 13.0 * w);
+    let (bob, body_x, head_x) = (dip(0.0), -f * 9.0 * w, f * 12.0 * w);
     let edge = Rgba(0x8A, 0x32, 0x08, 0xFF);
     let (brown, crease, cream) = (Rgba(0x5A, 0x24, 0x12, 0xFF), Rgba(0xC4, 0x48, 0x0A, 0xFF), c.extra);
     let fur = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
@@ -492,11 +493,30 @@ fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
     leg(i, true, true);
     if sits > 0.0 {
         let bib = whole((0.0, -28.0), &[[(7.0, -28.0), (14.0, -28.0), (14.0, -23.0)], [(14.0, -19.0), (12.0, -16.0), (9.5, -16.5)], [(8.5, -12.5), (5.5, -12.0), (4.2, -13.2)], [(3.0, -9.5), (1.0, -9.0), (0.0, -8.5)]]);
-        i.fill((0.0, -28.0), &bib, i.plain(faded(cream, sits)));
+        i.fill((0.0, -28.0), &bib, i.plain(faded(cream, 1.0 - 4.0 * w)));
+    }
+    // The neck and the pale chest join the head to the body when it stands.
+    let chest = ((w - 0.6) * 2.5).clamp(0.0, 1.0);
+    if chest > 0.0 {
+        let wide = f.abs().max(0.35) * if f < 0.0 { -1.0 } else { 1.0 };
+        i.within(stand(wide, 1.0, 0.0, body_x, -bob), |i| {
+            let front = [(34.0, -26.0), (30.0, -15.0), (22.0, -12.5)];
+            let neck = [[(10.0, -46.0), (26.0, -46.0), (31.0, -34.0)], front, [(16.0, -11.0), (11.0, -15.0), (8.0, -20.0)], [(5.0, -26.0), (2.0, -32.0), (2.0, -38.0)]];
+            i.fill((2.0, -38.0), &neck, i.plain(faded(Rgba(0xF5, 0x7A, 0x1E, 0xFF), chest)));
+            i.line((31.0, -34.0), &[front], 1.3, faded(edge, chest));
+            let ruff = [
+                [(18.0, -36.0), (28.0, -36.0), (30.6, -32.0)],
+                [(32.6, -25.0), (29.5, -16.0), (23.0, -13.2)],
+                [(21.5, -14.0), (20.5, -15.5), (20.0, -17.0)],
+                [(18.5, -16.0), (17.0, -17.0), (16.0, -20.5)],
+                [(14.0, -20.5), (12.5, -23.0), (12.0, -32.0)],
+            ];
+            i.fill((12.0, -32.0), &ruff, i.plain(faded(cream, chest)));
+        });
     }
 
     let size = mix(1.0, 0.94);
-    let neck = times(shift(0.0, 20.0), stand(size, size, w * f * (2.0 + 1.6 * wave(0.0)), head_x, -20.0 - 7.0 * w - dip(-0.09)));
+    let neck = times(shift(0.0, 20.0), stand(size, size, w * f * (2.0 + 1.6 * wave(0.0)), head_x, -20.0 - 5.0 * w - dip(-0.09)));
     i.within(neck, |i| {
         // Mirrored it must look at the other side as well.
         let flip = if f < 0.0 { -1.0 } else { 1.0 };
