@@ -880,6 +880,7 @@ impl WallpapersCfg {
 pub enum PetLook {
     #[default]
     Fox,
+    Santa,
     Planet,
     Comet,
     Cat,
@@ -890,6 +891,7 @@ impl PetLook {
     pub fn name(self) -> &'static str {
         match self {
             PetLook::Fox => "fox",
+            PetLook::Santa => "santa",
             PetLook::Planet => "planet",
             PetLook::Comet => "comet",
             PetLook::Cat => "cat",

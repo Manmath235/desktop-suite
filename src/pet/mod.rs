@@ -87,6 +87,8 @@ const HURRY: f32 = 250.0;
 /// larger one goes faster.
 const FOX_WALK: f32 = 50.0;
 const FOX_TROT: f32 = 120.0;
+/// Santa takes his time; when he hurries he is as fast as the fox.
+const SANTA_WALK: f32 = 38.0;
 /// It leans and looks ahead as much as it can at this speed (DIP/s).
 const FAST: f32 = 170.0;
 /// How it falls when it is let go of in the air (DIP/s²).
@@ -490,7 +492,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
-            _ if self.is_fox() && self.speed.0.abs() > FOX_QUICK && !self.saving => FOX_MS,
+            _ if self.walks() && self.speed.0.abs() > FOX_QUICK && !self.saving => FOX_MS,
             _ => (if self.moving { mind::MOVING_MS } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {
@@ -532,11 +534,17 @@ impl Pet {
         }
     }
 
-    fn is_fox(&self) -> bool {
-        self.cfg.look == PetLook::Fox
+    /// Whether it has legs to walk with; the others waddle.
+    fn walks(&self) -> bool {
+        matches!(self.cfg.look, PetLook::Fox | PetLook::Santa)
     }
 
-    /// The fox stands up and turns round before it goes, and sits down when it
+    /// Its walking pace, in its drawing's units a second.
+    fn walk(&self) -> f32 {
+        if self.cfg.look == PetLook::Santa { SANTA_WALK } else { FOX_WALK }
+    }
+
+    /// The fox (and Santa) stands up and turns round before it goes, and sits down when it
     /// is there. How much of its speed it may have now, 0..=1.
     fn ready(&mut self, way: Option<f32>, dt: f32) -> f32 {
         let (dip, unit) = (self.screen.scale, self.unit());
@@ -554,7 +562,7 @@ impl Pet {
         let run = ((fast - 60.0) / 40.0).clamp(0.0, 1.0);
         self.gait.run += (run - self.gait.run) * (1.0 - (-6.0 * dt).exp());
         // As many steps as the way takes: its paws don't slide.
-        self.gait.phase = (self.gait.phase + fast * dt / self.gait.round()).fract();
+        self.gait.phase = (self.gait.phase + fast * dt / self.gait.round(self.cfg.look)).fract();
         if self.going { self.gait.up * (self.gait.facing * wanted).max(0.0) } else { 1.0 }
     }
 
@@ -587,9 +595,9 @@ impl Pet {
         // Only ever along the ground.
         let way = (aim.map_or(0.0, |(to, _)| to.0 - self.at.0), 0.0f32);
         let far = way.0.abs();
-        let ready = if self.is_fox() { self.ready(aim.map(|_| way.0), dt) } else { 1.0 };
-        let aim = aim.map(|(to, pace)| match self.is_fox() {
-            true => (to, if pace == WALK { FOX_WALK } else { FOX_TROT } * self.unit() / dip * ready),
+        let ready = if self.walks() { self.ready(aim.map(|_| way.0), dt) } else { 1.0 };
+        let aim = aim.map(|(to, pace)| match self.walks() {
+            true => (to, if pace == WALK { self.walk() } else { FOX_TROT } * self.unit() / dip * ready),
             false => (to, pace),
         });
         if aim.is_some() && far < 0.7 && self.speed.0.hypot(self.speed.1) < 12.0 * dip {
@@ -604,7 +612,7 @@ impl Pet {
             self.at = ((self.at.0 + self.speed.0 * dt).clamp(f.0, f.2), (self.at.1 + self.speed.1 * dt).clamp(f.1, f.3));
         }
         // Standing up, sitting down and turning are movements too.
-        let shifts = self.is_fox() && (self.stood > 0.0 || self.gait.facing.abs() < 1.0);
+        let shifts = self.walks() && (self.stood > 0.0 || self.gait.facing.abs() < 1.0);
         self.moving = shifts || self.speed.0.hypot(self.speed.1) > 2.0 * dip;
         if self.mind.act == Act::Roam {
             let back = self.mind.leg().1;
@@ -644,14 +652,14 @@ impl Pet {
         let mut pose = self.mind.pose(now, self.still);
         let part = |v: f32| (v / (FAST * self.screen.scale)).clamp(-1.0, 1.0);
         let (stride, rise) = (part(self.speed.0), part(self.speed.1));
-        let stride = if self.is_fox() { (self.speed.0 / (FOX_WALK * self.unit())).clamp(-0.8, 0.8) } else { stride };
-        if !self.is_fox() {
+        let stride = if self.walks() { (self.speed.0 / (self.walk() * self.unit())).clamp(-0.8, 0.8) } else { stride };
+        if !self.walks() {
             pose.lean += 5.0 * stride;
         } else if matches!(self.mind.act, Act::Roam | Act::Chase) {
             // Its legs carry it; it doesn't waddle.
             (pose.lean, pose.lift, pose.steps) = (0.0, 0.0, 0.0);
         }
-        if self.moving && !self.is_fox() && !matches!(self.mind.act, Act::Roam | Act::Chase) {
+        if self.moving && !self.walks() && !matches!(self.mind.act, Act::Roam | Act::Chase) {
             pose.steps = 1.0;
         }
         self.peek = self.hiding(now);
@@ -695,7 +703,7 @@ impl Pet {
                 true => d.pose == pose,
                 false if self.drag.is_some() => false,
                 // Every frame of its steps, or they stutter.
-                false if self.is_fox() && self.moving => false,
+                false if self.walks() && self.moving => false,
                 false if self.mind.act.rests() && !self.moving => now - d.at < REDRAW && looks_alike(d, &pose, &m),
                 false => {
                     let turning = (m.turn - d.m.turn).abs() > 0.02;

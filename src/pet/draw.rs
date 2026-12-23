@@ -1,6 +1,7 @@
-//! The pet's picture, drawn from shapes: a small fox, or one of four round
-//! creatures. All of it is original; there are no image files.
+//! The pet's picture, drawn from shapes: a small fox, Santa, or one of four
+//! round creatures. All of it is original; there are no image files.
 
+mod santa;
 mod side;
 
 use std::cell::{OnceCell, RefCell};
@@ -51,6 +52,7 @@ fn colours(look: PetLook) -> Colours {
     let c = |light, mid, deep, face, extra| Colours { light, mid, deep, face, extra };
     match look {
         PetLook::Fox => c(Rgba(0xFF, 0xB0, 0x4C, 0xFF), Rgba(0xFF, 0x8A, 0x24, 0xFF), Rgba(0xDB, 0x54, 0x0E, 0xFF), Rgba(0x38, 0x13, 0x0C, 0xFF), Rgba(0xFF, 0xEB, 0xCB, 0xFF)),
+        PetLook::Santa => c(Rgba(0xFF, 0x3A, 0x3F, 0xFF), Rgba(0xE3, 0x10, 0x1C, 0xFF), Rgba(0xA8, 0x06, 0x12, 0xFF), Rgba(0x1C, 0x12, 0x14, 0xFF), WHITE),
         PetLook::Planet => c(Rgba(0xA4, 0x8B, 0xFF, 0xFF), Rgba(0x6A, 0x45, 0xF0, 0xFF), Rgba(0x3A, 0x1C, 0xB0, 0xFF), Rgba(0x1B, 0x0E, 0x4A, 0xFF), Rgba(0xFF, 0xD8, 0x4D, 0xFF)),
         PetLook::Comet => c(Rgba(0xFF, 0x9B, 0xE0, 0xFF), Rgba(0xF0, 0x37, 0x9F, 0xFF), Rgba(0xA0, 0x10, 0x6E, 0xFF), Rgba(0x3A, 0x06, 0x30, 0xFF), GOLD),
         PetLook::Cat => c(Rgba(0xFF, 0xC4, 0x6B, 0xFF), Rgba(0xFF, 0x8A, 0x1F, 0xFF), Rgba(0xC2, 0x4E, 0x00, 0xFF), Rgba(0x3A, 0x15, 0x00, 0xFF), Rgba(0xFF, 0xA3, 0xB8, 0xFF)),
@@ -72,7 +74,7 @@ pub struct Moment {
     pub gait: Gait,
 }
 
-/// How the fox walks. The other appearances waddle instead.
+/// How the fox and Santa walk. The other appearances waddle instead.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gait {
     /// 0 sits ..= 1 on its four legs.
@@ -104,7 +106,10 @@ impl Gait {
 
     /// The way it covers in one round: as much as a planted paw goes back, so
     /// that no paw slides over the ground.
-    pub fn round(self) -> f32 {
+    pub fn round(self, look: PetLook) -> f32 {
+        if look == PetLook::Santa {
+            return santa::round(self.run);
+        }
         2.0 * self.reach() / self.planted() * side::SIZE
     }
 
@@ -306,6 +311,9 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
     let body = stand(1.0 - pose.stretch * 0.6, 1.0 + pose.stretch, pose.lean, FOOT.0, FOOT.1 - pose.lift);
     let turned = times(times(shift(0.0, BODY), stand(1.0, 1.0, m.turn, 0.0, 0.0)), times(shift(0.0, -BODY), body));
     ink.within(turned, |i| {
+        if look == PetLook::Santa {
+            return santa::draw(i, pose, m);
+        }
         if look == PetLook::Fox {
             return if side::shows(&m.gait) { side::draw(i, &c, pose, m) } else { fox(i, &c, pose, m) };
         }
@@ -365,7 +373,7 @@ fn behind(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
                 });
             }
         }
-        PetLook::Fox | PetLook::Comet | PetLook::Sprout => {}
+        PetLook::Fox | PetLook::Santa | PetLook::Comet | PetLook::Sprout => {}
     }
     // The ring is in the way of the planet's arms.
     if look != PetLook::Planet {
@@ -392,7 +400,7 @@ fn before(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
                 }
             });
         }
-        PetLook::Fox | PetLook::Comet | PetLook::Cat => {}
+        PetLook::Fox | PetLook::Santa | PetLook::Comet | PetLook::Cat => {}
     }
 }
 
@@ -831,7 +839,7 @@ mod tests {
         m.pose(t, false)
     }
 
-    const LOOKS: [PetLook; 5] = [PetLook::Fox, PetLook::Planet, PetLook::Comet, PetLook::Cat, PetLook::Sprout];
+    const LOOKS: [PetLook; 6] = [PetLook::Fox, PetLook::Santa, PetLook::Planet, PetLook::Comet, PetLook::Cat, PetLook::Sprout];
 
     fn moods() -> Vec<Pose> {
         let mut asleep = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
@@ -884,13 +892,18 @@ mod tests {
 
     #[test]
     fn pictures_of_the_walk() {
+        walk_picture("pet-walk", PetLook::Fox);
+        walk_picture("pet-walk-santa", PetLook::Santa);
+    }
+
+    fn walk_picture(name: &str, look: PetLook) {
         let kit = Kit::default();
-        shot::take("pet-walk", SIDE as u32 * 8, SIDE as u32 * 4, |p| {
+        shot::take(name, SIDE as u32 * 8, SIDE as u32 * 4, |p| {
             let mut base = Matrix3x2::default();
             unsafe { p.ctx.GetTransform(&mut base) };
             for (n, gait) in walking().into_iter().enumerate() {
                 unsafe { p.ctx.SetTransform(&times(shift((n % 8) as f32 * SIDE, (n / 8) as f32 * SIDE), base)) };
-                draw(&p.ctx, &kit, PetLook::Fox, &pose_of(Act::Look, 0.0), &Moment { time: 1.0, gaze: (0.5 * gait.facing, 0.0), blink: 1.0, turn: 0.0, gait });
+                draw(&p.ctx, &kit, look, &pose_of(Act::Look, 0.0), &Moment { time: 1.0, gaze: (0.5 * gait.facing, 0.0), blink: 1.0, turn: 0.0, gait });
             }
             unsafe { p.ctx.SetTransform(&base) };
         });
@@ -900,12 +913,12 @@ mod tests {
     fn the_walk_fits_in_the_window() {
         let (dev, kit, side) = (shot::device(), Kit::default(), SIDE as u32);
         for gait in walking() {
-            for lean in [-4.0, 4.0] {
+            for (look, lean) in [(PetLook::Fox, -4.0), (PetLook::Fox, 4.0), (PetLook::Santa, -4.0), (PetLook::Santa, 4.0)] {
                 let pose = Pose { lean, ..pose_of(Act::Look, 0.0) };
                 let m = Moment { time: 1.0, blink: 1.0, gait, ..Default::default() };
-                let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, PetLook::Fox, &pose, &m));
+                let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, look, &pose, &m));
                 let edge = (0..side).flat_map(|i| [(i, 0), (i, side - 1), (0, i), (side - 1, i)]).map(|(x, y)| px[((y * side + x) * 4 + 3) as usize]).max().unwrap();
-                assert!(edge < 12, "{gait:?}: {edge} at the edge");
+                assert!(edge < 12, "{look:?}, {gait:?}: {edge} at the edge");
             }
         }
     }
@@ -921,7 +934,7 @@ mod tests {
                 assert!((from.0 - to.0).abs() < 2.0 && (from.1 - to.1).abs() < 1.0, "no paw jumps");
                 if from.1 == 0.0 && to.1 == 0.0 && n < 45 {
                     planted += 1;
-                    assert!((from.0 - to.0 - a.round() / side::SIZE / 100.0).abs() < 0.001, "it slides");
+                    assert!((from.0 - to.0 - a.round(PetLook::Fox) / side::SIZE / 100.0).abs() < 0.001, "it slides");
                 }
             }
             assert!(planted > 40);

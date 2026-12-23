@@ -519,6 +519,7 @@ Roam the screen
 Rose
 Run the optional hook setup, then start a coding session.
 Same as Windows
+Santa
 Saved as {}
 Saved. Anyone who has the file can read the notes in it.
 Say Yes when Windows asks
