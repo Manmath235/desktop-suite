@@ -1,0 +1,8 @@
+__pycache__/
+*.npz
+*_sheet.png
+*_g.png
+z.png
+cat.json
+dog.json
+colours.png
