@@ -1,5 +1,5 @@
-//! The pet's picture, drawn from shapes: a small round moon creature, in four
-//! appearances. All of it is original; there are no image files.
+//! The pet's picture, drawn from shapes: a small fox, or one of four round
+//! creatures. All of it is original; there are no image files.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
@@ -45,6 +45,7 @@ struct Colours {
 fn colours(look: PetLook) -> Colours {
     let c = |light, mid, deep, face, extra| Colours { light, mid, deep, face, extra };
     match look {
+        PetLook::Fox => c(Rgba(0xFF, 0xB0, 0x4C, 0xFF), Rgba(0xFF, 0x8A, 0x24, 0xFF), Rgba(0xDB, 0x54, 0x0E, 0xFF), Rgba(0x38, 0x13, 0x0C, 0xFF), Rgba(0xFF, 0xEB, 0xCB, 0xFF)),
         PetLook::Planet => c(Rgba(0xA4, 0x8B, 0xFF, 0xFF), Rgba(0x6A, 0x45, 0xF0, 0xFF), Rgba(0x3A, 0x1C, 0xB0, 0xFF), Rgba(0x1B, 0x0E, 0x4A, 0xFF), Rgba(0xFF, 0xD8, 0x4D, 0xFF)),
         PetLook::Comet => c(Rgba(0xFF, 0x9B, 0xE0, 0xFF), Rgba(0xF0, 0x37, 0x9F, 0xFF), Rgba(0xA0, 0x10, 0x6E, 0xFF), Rgba(0x3A, 0x06, 0x30, 0xFF), GOLD),
         PetLook::Cat => c(Rgba(0xFF, 0xC4, 0x6B, 0xFF), Rgba(0xFF, 0x8A, 0x1F, 0xFF), Rgba(0xC2, 0x4E, 0x00, 0xFF), Rgba(0x3A, 0x15, 0x00, 0xFF), Rgba(0xFF, 0xA3, 0xB8, 0xFF)),
@@ -252,6 +253,10 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
     let body = stand(1.0 - pose.stretch * 0.6, 1.0 + pose.stretch, pose.lean, FOOT.0, FOOT.1 - pose.lift);
     let turned = times(times(shift(0.0, BODY), stand(1.0, 1.0, m.turn, 0.0, 0.0)), times(shift(0.0, -BODY), body));
     ink.within(turned, |i| {
+        if look == PetLook::Fox {
+            fox(i, &c, pose, m);
+            return hat(i, t, (0.0, -64.0), 0.68);
+        }
         let top = -2.0 * BODY;
         let mid = -BODY;
         behind(i, look, &c, pose, t);
@@ -276,7 +281,7 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
         let cream = [(0.0, WHITE), (0.6, Rgba(0xFF, 0xF6, 0xE6, 0xFF)), (1.0, Rgba(0xF6, 0xDF, 0xC8, 0xFF))];
         i.fill((0.0, -46.0), &mask, i.shaded((0.0, -32.0), 34.0, (-6.0, -10.0), &cream, 1.0));
         face(i, &c, pose, m, look);
-        hat(i, t);
+        hat(i, t, (1.0, -56.0), 0.88);
         before(i, look, &c, pose, t);
     });
     around(&ink, pose, t);
@@ -308,7 +313,7 @@ fn behind(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
                 });
             }
         }
-        PetLook::Comet | PetLook::Sprout => {}
+        PetLook::Fox | PetLook::Comet | PetLook::Sprout => {}
     }
     // The ring is in the way of the planet's arms.
     if look != PetLook::Planet {
@@ -335,16 +340,129 @@ fn before(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
                 }
             });
         }
-        PetLook::Comet | PetLook::Cat => {}
+        PetLook::Fox | PetLook::Comet | PetLook::Cat => {}
     }
+}
+
+/// The right half of a shape, from the top to the bottom, with its mirror image.
+fn whole(from: (f32, f32), right: &[[(f32, f32); 3]]) -> Vec<[(f32, f32); 3]> {
+    let flip = |p: (f32, f32)| (-p.0, p.1);
+    let mut all = right.to_vec();
+    for n in (0..right.len()).rev() {
+        let start = if n == 0 { from } else { right[n - 1][2] };
+        all.push([flip(right[n][1]), flip(right[n][0]), flip(start)]);
+    }
+    all
+}
+
+/// The fox: it sits, with a big head and its tail up beside it.
+fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
+    let t = m.time;
+    let edge = Rgba(0x8A, 0x32, 0x08, 0xFF);
+    let (brown, crease, cream) = (Rgba(0x5A, 0x24, 0x12, 0xFF), Rgba(0xC4, 0x48, 0x0A, 0xFF), c.extra);
+    let fur = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
+    // A thin edge under every part.
+    let part = |i: &Ink, from: (f32, f32), curves: &[[(f32, f32); 3]], brush: Option<ID2D1Brush>| {
+        i.line(from, curves, 2.4, edge);
+        i.fill(from, curves, brush);
+    };
+
+    i.within(times(shift(-12.0, 6.0), stand(1.0, 1.0, (t * 0.9).sin() * 3.0 - 1.5, 12.0, -6.0)), |i| {
+        let tail = [[(22.0, 3.0), (47.0, 1.0), (50.0, -18.0)], [(52.0, -29.0), (46.0, -38.0), (52.0, -49.0)], [(41.0, -54.0), (27.0, -49.0), (25.0, -36.0)], [(24.0, -26.0), (20.0, -16.0), (12.0, -6.0)]];
+        part(i, (12.0, -6.0), &tail, i.shaded((36.0, -26.0), 34.0, (-6.0, -12.0), &fur, 1.0));
+        let tip = [
+            [(41.0, -54.0), (27.0, -49.0), (25.3, -37.0)],
+            [(28.0, -40.0), (30.0, -37.0), (31.5, -32.0)],
+            [(34.0, -37.0), (37.0, -36.0), (39.0, -30.0)],
+            [(41.0, -36.0), (45.0, -35.0), (48.8, -32.0)],
+            [(48.4, -38.0), (48.6, -43.0), (52.0, -49.0)],
+        ];
+        i.fill((52.0, -49.0), &tip, i.plain(cream));
+    });
+    let step = (t * 9.0).sin() * pose.steps;
+    let steps = [(-1.0, step), (1.0, -step)];
+    for (side, step) in steps {
+        let y = -3.2 - (-step).max(0.0) * 3.0;
+        i.dot(side * 19.0, y + 0.2, 8.2, 4.6, edge);
+        i.dot(side * 19.0, y, 7.0, 3.5, brown);
+    }
+    let body = whole((0.0, -34.0), &[[(17.0, -34.0), (25.0, -20.0), (24.5, -9.0)], [(24.0, -1.0), (14.0, -0.5), (0.0, -0.5)]]);
+    part(i, (0.0, -34.0), &body, i.shaded((0.0, -18.0), 30.0, (-8.0, -10.0), &fur, 1.0));
+    for (side, step) in steps {
+        i.line((side * 13.0, -5.0), &[[(side * 11.5, -13.0), (side * 17.0, -17.0), (side * 21.5, -15.5)]], 1.3, faded(crease, 0.8));
+        let up = step.max(0.0) * 4.0;
+        let x = side * 7.7;
+        i.line((x, -14.0), &[[(x, -11.0), (x, -8.0 - up), (x, -5.0 - up)]], 9.6, Rgba(0xE8, 0x64, 0x0F, 0xFF));
+        i.dot(x, -3.4 - up, 6.4, 5.2, edge);
+        i.dot(x, -3.6 - up, 5.3, 4.2, brown);
+        i.dot(x - 1.0, -5.0 - up, 2.6, 1.3, Rgba(0x7C, 0x3A, 0x20, 0xFF));
+    }
+    let bib = whole((0.0, -28.0), &[[(7.0, -28.0), (14.0, -28.0), (14.0, -23.0)], [(14.0, -19.0), (12.0, -16.0), (9.5, -16.5)], [(8.5, -12.5), (5.5, -12.0), (4.2, -13.2)], [(3.0, -9.5), (1.0, -9.0), (0.0, -8.5)]]);
+    i.fill((0.0, -28.0), &bib, i.plain(cream));
+
+    // Ears lie down when it is sad.
+    let droop = 22.0 * (-pose.smile).max(0.0);
+    for side in [-1.0, 1.0] {
+        i.within(stand(side, 1.0, side * droop, side * 21.0, -59.0), |i| {
+            let ear = [[(-11.0, -10.0), (-2.0, -25.0), (7.0, -28.0)], [(14.0, -25.0), (15.0, -5.0), (10.0, 14.0)], [(3.0, 12.0), (-6.0, 8.0), (-12.0, 4.0)]];
+            part(i, (-12.0, 4.0), &ear, i.plain(c.mid));
+            let dark = [[(-3.0, -21.0), (2.0, -26.0), (7.0, -28.0)], [(12.4, -26.0), (14.2, -15.0), (13.0, -3.0)], [(11.0, -10.0), (8.0, -15.0), (4.0, -16.0)], [(1.0, -16.0), (-3.0, -12.0), (-6.6, -13.5)]];
+            i.fill((-6.6, -13.5), &dark, i.plain(brown));
+            let inner = [[(-5.0, -6.0), (0.0, -16.0), (5.5, -19.0)], [(10.0, -15.0), (10.5, -3.0), (7.0, 10.0)], [(3.0, 9.0), (-2.0, 7.0), (-6.0, 5.0)]];
+            i.fill((-6.0, 5.0), &inner, i.plain(Rgba(0xFF, 0xD3, 0xB0, 0xFF)));
+        });
+    }
+    let head = whole((0.0, -71.0), &[[(17.0, -71.0), (28.0, -62.0), (31.0, -47.0)], [(32.0, -41.0), (36.0, -37.0), (39.5, -33.5)], [(36.0, -32.0), (35.5, -30.0), (37.0, -26.5)], [(29.0, -25.0), (22.0, -17.5), (0.0, -17.5)]]);
+    part(i, (0.0, -71.0), &head, i.shaded((0.0, -46.0), 42.0, (-9.0, -15.0), &fur, 1.0));
+    let cheeks = whole((0.0, -39.0), &[[(5.0, -39.0), (7.0, -34.0), (14.0, -33.0)], [(23.0, -31.5), (31.0, -37.0), (39.5, -33.5)], [(36.0, -32.0), (35.5, -30.0), (37.0, -26.5)], [(29.0, -25.0), (22.0, -17.5), (0.0, -17.5)]]);
+    let pale = [(0.0, Rgba(0xFF, 0xF8, 0xEA, 0xFF)), (0.6, cream), (1.0, Rgba(0xF5, 0xCF, 0xA2, 0xFF))];
+    i.fill((0.0, -39.0), &cheeks, i.shaded((0.0, -30.0), 40.0, (-4.0, -6.0), &pale, 1.0));
+    i.within(shift(m.gaze.0 * 1.6, m.gaze.1 * 1.2), |i| fox_face(i, c, pose, m));
+}
+
+fn fox_face(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
+    let open = pose.eyes.clamp(0.0, 1.0) * m.blink;
+    for side in [-1.0, 1.0] {
+        let (x, y) = (side * 14.0, -44.0);
+        if open > 0.16 {
+            i.dot(x, y, 7.6, 8.4 * open, WHITE);
+            let (px, py) = (x - side * 0.8 + m.gaze.0 * 1.3, y + (0.5 + m.gaze.1 * 1.0) * open);
+            i.dot(px, py, 5.7, 6.6 * open, c.face);
+            i.dot(px + 1.0, py + 2.9 * open, 3.0, 2.2 * open, Rgba(0x8A, 0x3F, 0x2A, 0xFF));
+            i.dot(px - 1.9, py - 2.9 * open, 2.3, 2.4 * open, WHITE);
+            i.dot(px + 2.1, py + 2.1 * open, 0.9, 0.9 * open, WHITE);
+            let lid = y - 3.5 * open;
+            i.line((x - 7.6, lid), &[[(x - 6.0, lid - 6.3 * open), (x + 6.0, lid - 6.3 * open), (x + 7.6, lid)]], 2.0, c.face);
+        } else {
+            // Smiling eyes are arched up, sleeping ones hang down.
+            let bend = 6.0 * (2.0 * pose.joy - 1.0);
+            let at = y + 1.0 + bend * 0.2;
+            i.line((x - 5.6, at), &[[(x - 3.0, at - bend), (x + 3.0, at - bend), (x + 5.6, at)]], 2.6, c.face);
+        }
+        i.dot(side * 24.5, -33.0, 4.4, 2.6, faded(Rgba(0xFF, 0x7A, 0x6B, 0xFF), 0.85 * pose.blush));
+    }
+    // It smiles with an open mouth, unless it sleeps.
+    let gape = ((pose.smile - 0.4) * 8.0).clamp(0.0, 1.0).max(pose.mouth.min(1.2));
+    if gape > 0.12 {
+        let low = -28.4 + 8.0 * gape;
+        let jaw = whole((0.0, -28.4), &[[(2.0, -27.0), (4.0, -27.0), (5.6, -28.6)], [(5.4, -28.4 + 5.4 * gape), (3.0, low), (0.0, low)]]);
+        i.fill((0.0, -28.4), &jaw, i.plain(Rgba(0x7E, 0x14, 0x20, 0xFF)));
+        i.dot(0.0, low - 1.8 * gape, 2.9, 1.7 * gape, Rgba(0xFF, 0x7F, 0x7A, 0xFF));
+    }
+    // The lip hangs in two bows; sad ones bend down.
+    let sag = if pose.smile < 0.0 { 3.5 * pose.smile } else { 3.4 };
+    i.line((-7.0, -29.8), &[[(-5.4, -29.8 + sag), (-1.4, -29.8 + sag), (0.0, -29.4)], [(1.4, -29.8 + sag), (5.4, -29.8 + sag), (7.0, -29.8)]], 1.7, c.face);
+    let nose = whole((0.0, -36.4), &[[(3.0, -36.4), (4.8, -35.4), (4.4, -33.6)], [(3.8, -31.4), (1.4, -30.4), (0.0, -30.4)]]);
+    i.fill((0.0, -36.4), &nose, i.plain(c.face));
+    i.dot(-1.2, -34.9, 1.4, 0.7, Rgba(0xA8, 0x6A, 0x5C, 0xFF));
 }
 
 /// A Christmas hat. Its tip hangs to the left: the signs for the charger, a
 /// waiting agent and sleep are on the right.
-fn hat(i: &Ink, t: f32) {
+fn hat(i: &Ink, t: f32, at: (f32, f32), size: f32) {
     let edge = Rgba(0x5A, 0x06, 0x16, 0xFF);
     let (rim, fur) = (Rgba(0x8E, 0x9B, 0xBB, 0xFF), Rgba(0xDC, 0xE4, 0xF3, 0xFF));
-    i.within(stand(0.88, 0.88, -7.0 + (t * 1.1).sin() * 1.5, 1.0, -56.0), |i| {
+    i.within(stand(size, size, -6.0 + (t * 1.1).sin() * 1.5, at.0, at.1), |i| {
         let from = (-25.0, 1.0);
         let cone = [
             [(-26.0, -10.0), (-24.0, -18.0), (-20.0, -24.0)],
@@ -524,7 +642,7 @@ mod tests {
         m.pose(t, false)
     }
 
-    const LOOKS: [PetLook; 4] = [PetLook::Planet, PetLook::Comet, PetLook::Cat, PetLook::Sprout];
+    const LOOKS: [PetLook; 5] = [PetLook::Fox, PetLook::Planet, PetLook::Comet, PetLook::Cat, PetLook::Sprout];
 
     fn moods() -> Vec<Pose> {
         let mut asleep = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
@@ -552,7 +670,7 @@ mod tests {
     fn pictures_of_every_mood() {
         let moods = moods();
         let kit = Kit::default();
-        let (w, h) = ((SIDE * moods.len() as f32) as u32, (SIDE * 4.0) as u32);
+        let (w, h) = ((SIDE * moods.len() as f32) as u32, (SIDE * LOOKS.len() as f32) as u32);
         shot::take("pet", w, h, |p| {
             let mut base = Matrix3x2::default();
             unsafe { p.ctx.GetTransform(&mut base) };

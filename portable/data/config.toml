@@ -87,3 +87,7 @@ without_banners = false
 
 [popups]
 notifications = false
+
+[pet]
+look = "fox"
+size = 160

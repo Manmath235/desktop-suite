@@ -1,0 +1,89 @@
+<!-- The companion's fox: the native pet's shapes (fox in src/pet/draw.rs), original artwork. The origin is between its feet. -->
+<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+ <Canvas><Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><TranslateTransform X="0" Y="0"/></TransformGroup></Canvas.RenderTransform>
+  <Path Data="M12,-6 C22,3 47,1 50,-18 C52,-29 46,-38 52,-49 C41,-54 27,-49 25,-36 C24,-26 20,-16 12,-6Z" Stroke="#8A3208" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Data="M12,-6 C22,3 47,1 50,-18 C52,-29 46,-38 52,-49 C41,-54 27,-49 25,-36 C24,-26 20,-16 12,-6Z"><Path.Fill><RadialGradientBrush MappingMode="Absolute" Center="36,-26" RadiusX="34" RadiusY="34" GradientOrigin="30,-38"><GradientStop Offset="0" Color="#FFA63F"/><GradientStop Offset="0.55" Color="#FB7A1C"/><GradientStop Offset="1" Color="#D94E0A"/></RadialGradientBrush></Path.Fill></Path>
+  <Path Data="M52,-49 C41,-54 27,-49 25.3,-37 C28,-40 30,-37 31.5,-32 C34,-37 37,-36 39,-30 C41,-36 45,-35 48.8,-32 C48.4,-38 48.6,-43 52,-49Z" Fill="#FFEBCB"/>
+  <Path Fill="#8A3208"><Path.Data><EllipseGeometry Center="-19,-3" RadiusX="8.2" RadiusY="4.6"/></Path.Data></Path>
+  <Path Fill="#5A2412"><Path.Data><EllipseGeometry Center="-19,-3.2" RadiusX="7" RadiusY="3.5"/></Path.Data></Path>
+  <Path Fill="#8A3208"><Path.Data><EllipseGeometry Center="19,-3" RadiusX="8.2" RadiusY="4.6"/></Path.Data></Path>
+  <Path Fill="#5A2412"><Path.Data><EllipseGeometry Center="19,-3.2" RadiusX="7" RadiusY="3.5"/></Path.Data></Path>
+  <Path Data="M0,-34 C17,-34 25,-20 24.5,-9 C24,-1 14,-0.5 0,-0.5 C-14,-0.5 -24,-1 -24.5,-9 C-25,-20 -17,-34 0,-34Z" Stroke="#8A3208" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Data="M0,-34 C17,-34 25,-20 24.5,-9 C24,-1 14,-0.5 0,-0.5 C-14,-0.5 -24,-1 -24.5,-9 C-25,-20 -17,-34 0,-34Z"><Path.Fill><RadialGradientBrush MappingMode="Absolute" Center="0,-18" RadiusX="30" RadiusY="30" GradientOrigin="-8,-28"><GradientStop Offset="0" Color="#FFA23A"/><GradientStop Offset="0.55" Color="#FB7D1E"/><GradientStop Offset="1" Color="#DB540E"/></RadialGradientBrush></Path.Fill></Path>
+  <Path Data="M-13,-5 C-11.5,-13 -17,-17 -21.5,-15.5" Stroke="#C4480A" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.8"/>
+  <Path Data="M13,-5 C11.5,-13 17,-17 21.5,-15.5" Stroke="#C4480A" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.8"/>
+  <Path Data="M-7.5,-14 C-7.5,-11 -7.5,-8 -7.5,-5" Stroke="#E8640F" StrokeThickness="9.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Fill="#8A3208"><Path.Data><EllipseGeometry Center="-7.7,-3.4" RadiusX="6.4" RadiusY="5.2"/></Path.Data></Path>
+  <Path Fill="#5A2412"><Path.Data><EllipseGeometry Center="-7.7,-3.6" RadiusX="5.3" RadiusY="4.2"/></Path.Data></Path>
+  <Path Fill="#7C3A20"><Path.Data><EllipseGeometry Center="-8.7,-5" RadiusX="2.6" RadiusY="1.3"/></Path.Data></Path>
+  <Path Data="M7.5,-14 C7.5,-11 7.5,-8 7.5,-5" Stroke="#E8640F" StrokeThickness="9.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Fill="#8A3208"><Path.Data><EllipseGeometry Center="7.7,-3.4" RadiusX="6.4" RadiusY="5.2"/></Path.Data></Path>
+  <Path Fill="#5A2412"><Path.Data><EllipseGeometry Center="7.7,-3.6" RadiusX="5.3" RadiusY="4.2"/></Path.Data></Path>
+  <Path Fill="#7C3A20"><Path.Data><EllipseGeometry Center="6.7,-5" RadiusX="2.6" RadiusY="1.3"/></Path.Data></Path>
+  <Path Data="M0,-28 C7,-28 14,-28 14,-23 C14,-19 12,-16 9.5,-16.5 C8.5,-12.5 5.5,-12 4.2,-13.2 C3,-9.5 1,-9 0,-8.5 C-1,-9 -3,-9.5 -4.2,-13.2 C-5.5,-12 -8.5,-12.5 -9.5,-16.5 C-12,-16 -14,-19 -14,-23 C-14,-28 -7,-28 0,-28Z" Fill="#FFEBCB"/>
+  <Canvas><Canvas.RenderTransform><TransformGroup><RotateTransform Angle="0"/><ScaleTransform ScaleX="-1" ScaleY="1"/><TranslateTransform X="-21" Y="-59"/></TransformGroup></Canvas.RenderTransform>
+   <Path Data="M-12,4 C-11,-10 -2,-25 7,-28 C14,-25 15,-5 10,14 C3,12 -6,8 -12,4Z" Stroke="#8A3208" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+   <Path Data="M-12,4 C-11,-10 -2,-25 7,-28 C14,-25 15,-5 10,14 C3,12 -6,8 -12,4Z" Fill="#FF8A24"/>
+   <Path Data="M-6.6,-13.5 C-3,-21 2,-26 7,-28 C12.4,-26 14.2,-15 13,-3 C11,-10 8,-15 4,-16 C1,-16 -3,-12 -6.6,-13.5Z" Fill="#5A2412"/>
+   <Path Data="M-6,5 C-5,-6 0,-16 5.5,-19 C10,-15 10.5,-3 7,10 C3,9 -2,7 -6,5Z" Fill="#FFD3B0"/>
+  </Canvas>
+  <Canvas><Canvas.RenderTransform><TransformGroup><RotateTransform Angle="0"/><ScaleTransform ScaleX="1" ScaleY="1"/><TranslateTransform X="21" Y="-59"/></TransformGroup></Canvas.RenderTransform>
+   <Path Data="M-12,4 C-11,-10 -2,-25 7,-28 C14,-25 15,-5 10,14 C3,12 -6,8 -12,4Z" Stroke="#8A3208" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+   <Path Data="M-12,4 C-11,-10 -2,-25 7,-28 C14,-25 15,-5 10,14 C3,12 -6,8 -12,4Z" Fill="#FF8A24"/>
+   <Path Data="M-6.6,-13.5 C-3,-21 2,-26 7,-28 C12.4,-26 14.2,-15 13,-3 C11,-10 8,-15 4,-16 C1,-16 -3,-12 -6.6,-13.5Z" Fill="#5A2412"/>
+   <Path Data="M-6,5 C-5,-6 0,-16 5.5,-19 C10,-15 10.5,-3 7,10 C3,9 -2,7 -6,5Z" Fill="#FFD3B0"/>
+  </Canvas>
+  <Path Data="M0,-71 C17,-71 28,-62 31,-47 C32,-41 36,-37 39.5,-33.5 C36,-32 35.5,-30 37,-26.5 C29,-25 22,-17.5 0,-17.5 C-22,-17.5 -29,-25 -37,-26.5 C-35.5,-30 -36,-32 -39.5,-33.5 C-36,-37 -32,-41 -31,-47 C-28,-62 -17,-71 0,-71Z" Stroke="#8A3208" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Data="M0,-71 C17,-71 28,-62 31,-47 C32,-41 36,-37 39.5,-33.5 C36,-32 35.5,-30 37,-26.5 C29,-25 22,-17.5 0,-17.5 C-22,-17.5 -29,-25 -37,-26.5 C-35.5,-30 -36,-32 -39.5,-33.5 C-36,-37 -32,-41 -31,-47 C-28,-62 -17,-71 0,-71Z"><Path.Fill><RadialGradientBrush MappingMode="Absolute" Center="0,-46" RadiusX="42" RadiusY="42" GradientOrigin="-9,-61"><GradientStop Offset="0" Color="#FFB04C"/><GradientStop Offset="0.5" Color="#FF8A24"/><GradientStop Offset="1" Color="#E2590C"/></RadialGradientBrush></Path.Fill></Path>
+  <Path Data="M0,-39 C5,-39 7,-34 14,-33 C23,-31.5 31,-37 39.5,-33.5 C36,-32 35.5,-30 37,-26.5 C29,-25 22,-17.5 0,-17.5 C-22,-17.5 -29,-25 -37,-26.5 C-35.5,-30 -36,-32 -39.5,-33.5 C-31,-37 -23,-31.5 -14,-33 C-7,-34 -5,-39 0,-39Z"><Path.Fill><RadialGradientBrush MappingMode="Absolute" Center="0,-30" RadiusX="40" RadiusY="40" GradientOrigin="-4,-36"><GradientStop Offset="0" Color="#FFF8EA"/><GradientStop Offset="0.6" Color="#FFEBCB"/><GradientStop Offset="1" Color="#F5CFA2"/></RadialGradientBrush></Path.Fill></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-14,-44" RadiusX="7.6" RadiusY="8.4"/></Path.Data></Path>
+  <Path Fill="#38130C"><Path.Data><EllipseGeometry Center="-13.2,-43.5" RadiusX="5.7" RadiusY="6.6"/></Path.Data></Path>
+  <Path Fill="#8A3F2A"><Path.Data><EllipseGeometry Center="-12.2,-40.6" RadiusX="3" RadiusY="2.2"/></Path.Data></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-15.1,-46.4" RadiusX="2.3" RadiusY="2.4"/></Path.Data></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-11.1,-41.4" RadiusX="0.9" RadiusY="0.9"/></Path.Data></Path>
+  <Path Data="M-21.6,-47.5 C-20,-53.8 -8,-53.8 -6.4,-47.5" Stroke="#38130C" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Fill="#FF7A6B" Opacity=".5"><Path.Data><EllipseGeometry Center="-24.5,-33" RadiusX="4.4" RadiusY="2.6"/></Path.Data></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="14,-44" RadiusX="7.6" RadiusY="8.4"/></Path.Data></Path>
+  <Path Fill="#38130C"><Path.Data><EllipseGeometry Center="13.2,-43.5" RadiusX="5.7" RadiusY="6.6"/></Path.Data></Path>
+  <Path Fill="#8A3F2A"><Path.Data><EllipseGeometry Center="14.2,-40.6" RadiusX="3" RadiusY="2.2"/></Path.Data></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="11.299999999999999,-46.4" RadiusX="2.3" RadiusY="2.4"/></Path.Data></Path>
+  <Path Fill="#fff"><Path.Data><EllipseGeometry Center="15.299999999999999,-41.4" RadiusX="0.9" RadiusY="0.9"/></Path.Data></Path>
+  <Path Data="M6.4,-47.5 C8,-53.8 20,-53.8 21.6,-47.5" Stroke="#38130C" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Fill="#FF7A6B" Opacity=".5"><Path.Data><EllipseGeometry Center="24.5,-33" RadiusX="4.4" RadiusY="2.6"/></Path.Data></Path>
+  <Path Data="M0,-28.4 C2,-27 4,-27 5.6,-28.6 C5.4,-23 3,-20.4 0,-20.4 C-3,-20.4 -5.4,-23 -5.6,-28.6 C-4,-27 -2,-27 0,-28.4Z" Fill="#7E1420"/>
+  <Path Fill="#FF7F7A"><Path.Data><EllipseGeometry Center="0,-22.2" RadiusX="2.9" RadiusY="1.7"/></Path.Data></Path>
+  <Path Data="M-7.4,-30 C-5.6,-26.4 -1.4,-26.4 0,-29.4 C1.4,-26.4 5.6,-26.4 7.4,-30" Stroke="#38130C" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+  <Path Data="M0,-36.4 C3,-36.4 4.8,-35.4 4.4,-33.6 C3.8,-31.4 1.4,-30.4 0,-30.4 C-1.4,-30.4 -3.8,-31.4 -4.4,-33.6 C-4.8,-35.4 -3,-36.4 0,-36.4Z" Fill="#38130C"/>
+  <Path Fill="#A86A5C"><Path.Data><EllipseGeometry Center="-1.2,-34.9" RadiusX="1.4" RadiusY="0.7"/></Path.Data></Path>
+  <Canvas><Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX=".68" ScaleY=".68"/><RotateTransform Angle="-5"/><TranslateTransform X="0" Y="-64"/></TransformGroup></Canvas.RenderTransform>
+   <Path Data="M-25,1 C-26,-10 -24,-18 -20,-24 C-25,-27 -31,-24 -35,-15 C-41,-27 -28,-41 -10,-40 C12,-39 26,-20 26,1 C9,7 -9,7 -25,1Z" Stroke="#5A0616" StrokeThickness="3.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+   <Path Data="M-25,1 C-26,-10 -24,-18 -20,-24 C-25,-27 -31,-24 -35,-15 C-41,-27 -28,-41 -10,-40 C12,-39 26,-20 26,1 C9,7 -9,7 -25,1Z"><Path.Fill><RadialGradientBrush MappingMode="Absolute" Center="-2,-16" RadiusX="36" RadiusY="36" GradientOrigin="0,-30"><GradientStop Offset="0" Color="#FF5562"/><GradientStop Offset="0.5" Color="#E0142E"/><GradientStop Offset="1" Color="#9C0822"/></RadialGradientBrush></Path.Fill></Path>
+   <Path Data="M-20,-24 C-15,-29 -9,-30 -4,-28" Stroke="#8E0A20" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.8"/>
+   <Path Data="M2,-33 C10,-29 15,-23 17,-16" Stroke="#FF9A98" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.75"/>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="-25,0.09999999999999998" RadiusX="6.8" RadiusY="6.8"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="-17,2.6" RadiusX="7.6000000000000005" RadiusY="7.6000000000000005"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="-8.5,4.2" RadiusX="8" RadiusY="8"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="0,4.6" RadiusX="8.2" RadiusY="8.2"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="8.5,4.2" RadiusX="8" RadiusY="8"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="17,2.6" RadiusX="7.6000000000000005" RadiusY="7.6000000000000005"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="25,0.09999999999999998" RadiusX="6.8" RadiusY="6.8"/></Path.Data></Path>
+   <Path Fill="#8E9BBB"><Path.Data><EllipseGeometry Center="-36,-11.4" RadiusX="8.4" RadiusY="8.4"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="-25,-0.5" RadiusX="5.6" RadiusY="5.6"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="-17,2" RadiusX="6.4" RadiusY="6.4"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="-8.5,3.6" RadiusX="6.8" RadiusY="6.8"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="0,4" RadiusX="7" RadiusY="7"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="8.5,3.6" RadiusX="6.8" RadiusY="6.8"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="17,2" RadiusX="6.4" RadiusY="6.4"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="25,-0.5" RadiusX="5.6" RadiusY="5.6"/></Path.Data></Path>
+   <Path Fill="#DCE4F3"><Path.Data><EllipseGeometry Center="-36,-12" RadiusX="7.2" RadiusY="7.2"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-25.5,-1.6" RadiusX="4.592" RadiusY="4.4799999999999995"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-17.5,0.8999999999999999" RadiusX="5.248" RadiusY="5.120000000000001"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-9,2.5" RadiusX="5.576" RadiusY="5.44"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-0.5,2.9" RadiusX="5.739999999999999" RadiusY="5.6000000000000005"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="8,2.5" RadiusX="5.576" RadiusY="5.44"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="16.5,0.8999999999999999" RadiusX="5.248" RadiusY="5.120000000000001"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="24.5,-1.6" RadiusX="4.592" RadiusY="4.4799999999999995"/></Path.Data></Path>
+   <Path Fill="#fff"><Path.Data><EllipseGeometry Center="-36.5,-13.1" RadiusX="5.904" RadiusY="5.760000000000001"/></Path.Data></Path>
+  </Canvas>
+ </Canvas>
+</Canvas>

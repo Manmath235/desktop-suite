@@ -879,6 +879,7 @@ impl WallpapersCfg {
 #[serde(rename_all = "lowercase")]
 pub enum PetLook {
     #[default]
+    Fox,
     Planet,
     Comet,
     Cat,
@@ -888,6 +889,7 @@ pub enum PetLook {
 impl PetLook {
     pub fn name(self) -> &'static str {
         match self {
+            PetLook::Fox => "fox",
             PetLook::Planet => "planet",
             PetLook::Comet => "comet",
             PetLook::Cat => "cat",

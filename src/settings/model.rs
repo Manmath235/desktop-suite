@@ -543,7 +543,7 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "pet",
                         key: "look",
-                        options: &[("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
+                        options: &[("fox", k!("Fox")), ("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
                         get: |c| PetLook::name(c.pet.look),
                     },
                 ),
