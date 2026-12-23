@@ -73,3 +73,14 @@ jobs:
           name: AsterDock-Windows-x64
           path: dist/AsterDock/
           if-no-files-found: error
+      - name: Make the installers
+        shell: pwsh
+        run: ./scripts/build-installers.ps1
+      - name: Install, start, end and remove both
+        shell: pwsh
+        run: ./scripts/test-installers.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers
+          path: dist/installers/
+          if-no-files-found: error

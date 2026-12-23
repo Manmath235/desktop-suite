@@ -1,0 +1,12 @@
+# Santa on the desktop. Quit and start Santa again after a change.
+
+[pet]
+look = "santa"
+# Percent of the usual size, 60 to 300.
+size = 80
+# Walks about the screen by himself.
+roam = true
+# "calm", or see the pet's page in AsterDock's Settings.
+pace = "calm"
+# true: clicks go to what is behind him.
+click_through = false

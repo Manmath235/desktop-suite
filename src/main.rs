@@ -95,6 +95,9 @@ fn run() -> Result<()> {
     }
     // The words' language, for the setup window too.
     i18n::apply(&app::load_startup_config().0.general.language);
+    if std::env::current_exe().is_ok_and(|e| pet::alone::is_it(&e)) {
+        return pet::alone::run();
+    }
     // Portable fork: deliberately no installer, package registration, or updater jobs.
     let args = &args[1.min(args.len())..];
     if args.iter().any(|a| matches!(a.as_str(), "--install-to" | "--update" | "--uninstall" | "--uninstall-from" | "--trust" | "--untrust")) {

@@ -5,6 +5,7 @@
 //! `mind` decides what it does, `draw` paints it, this module moves the
 //! window and brings in what happens on the PC. Lives on the UI thread.
 
+pub mod alone;
 mod draw;
 mod mind;
 
@@ -102,6 +103,8 @@ thread_local! {
     static PET: RefCell<Option<Pet>> = const { RefCell::new(None) };
     /// Whether it is switched on.
     static ON: Cell<bool> = const { Cell::new(false) };
+    /// It is all there is of the app (see `alone`).
+    static ALONE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Where it rests, kept between runs: its screen, and where in that
@@ -932,8 +935,10 @@ fn show_menu(hwnd: HWND) {
     // Nothing of the pet is borrowed here: it goes on while the menu is open.
     let chosen = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, HIDE, &HSTRING::from(tr("Hide pet")));
-        let _ = AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(tr("Settings")));
+        let _ = AppendMenuW(menu, MF_STRING, HIDE, &HSTRING::from(if ALONE.get() { tr("Quit") } else { tr("Hide pet") }));
+        if !ALONE.get() {
+            let _ = AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(tr("Settings")));
+        }
         let mut p = POINT::default();
         let _ = GetCursorPos(&mut p);
         // Else the menu stays when something else is clicked.
