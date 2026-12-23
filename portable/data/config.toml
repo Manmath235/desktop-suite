@@ -90,4 +90,4 @@ notifications = false
 
 [pet]
 look = "fox"
-size = 160
+size = 80

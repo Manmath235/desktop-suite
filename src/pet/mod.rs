@@ -70,8 +70,10 @@ const AWAY_MS: u32 = 3 * 60_000;
 /// At or under this much battery it is tired; it recovers a little above.
 const LOW: u8 = 20;
 const LOW_OVER: u8 = 25;
-/// Between frames while the fox walks: about 60 a second.
+/// Between frames while the fox goes faster than a pixel or two in each of the
+/// usual ones (px/s): about 60 a second.
 const FOX_MS: u32 = 15;
+const FOX_QUICK: f32 = 60.0;
 /// Moving the mouse this far (px) while pressed picks it up.
 const DRAG_PX: i32 = 5;
 /// How large it is at 100%, next to the drawing's own units.
@@ -83,8 +85,8 @@ const CHASE: f32 = 210.0;
 const HURRY: f32 = 250.0;
 /// The same for the fox, in its drawing's units: its legs set the pace, so a
 /// larger one goes faster.
-const FOX_WALK: f32 = 46.0;
-const FOX_TROT: f32 = 112.0;
+const FOX_WALK: f32 = 50.0;
+const FOX_TROT: f32 = 120.0;
 /// It leans and looks ahead as much as it can at this speed (DIP/s).
 const FAST: f32 = 170.0;
 /// How it falls when it is let go of in the air (DIP/s²).
@@ -488,7 +490,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
-            _ if self.is_fox() && self.moving && !self.saving => FOX_MS,
+            _ if self.is_fox() && self.speed.0.abs() > FOX_QUICK && !self.saving => FOX_MS,
             _ => (if self.moving { mind::MOVING_MS } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {

@@ -1,6 +1,8 @@
 //! The pet's picture, drawn from shapes: a small fox, or one of four round
 //! creatures. All of it is original; there are no image files.
 
+mod side;
+
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
@@ -92,7 +94,7 @@ impl Default for Gait {
 impl Gait {
     /// How far a paw reaches to each side of its hip.
     fn reach(self) -> f32 {
-        8.0 + 2.5 * self.run
+        10.0 + 3.0 * self.run
     }
 
     /// The part of a round that a paw is on the ground.
@@ -103,7 +105,7 @@ impl Gait {
     /// The way it covers in one round: as much as a planted paw goes back, so
     /// that no paw slides over the ground.
     pub fn round(self) -> f32 {
-        2.0 * self.reach() / self.planted()
+        2.0 * self.reach() / self.planted() * side::SIZE
     }
 
     /// A paw `later` in the round: how far ahead of its hip, and how high.
@@ -305,7 +307,7 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
     let turned = times(times(shift(0.0, BODY), stand(1.0, 1.0, m.turn, 0.0, 0.0)), times(shift(0.0, -BODY), body));
     ink.within(turned, |i| {
         if look == PetLook::Fox {
-            return fox(i, &c, pose, m);
+            return if side::shows(&m.gait) { side::draw(i, &c, pose, m) } else { fox(i, &c, pose, m) };
         }
         let top = -2.0 * BODY;
         let mid = -BODY;
@@ -405,8 +407,8 @@ fn whole(from: (f32, f32), right: &[[(f32, f32); 3]]) -> Vec<[(f32, f32); 3]> {
     all
 }
 
-/// The fox: it sits with its tail up beside it, and stands up to walk. All of
-/// it moves from one to the other, and turns round through the front.
+/// The fox: it sits with its tail up beside it. It stands up and turns round
+/// through the front; once it is on its way, `side` draws it.
 fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
     let (t, g) = (m.time, m.gait);
     let (w, f, run) = (g.up, g.facing, g.run);
@@ -919,7 +921,7 @@ mod tests {
                 assert!((from.0 - to.0).abs() < 2.0 && (from.1 - to.1).abs() < 1.0, "no paw jumps");
                 if from.1 == 0.0 && to.1 == 0.0 && n < 45 {
                     planted += 1;
-                    assert!((from.0 - to.0 - a.round() / 100.0).abs() < 0.001, "it slides");
+                    assert!((from.0 - to.0 - a.round() / side::SIZE / 100.0).abs() < 0.001, "it slides");
                 }
             }
             assert!(planted > 40);
