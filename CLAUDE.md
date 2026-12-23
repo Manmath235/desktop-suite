@@ -14,6 +14,7 @@ AsterDock uses PixelPerch's native Rust Win32 and Windows Composition architectu
 - Glass: the light and the edge are `Shine` in src/render/island.rs, kept to the pane's shape by the compositor; panels don't draw their own.
 - Weather: an empty widgets.place means where the PC is (src/widgets/weather.rs, `here`). Send the rounded position to Open-Meteo only, and never log it.
 - Top bar: src/topbar (mod.rs windows and layout, data.rs connections and load, draw.rs picture, icons.rs where the desktop's icons are). Its pills keep clear of the island (island_at) and of the icons.
+- Meetings: src/calendar/meeting.rs finds the link that joins an event's meeting. Only known meeting services' own pages count, as anyone can send an invitation. The top bar's event, the note before it and the Calendar tab have Join.
 - AI tab: src/ai. Only ChatGPT and Claude are built in: they open the installed app, else the website. Everything else is the user's own (ai.apps).
 - Desktop companion: desktop/Desktop.ps1 (WPF), Native.cs (short-lived window snap helper), PermissionReview.ps1 (one-time approval). Start-AsterDock.ps1 starts both processes. Read FEATURE-MATRIX.md and WINDOWS-VALIDATION.md; do not claim Windows tests passed without running them.
 

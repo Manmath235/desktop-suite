@@ -825,3 +825,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	הצטרפות

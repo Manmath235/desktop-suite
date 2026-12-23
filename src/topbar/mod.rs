@@ -233,6 +233,7 @@ impl Pill {
         let r = lit.map(|i| self.drawn.hits[i].0);
         let radius = match (self.kind, r) {
             (Kind::Status, Some(r)) => r.h / 2.0,
+            (_, Some(r)) if r.h < INFO_H => r.h / 2.0,
             _ => INFO_R,
         };
         let px = r.map(|r| RectF { x: r.x * scale, y: r.y * scale, w: r.w * scale, h: r.h * scale });
@@ -261,6 +262,8 @@ struct Bar {
     icons_asked: Option<u64>,
     /// How often the load is read now; 0: not at all.
     load_ms: u32,
+    /// The meeting of the event shown.
+    join: Option<std::sync::Arc<str>>,
 }
 
 fn main_screen() -> Option<MonitorInfo> {
@@ -291,6 +294,7 @@ impl Bar {
             icons: Vec::new(),
             icons_asked: None,
             load_ms: 0,
+            join: None,
         };
         bar.weather.follow(&cfg.widgets.place);
         bar.watch_links();
@@ -417,6 +421,9 @@ impl Bar {
             pill.hover(None, scale, &self.theme);
         }
         (pill.drawn, pill.most) = (out, most);
+        if kind == Kind::Event {
+            self.join = next.and_then(|n| n.link);
+        }
     }
 
     /// Puts every pill where it belongs.
@@ -617,6 +624,12 @@ impl Bar {
         self.tx.send(match hit {
             Hit::Tab(id) => AppEvent::OpenTab(id),
             Hit::Controls => AppEvent::OpenControls,
+            Hit::Join => {
+                if let Some(link) = &self.join {
+                    crate::calendar::meeting::join(link);
+                }
+                return;
+            }
         });
     }
 }
@@ -815,6 +828,7 @@ mod tests {
                 let said = events.try_iter().any(|e| match hit {
                     Hit::Tab(id) => matches!(e, AppEvent::OpenTab(i) if i == *id),
                     Hit::Controls => matches!(e, AppEvent::OpenControls),
+                    Hit::Join => false,
                 });
                 assert!(said, "{hit:?}");
             }

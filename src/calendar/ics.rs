@@ -20,6 +20,8 @@ const YEARS: std::ops::RangeInclusive<i32> = 1900..=2200;
 /// The longest an event is taken to last (minutes): a year.
 const LONGEST: i64 = 366 * DAY_MIN;
 const DAY_MIN: i64 = 24 * 60;
+/// Where a meeting's link may be, the surest first.
+const LINK_IN: [&str; 7] = ["X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "CONFERENCE", "LOCATION", "URL", "DESCRIPTION", "X-ALT-DESC"];
 /// The title of an event that has none (a "busy" block).
 const NAMELESS: &str = k!("Busy");
 
@@ -32,6 +34,8 @@ pub struct Event {
     pub end: i64,
     /// All day long: `start` is the day's midnight.
     pub all_day: bool,
+    /// Where its video meeting is joined.
+    pub link: Option<Arc<str>>,
 }
 
 /// The events of `text` that touch `from..to` (local minutes), first ones
@@ -188,6 +192,7 @@ struct Raw {
     /// Which planned time of a repeating event this one replaces.
     recurrence_id: Option<When>,
     cancelled: bool,
+    link: Option<Arc<str>>,
 }
 
 /// The events of the file, alarms and time zones left out.
@@ -228,6 +233,7 @@ impl Raw {
             skipped: props.iter().filter(|p| p.name == "EXDATE").flat_map(Prop::times).collect(),
             recurrence_id: first("RECURRENCE-ID"),
             cancelled: find("STATUS").is_some_and(|p| p.value.trim().eq_ignore_ascii_case("CANCELLED")),
+            link: LINK_IN.iter().filter_map(|n| find(n)).find_map(|p| super::meeting::link_in(&unescape(&p.value))).map(Arc::from),
         })
     }
 
@@ -242,7 +248,7 @@ impl Raw {
         let length = self.length(local);
         let event = |w: When| {
             let start = w.local(local)?;
-            Some(Event { title: self.title.clone(), start, end: start.saturating_add(length), all_day: w.date })
+            Some(Event { title: self.title.clone(), start, end: start.saturating_add(length), all_day: w.date, link: self.link.clone() })
         };
         let starts = self.rule.as_deref().filter(|_| self.recurrence_id.is_none()).and_then(|r| self.repeats(r, from - length, to));
         match starts {
@@ -353,11 +359,19 @@ mod tests {
     #[test]
     fn a_meeting_comes_out_in_local_time() {
         let e = all(&cal("BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Stand-up\r\nDTSTART:20261210T093000Z\r\nDTEND:20261210T100000Z\r\nEND:VEVENT\r\n"));
-        assert_eq!(e, vec![Event { title: "Stand-up".into(), start: day(2026, 12, 10) + 9 * 60 + 30, end: day(2026, 12, 10) + 10 * 60, all_day: false }]);
+        assert_eq!(e, vec![Event { title: "Stand-up".into(), start: day(2026, 12, 10) + 9 * 60 + 30, end: day(2026, 12, 10) + 10 * 60, all_day: false, link: None }]);
         // In India it is five and a half hours later.
         let ist = |t: DateTime<Utc>| t.naive_utc() + chrono::Duration::minutes(330);
         let e = read(&cal("BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:x\r\nDTSTART:20261210T093000Z\r\nEND:VEVENT\r\n"), 0, day(2030, 1, 1), &ist).unwrap();
         assert_eq!(e[0].start, day(2026, 12, 10) + 15 * 60);
+    }
+
+    #[test]
+    fn a_meetings_link_comes_with_every_time_of_it() {
+        let e = all(&cal("BEGIN:VEVENT\r\nUID:g\r\nSUMMARY:Sync\r\nDTSTART:20261201T100000Z\r\nRRULE:FREQ=DAILY;COUNT=2\r\nDESCRIPTION:Agenda\\nJoin: https://us02web.zoom.us/j/81?pwd=a\\n\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-\r\n defg-hij\r\nEND:VEVENT\r\n"));
+        assert_eq!(e.iter().map(|e| e.link.as_deref()).collect::<Vec<_>>(), [Some("https://meet.google.com/abc-defg-hij"); 2]);
+        let e = all(&cal("BEGIN:VEVENT\r\nUID:z\r\nSUMMARY:Call\r\nDTSTART:20261201T100000Z\r\nLOCATION:Room 4\r\nDESCRIPTION:Notes\\, then\\nhttps://us02web.zoom.us/j/81?pwd=a\\nBye\r\nEND:VEVENT\r\n"));
+        assert_eq!(e[0].link.as_deref(), Some("https://us02web.zoom.us/j/81?pwd=a"));
     }
 
     #[test]
@@ -383,7 +397,7 @@ mod tests {
     #[test]
     fn an_all_day_event_takes_its_day() {
         let e = all(&cal("BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Holiday\r\nDTSTART;VALUE=DATE:20261225\r\nEND:VEVENT\r\n"));
-        assert_eq!(e, vec![Event { title: "Holiday".into(), start: day(2026, 12, 25), end: day(2026, 12, 26), all_day: true }]);
+        assert_eq!(e, vec![Event { title: "Holiday".into(), start: day(2026, 12, 25), end: day(2026, 12, 26), all_day: true, link: None }]);
         let two = all(&cal("BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Trip\r\nDTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261226\r\nEND:VEVENT\r\n"));
         assert_eq!((two[0].start, two[0].end), (day(2026, 12, 24), day(2026, 12, 26)));
     }

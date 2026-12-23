@@ -29,7 +29,8 @@ pub enum PopupKind {
     /// The Widgets tab's timer ran out.
     Timer { minutes: u32 },
     /// A reminder from the Calendar tab.
-    Reminder { what: String, when: String },
+    /// `link` joins its meeting on a click.
+    Reminder { what: String, when: String, link: Option<String> },
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
     Notification { app: String, title: String, body: String, aumid: String },
     /// Something the Tools tab has done (or couldn't do).
@@ -190,7 +191,8 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         }
         PopupKind::Error(msg) => ('\u{E783}', tr("Settings error").into(), msg.clone(), None),
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
-        PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
+        PopupKind::Reminder { what, when, link: None } => ('\u{E787}', what.clone(), when.clone(), None),
+        PopupKind::Reminder { what, when, link: Some(_) } => ('\u{E714}', what.clone(), format!("{when}  ·  {}", tr("Join")), None),
         PopupKind::Notification { app, title, body, .. } => {
             let (head, line) = notification_lines(app, title, body);
             ('\u{EA8F}', head, line, None)
@@ -326,7 +328,7 @@ mod tests {
 
     #[test]
     fn two_reminders_for_the_same_time_both_show() {
-        let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into() };
+        let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into(), link: None };
         let mut q = PopupQueue::default();
         q.push(r("a"), 0, 1000);
         q.push(r("b"), 0, 1000);
@@ -338,7 +340,7 @@ mod tests {
 
     #[test]
     fn opening_the_island_keeps_the_reminders_not_shown_yet() {
-        let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into() };
+        let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into(), link: None };
         let mut q = PopupQueue::default();
         q.push(r("seen"), 0, 1000);
         q.push(PopupKind::Timer { minutes: 5 }, 0, 1000);

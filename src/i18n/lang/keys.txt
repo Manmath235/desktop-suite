@@ -279,6 +279,7 @@ Items to keep
 Its level; a click opens the volume, the wheel over it turns it
 Its settings and history are gone too.
 Its settings are kept for the next time.
+Join
 Keep on the shelf
 Keep password copies
 Keep pill

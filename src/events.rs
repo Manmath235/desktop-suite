@@ -88,7 +88,8 @@ pub enum AppEvent {
     /// The followed calendars were fetched again.
     CalendarsChanged,
     /// A calendar event starts soon (local minutes).
-    EventSoon { what: String, at: i64 },
+    /// `link` joins its meeting.
+    EventSoon { what: String, at: i64, link: Option<String> },
     Wallpaper(crate::wallpaper::News),
     /// The colours taken from the desktop's picture are others now.
     WallpaperColours,
