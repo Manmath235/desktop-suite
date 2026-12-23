@@ -23,6 +23,8 @@ pub enum TrayCommand {
     UseAsterDockTaskbar,
     /// Put the fetched update in place.
     Update,
+    /// Puts the pet away until it is asked back, or the next start.
+    TogglePet,
 }
 
 const ID_SETTINGS: u32 = 1;
@@ -32,19 +34,24 @@ const ID_QUIT: u32 = 4;
 const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
 const ID_USE_PIXELPERCH: u32 = 7;
+const ID_PET: u32 = 8;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
 /// separator. "Show Windows taskbar" appears only while our bar replaces it,
 /// "Install update" only when there is one.
-pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
+/// `pet`: whether it shows; `None` when it is off in Settings.
+pub fn menu_items(paused: bool, taskbar: bool, update: bool, pet: Option<bool>) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
     items.extend([(ID_SETTINGS, tr("Settings")), (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") })]);
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
     } else {
         items.push((ID_USE_PIXELPERCH, tr("Use floating dock")));
+    }
+    if let Some(shown) = pet {
+        items.push((ID_PET, if shown { tr("Hide pet") } else { tr("Show pet") }));
     }
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
@@ -116,7 +123,7 @@ impl Tray {
         theme_menus(dark);
         unsafe {
             let menu = CreatePopupMenu().ok()?;
-            for (id, label) in menu_items(paused, taskbar, update) {
+            for (id, label) in menu_items(paused, taskbar, update, crate::pet::shown()) {
                 if id == SEPARATOR {
                     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
                 } else {
@@ -146,6 +153,7 @@ impl Tray {
                 ID_SHOW_TASKBAR => Some(TrayCommand::ShowWindowsTaskbar),
                 ID_USE_PIXELPERCH => Some(TrayCommand::UseAsterDockTaskbar),
                 ID_UPDATE => Some(TrayCommand::Update),
+                ID_PET => Some(TrayCommand::TogglePet),
                 _ => None,
             }
         }
@@ -169,7 +177,7 @@ pub fn wants_dark_menu(theme: &crate::config::Theme) -> bool {
 /// Notepad's) follow its colour mode. Windows offers this only by number in
 /// uxtheme.dll (since 2018's 1809); where those aren't there, menus stay as
 /// Windows draws them.
-fn theme_menus(dark: bool) {
+pub fn theme_menus(dark: bool) {
     type SetPreferredAppMode = unsafe extern "system" fn(i32) -> i32;
     type FlushMenuThemes = unsafe extern "system" fn();
     const FORCE_DARK: i32 = 2;
@@ -200,15 +208,21 @@ mod tests {
     fn app_menu_offers_only_the_other_taskbar() {
         for update in [true, false] {
             for enabled in [true, false] {
-                let entries = menu_items(false, enabled, update);
+                let entries = menu_items(false, enabled, update, None);
                 let actions: Vec<_> = entries.iter().filter(|(id, _)| matches!(*id, ID_SHOW_TASKBAR | ID_USE_PIXELPERCH)).copied().collect();
                 assert_eq!(actions, [if enabled { (ID_SHOW_TASKBAR, "Show Windows taskbar") } else { (ID_USE_PIXELPERCH, "Use floating dock") }]);
             }
         }
-        assert!(menu_items(false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(!menu_items(false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(menu_items(true, false, false).iter().any(|(_, s)| *s == "Show notch"));
-        let has = |update| menu_items(false, false, update).iter().any(|(_, s)| *s == "Install update");
+        assert!(menu_items(false, true, false, None).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(!menu_items(false, false, false, None).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(menu_items(true, false, false, None).iter().any(|(_, s)| *s == "Show notch"));
+        let has = |update| menu_items(false, false, update, None).iter().any(|(_, s)| *s == "Install update");
         assert!(has(true) && !has(false));
+    }
+
+    #[test]
+    fn the_pet_is_offered_only_while_it_is_on_in_settings() {
+        let words = |pet| menu_items(false, false, false, pet).into_iter().filter(|(id, _)| *id == ID_PET).map(|(_, s)| s).collect::<Vec<_>>();
+        assert_eq!((words(None), words(Some(true)), words(Some(false))), (vec![], vec!["Hide pet"], vec!["Show pet"]));
     }
 }

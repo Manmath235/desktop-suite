@@ -776,3 +776,22 @@ Windows banners remain available; a signed package is needed.	Windows banners re
 Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working
 {} working · {} waiting	{} working · {} waiting
+A small companion that lives on the desktop	A small companion that lives on the desktop
+Cat	Cat
+Charger, low battery, coding agents and a finished timer	Charger, low battery, coding agents and a finished timer
+Click through it	Click through it
+Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
+Comet	Comet
+Desktop pet	Desktop pet
+Drag it anywhere. It hides while something is full screen.	Drag it anywhere. It hides while something is full screen.
+Hide pet	Hide pet
+How often it finds something to do	How often it finds something to do
+Liveliness	Liveliness
+Lively	Lively
+Off: it stays where you put it	Off: it stays where you put it
+Planet	Planet
+React to what happens	React to what happens
+Show pet	Show pet
+Show the pet	Show the pet
+Sprout	Sprout
+Walk around	Walk around

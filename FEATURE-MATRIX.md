@@ -1,49 +1,117 @@
-# AsterDock 0.4.1 • Phase 1–4 feature inventory
+# Feature matrix
 
-Review status terminology: **Native** = inherited working source or earlier custom Rust code, not Windows-tested in this workspace. **New** = new implementation in this archive, not Windows-tested. **Partial** = intentionally limited implementation or missing integration. **Deferred** = not implemented. The phase number is a scope label, not a completion certification.
+Audited 2026-12-23 against the brief and the eight reference screenshots, by reading the code.
 
-| Phase | Feature | Status / location |
-|---|---|---|
-| 1 | Floating Dynamic Island, resize, expand/collapse | Native: src/app.rs, render/, ui/, window/ |
-| 1 | App dock with zoom, animation, position, hide/restore, pins | Native: src/taskbar, opt-in, watchdog |
-| 1 | Launch bounce | Partial: existing dock animations; no separate new custom bounce |
-| 1 | Media art, player controls, volume, brightness, Bluetooth | Native: src/music, controls, popups; provider dependent |
-| 1 | AI session activity and build/test summaries | Native: src/agents.rs, hooks; 27 local JS tests across helpers |
-| 1 | AI usage limits / reset | New: hooks/usage-snapshot.cjs, desktop AI tab. Codex reported records, Claude last context input and observed tokens only. Claude quota unavailable |
-| 1 | One-shot AI permission window | New: opt-in desktop checkbox, hooks/permission.cjs, desktop/PermissionReview.ps1. Supported tools only; no decision on timeout/error/close |
-| 1 | Desktop pet | New: original Orbit pet, floating desktop window, draggable, bounce motion, battery-dependent state |
-| 1 | Charging animation | New: actual AC transition, battery meter animated, no initial/desktop fake event |
-| 2 | Top menu/status bar | New: compact left status strip with time, battery, hub and controls. Not full active-app menu extraction |
-| 2 | Control centre | Native Quick Controls + companion settings link shortcuts |
-| 2 | Calendar, reminders, clock, weather and desktop widgets | Native island widgets, calendar, todo. Detached configurable widgets beyond Orbit deferred |
-| 2 | Status / notifications | Native system/coding popups; general mirroring requires new signed identity, not enabled |
-| 3 | Universal search | Native Search panel / hotkey, plus shortcut launcher in companion |
-| 3 | Clipboard history | Native, off by default (user opt-in) |
-| 3 | File access, shelf, notes | Native file search, shelf, notes and tools |
-| 3 | Window manager | New window picker, activate, left/right/center/fill, animated opt-in snap; per-window, not global compositor |
-| 3 | Workspace switching / graphical window overview | Partial: Windows multitasking settings link; window title list; existing Windows Task View available via Win+Tab, no custom visual workspace manager |
-| 3 | Focus, timer and system stats | Native timer, screen time and task manager; companion Focus settings shortcut |
-| 4 | Theme presets / colors / transparency | Native four matching presets; companion four palettes + Windows system choice, opacity, motion |
-| 4 | Light/dark/automatic theme | Partial: System choice reads Windows on companion restart; native independent theme chooser |
-| 4 | Multiple profiles | New Work/Relax/Minimal quick profiles for companion toggles; native profile integration deferred |
-| 4 | Animation speed/intensity | Native dock speed; new companion reduced/normal/expressive transitions |
-| 4 | Windows desktop wallpaper / personalization | Native wallpaper module + direct Windows settings entry points |
-| 4 | Global keyboard shortcuts | Native search hotkey; optional Ctrl+Alt+J companion hub shortcut |
-| 4 | Custom icon packs | Deferred: existing Windows icons and native branding; no external icon pack manager |
-| 4 | Global minimise/maximise, window open/close animations / OS theme patching | Deferred: no Explorer injection, registry theme hacks or global compositor replacement; supported Windows settings only |
-| 4 | Integrated polished installer, single process, full auto-start | Deferred to phase 5. Portable launcher runs Rust and companion separately; optional native startup settings retained |
-
-## Implementation boundaries
-The native app and companion are two local processes. Their themes and permissions are deliberately separate settings; the launcher starts both. The companion uses WPF, not native Rust; it is an additive prototype for Claude to refine or port. Top strip/pet position use primary work area, snap uses target display. Check mixed DPI and fullscreen behavior. No installation or patching of the real system was done.
-
-AI permission: user must opt in to hooks and separately turn on the checkbox. Supported exact JSON tool input and working directory are displayed in a one-time modal, all non-ASCII chars rendered as JSON escapes to avoid spoofed text. Request expires after 22s, hook child timeout 26s. No credentials, input persistence, permanent permission rules, or automatic decisions. Same-user processes are trusted; do not enable on an untrusted shared account. Read-only default and unsupported requests use provider prompt. Verify actual provider versions.
-
-## 0.4.1 additions
-| Feature | Status |
+| Status | Meaning |
 |---|---|
-| Google OAuth account connection | New source: configurable Desktop OAuth JSON; 2 separate slots; DPAPI protected tokens; restricted scope / admin approval may apply |
-| Drive name search, viewed recent, starred, shared, folders | New source: metadata-only bounded API requests; no document content fetched |
-| Project shortcuts and quick creation | New: pin URLs in Drive panel; browser launch for Docs/Sheets/Slides; verify active browser account |
-| Drive for desktop access | New: choose mounted or mirrored folder per slot; open in File Explorer; no fake sync progress |
-| Unbranded interface | New: remove visible wordmarks and custom product icon, use neutral titles and standard functional icons; internal identity remains |
-| Global Drive search, actual sync progress, native dock pins | Partial/deferred: Drive panel search / pins implemented, native global integration and provider sync telemetry not implemented |
+| Implemented | Works, and was seen working in the running app or in its own drawn output |
+| Requires testing | Code is complete, but nobody has confirmed it on a real desktop |
+| Partially implemented | Some of it exists; the gap is named |
+| Requires integration | Needs an outside account, provider or signed package |
+| Missing | No usable code |
+
+"WPF only" means it exists in the old PowerShell companion, which has not been run and is to be replaced.
+
+## Dock (screenshots 2, 4, 7)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Magnification including neighbours | Requires testing | `taskbar/lens.rs`: cosine falloff over two buttons, eased in and out |
+| Adjustable magnification | Missing | Growth is fixed at 35% |
+| Spring-based icon motion | Partially implemented | Dock resizing springs; icons ease in fixed steps |
+| Native icons, running and active indicators | Requires testing | `taskbar/icons.rs`, `bar.rs` |
+| Launch animation | Missing | Nothing happens between click and window |
+| Window previews and switching | Requires testing | `taskbar/peek.rs`, live DWM thumbnails |
+| Minimised window stack with count | Missing | |
+| Drag to reorder, pin, unpin | Requires testing | `taskbar/drag.rs`, `pins.rs` |
+| Context menus | Requires testing | `taskbar/buttons.rs`, `jumplist.rs` |
+| Auto-hide | Requires testing | `taskbar/hide.rs` |
+| Size, position | Requires testing | Settings > Taskbar |
+| Opacity | Partially implemented | Shared with the island, not separate |
+| Multi-monitor | Requires testing | Needs a second screen |
+| Hide Windows taskbar, restore on exit or crash | Requires testing | `taskbar/explorer.rs`, `watchdog.rs` |
+| Custom icon packs | Missing | |
+
+## Desktop pet (screenshots 2, 7, 8)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Floating character, no window around it, smooth edges | Implemented | `src/pet`; seen on the desktop |
+| Appearances: Planet, Comet, Cat, Sprout | Implemented | Planet and Cat seen on the desktop, all four in drawn pictures |
+| Size, change while running | Implemented | 60% to 180% |
+| Reacts to an agent waiting or finishing | Implemented | Seen with a made-up session file; not yet with a real agent |
+| Petting, dragging, hiding | Requires testing | Pass in a live window test with simulated mouse messages; not tried by hand |
+| Position kept between runs | Requires testing | `data/pet.json` |
+| Breathing, blinking, looking, walking, sitting, yawning, stretching, napping | Requires testing | Behaviour tested; motion not watched |
+| Sleeps after 3 minutes idle | Requires testing | |
+| Charger and low battery | Requires testing | Needs the charger plugged and unplugged |
+| Celebrates a finished focus timer | Requires testing | Uses the timer in the Widgets tab |
+| Hides for full screen, games and presentations | Requires testing | |
+| Click-through, liveliness, walking and reactions switches | Requires testing | Settings > Desktop pet |
+| Still when Windows' animations are off, slower on battery saver | Requires testing | |
+
+## Island (screenshots 1, 7, 8)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Collapsed, popup and expanded states | Requires testing | `layout.rs`, `render/island.rs` |
+| Shortcut bar over the panel, as in the screenshots | Partially implemented | Tabs exist inside the panel, not as a separate pill |
+| Music with title, controls, progress | Requires testing | `music/panel.rs` |
+| Visualiser | Partially implemented | Moving bars, not driven by the real sound |
+| Volume, brightness, microphone, Bluetooth, Wi-Fi popups | Requires testing | `popups/` |
+| Power connected and low battery | Missing | WPF only |
+
+## Status strip and side widgets (screenshots 1, 6, 7)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Strip: date, time, Wi-Fi, Bluetooth, battery, CPU, RAM | Missing | WPF only, with time and battery |
+| Weather and next event pills | Missing | The data exists in the Widgets and Calendar tabs |
+| Focus timer pill and ring | Partially implemented | A plain timer in the Widgets tab |
+| Calendar, to-do, clipboard, shelf as desktop widgets | Partially implemented | They exist only as island tabs |
+
+## AI (screenshot 1)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Sessions and states | Requires testing | `agents.rs`; hooks are opt-in |
+| Activity timeline | Missing | |
+| Codex limits and reset | Partially implemented | `hooks/usage-snapshot.cjs`; WPF only |
+| Claude 5-hour and weekly limits | Missing | Claude Code gives these to its status line for Pro, Max and Ultra plans, after the first reply in a session |
+| Claude context use | Partially implemented | Read from logs, WPF only; the status line gives it exactly |
+| Permission review | Partially implemented | `hooks/permission.cjs` works; its window is WPF only |
+
+## Google Drive (screenshots 3, 6)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Sign-in, encrypted tokens, Work and Personal | Requires integration | `hooks/drive.cjs`; needs your own Google OAuth client |
+| Recent, starred, shared, pinned, details pane, new files | Partially implemented | WPF only |
+| Drive results in search | Missing | |
+
+## Windows and desktops (screenshot 2)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Window overview with live previews | Missing | |
+| Left, right, centre, fill | Partially implemented | WPF only |
+| Virtual desktops: switch, add | Missing | |
+
+## Control centre and settings (screenshots 5, 8)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Volume, brightness, mic, Wi-Fi, Bluetooth, battery | Requires testing | `controls/` |
+| Focus mode | Missing | |
+| Settings window | Partially implemented | Native, but laid out differently from screenshot 5 |
+| Themes | Partially implemented | Midnight, Aurora, Frost, Ember exist; no System theme |
+| Accent swatches, blur, motion, profiles | Missing | Opacity exists |
+| One settings window for everything | Partially implemented | The companion has its own |
+
+## Productivity (screenshot 6)
+| Requirement | Status | Where / gap |
+|---|---|---|
+| App and file search | Requires testing | `search/` |
+| Calendar, reminders, to-do, notes | Requires testing | `calendar/`, `todo/`, `notes/` |
+| Clipboard history, file shelf | Requires testing | `clipboard/`, `shelf/` |
+| Notifications from other apps | Requires integration | Windows allows this only for a signed package |
+
+## Across the app
+| Requirement | Status | Where / gap |
+|---|---|---|
+| Reduced motion | Partially implemented | Follows Windows' animation setting in some places |
+| Battery-saving mode | Missing | |
+| No product name or logo | Partially implemented | Gone from the app; remains in the installer |
+| Installer, certificate, signing | Missing | An installer exists in `setup/` but is switched off |

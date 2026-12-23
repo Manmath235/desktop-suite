@@ -21,7 +21,7 @@ Audit date: 2026-12-23. Base: imported 0.4.1 source preview.
 | Island | Expand/collapse, media, popups (volume, mic, brightness, Bluetooth, caps lock), coding activity, timer, calendar reminders | Usage and charging live only in the WPF companion; notification mirroring is stubbed (`src/setup/identity.rs`) |
 | Dock | Zoom, pins, drag, previews, jump lists, auto-hide, watchdog restore | Separate launch animation; custom icon packs |
 | Top bar | Small WPF strip (time, battery, buttons) | Wi-Fi, Bluetooth, CPU, RAM, media; configurable content; should be native |
-| AI | Hooks, session states, build/test summaries, one-time review dialog, Codex quota records | Claude quota has no supported local source; usage not in the island; Codex hook events unverified |
+| AI | Hooks, session states, build/test summaries, one-time review dialog, Codex quota records | Claude Code hands its 5-hour and weekly limits to its status line command, not used yet; usage not in the island; Codex hook events unverified |
 | Pet | WPF shape with bob animation | Reactions to AI activity and completion, customisation, size |
 | System animations | Volume, brightness, Bluetooth popups; charging card; window snap tween | Low-battery alert, device indicators. Global open/close/minimise animation needs invasive hooks: not planned |
 | Control centre | Native quick controls | Verify on hardware |
@@ -49,7 +49,7 @@ Audit date: 2026-12-23. Base: imported 0.4.1 source preview.
 8. **Test and report**: functional, DPI, multi-monitor, recovery, performance.
 
 ## Limits to expect
-- Claude subscription limits are shown as unavailable unless a supported source appears.
+- Claude 5-hour and weekly limits come from Claude Code's status line (https://code.claude.com/docs/en/statusline): Pro, Max and Ultra plans only, and only after the first reply in a session. Reading them needs an opt-in entry in the Claude Code settings that keeps any status line already there. Otherwise they are shown as unavailable.
 - A self-signed certificate does not remove SmartScreen reputation warnings for other people.
 - Google Drive needs your own OAuth client, and a Workspace admin may block it.
 - Some tests need you: plugging in power, a second monitor, Google sign-in.

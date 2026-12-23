@@ -24,6 +24,7 @@ mod monitors;
 mod music;
 mod net;
 mod panels;
+mod pet;
 mod settings;
 mod shelf;
 mod setup;

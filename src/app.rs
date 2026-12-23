@@ -577,6 +577,7 @@ impl App {
         };
         app.resize_content()?;
         taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
+        crate::pet::sync(&app.cfg.current, &app.dev, &app.tx);
         app.update_foreground_watch();
         app.presence = app.compute_presence();
         app.place(app.rest_size(), false)?;
@@ -840,6 +841,9 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
+        if matches!(k, PopupKind::Timer { .. }) {
+            crate::pet::timer_ended();
+        }
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);
@@ -1607,6 +1611,7 @@ impl App {
 
     pub fn on_event(&mut self, e: AppEvent) {
         taskbar::on_event(&e);
+        crate::pet::on_event(&e);
         // The Quick Controls tab shows these too.
         if matches!(e, AppEvent::Volume { .. } | AppEvent::MicMuted(_) | AppEvent::Brightness(_)) {
             self.route_to_panels(&e);
@@ -1801,6 +1806,7 @@ impl App {
         self.tray.set_visible(tray_visible(&self.cfg.current));
         let cfg = &self.cfg.current;
         taskbar::sync(cfg, &self.dev, &self.tx);
+        crate::pet::sync(cfg, &self.dev, &self.tx);
         let new_order = panel_ids(cfg);
         let old_order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         if new_order != old_order {
@@ -2028,6 +2034,7 @@ impl App {
             TrayCommand::Restart => self.restart(),
             TrayCommand::Quit => self.quit(),
             TrayCommand::Update => self.install_update(),
+            TrayCommand::TogglePet => crate::pet::toggle(),
             TrayCommand::ShowWindowsTaskbar | TrayCommand::UseAsterDockTaskbar => {
                 let enabled = cmd == TrayCommand::UseAsterDockTaskbar;
                 let value = if enabled { "true" } else { "false" };
@@ -2733,6 +2740,7 @@ impl App {
 
 impl Drop for App {
     fn drop(&mut self) {
+        crate::pet::shutdown();
         taskbar::shutdown();
         tools::convert::end();
         foreground::stop();

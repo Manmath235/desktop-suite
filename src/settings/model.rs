@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, VerticalAlign, with_panel};
+use crate::config::{Backdrop, PetLook, PetPace, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, VerticalAlign, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
@@ -509,6 +509,39 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Size"), k!("How thick the dock is"), slider("taskbar", "height", 32.0, 72.0, 2.0, "", |c| c.taskbar.height_dip())),
                 row(k!("Icon size"), k!("How large the app icons are"), slider("taskbar", "icons", 100.0, 150.0, 10.0, "%", |c| c.taskbar.icons.clamp(100.0, 150.0))),
                 row(k!("Gap from edge"), k!("Space between an island dock and the screen edge"), slider("taskbar", "gap", 0.0, 24.0, 1.0, "", |c| c.taskbar.gap.clamp(0.0, 24.0))),
+            ],
+        },
+        Page {
+            title: k!("Desktop pet"),
+            glyph: '\u{E76E}',
+            subtitle: k!("A small companion that lives on the desktop"),
+            colour: Rgba(0x9B, 0x7B, 0xF2, 0xFF),
+            rows: vec![
+                row(k!("Show the pet"), k!("Drag it anywhere. It hides while something is full screen."), toggle("pet", "enabled", |c| c.pet.enabled)),
+                row(
+                    k!("Appearance"),
+                    "",
+                    Control::Choice {
+                        table: "pet",
+                        key: "look",
+                        options: &[("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
+                        get: |c| PetLook::name(c.pet.look),
+                    },
+                ),
+                row(k!("Size"), "", slider("pet", "size", 60.0, 180.0, 10.0, "%", |c| c.pet.percent())),
+                row(k!("Walk around"), k!("Off: it stays where you put it"), toggle("pet", "roam", |c| c.pet.roam)).apart(),
+                row(
+                    k!("Liveliness"),
+                    k!("How often it finds something to do"),
+                    Control::Choice {
+                        table: "pet",
+                        key: "pace",
+                        options: &[("calm", k!("Calm")), ("normal", k!("Normal")), ("lively", k!("Lively"))],
+                        get: |c| PetPace::name(c.pet.pace),
+                    },
+                ),
+                row(k!("React to what happens"), k!("Charger, low battery, coding agents and a finished timer"), toggle("pet", "reactions", |c| c.pet.reactions)),
+                row(k!("Click through it"), k!("Clicks go to what is behind it, so it can't be moved"), toggle("pet", "click_through", |c| c.pet.click_through)),
             ],
         },
         Page {

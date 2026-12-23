@@ -144,7 +144,7 @@ fn present(idle: u32, playing: bool) -> bool {
     idle < AWAY_MS || playing
 }
 
-fn idle_ms() -> u32 {
+pub fn idle_ms() -> u32 {
     let mut i = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
     if unsafe { GetLastInputInfo(&mut i) }.as_bool() { unsafe { GetTickCount() }.wrapping_sub(i.dwTime) } else { 0 }
 }

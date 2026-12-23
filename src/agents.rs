@@ -111,7 +111,8 @@ fn collect(dir: &std::path::Path, time: u64) -> Vec<Session> {
     sessions
 }
 
-fn watch(tx: EventSender) -> Sender<()> {
+/// Tells of every change until the answer is dropped.
+pub fn watch(tx: EventSender) -> Sender<()> {
     let (stop, rx) = mpsc::channel();
     std::thread::spawn(move || {
         let mut previous = vec![];

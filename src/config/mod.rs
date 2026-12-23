@@ -869,6 +869,77 @@ impl WallpapersCfg {
     }
 }
 
+/// What the desktop pet looks like.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum PetLook {
+    #[default]
+    Planet,
+    Comet,
+    Cat,
+    Sprout,
+}
+
+impl PetLook {
+    pub fn name(self) -> &'static str {
+        match self {
+            PetLook::Planet => "planet",
+            PetLook::Comet => "comet",
+            PetLook::Cat => "cat",
+            PetLook::Sprout => "sprout",
+        }
+    }
+}
+
+/// How often the pet finds something to do.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum PetPace {
+    Calm,
+    #[default]
+    Normal,
+    Lively,
+}
+
+impl PetPace {
+    pub fn name(self) -> &'static str {
+        match self {
+            PetPace::Calm => "calm",
+            PetPace::Normal => "normal",
+            PetPace::Lively => "lively",
+        }
+    }
+}
+
+/// The desktop pet (src/pet).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PetCfg {
+    pub enabled: bool,
+    pub look: PetLook,
+    /// Percent of its usual size.
+    pub size: f32,
+    /// Walks about by itself.
+    pub roam: bool,
+    /// Reacts to the charger, the battery, coding agents and the timer.
+    pub reactions: bool,
+    pub pace: PetPace,
+    /// Clicks always go to what is behind it.
+    pub click_through: bool,
+}
+
+impl PetCfg {
+    pub fn percent(&self) -> f32 {
+        self.size.clamp(60.0, 180.0)
+    }
+}
+
+impl Default for PetCfg {
+    fn default() -> Self {
+        Self { enabled: true, look: PetLook::default(), size: 100.0, roam: true, reactions: true, pace: PetPace::default(), click_through: false }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PreviewCfg {
@@ -937,6 +1008,7 @@ pub struct Config {
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
+    pub pet: PetCfg,
 }
 
 impl Default for Config {
@@ -961,6 +1033,7 @@ impl Default for Config {
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
+            pet: PetCfg::default(),
         };
         c.add_builtin_themes();
         c
