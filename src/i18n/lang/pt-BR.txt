@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	A ilha fechada co
 Song title on the closed island	Título da música na ilha fechada
 Wider while music plays, with the title and artist beside the cover	Mais larga enquanto toca música, com o título e o artista ao lado da capa
 Windows go under the dock	Janelas passam sob o dock
+Glass beside the dock	Vidro ao lado do dock
+With Auto-hide off: the rest of its edge is glass too	Com Ocultar automaticamente desativado: o resto da borda também é de vidro
 With Auto-hide off: maximised windows fill the screen	Com Ocultar automaticamente desativado: janelas maximizadas ocupam a tela inteira
 Line on Show desktop	Linha no Mostrar área de trabalho
 Without it, the strip lights up only under the pointer	Sem ela, a faixa só se acende sob o ponteiro

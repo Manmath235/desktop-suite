@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	Die geschlossene 
 Song title on the closed island	Songtitel auf der geschlossenen Insel
 Wider while music plays, with the title and artist beside the cover	Breiter, solange Musik läuft, mit Titel und Interpret neben dem Cover
 Windows go under the dock	Fenster reichen unter das Dock
+Glass beside the dock	Glas neben dem Dock
+With Auto-hide off: the rest of its edge is glass too	Ohne automatisches Ausblenden: der Rest des Randes ist auch aus Glas
 With Auto-hide off: maximised windows fill the screen	Ohne automatisches Ausblenden: maximierte Fenster füllen den ganzen Bildschirm
 Line on Show desktop	Linie bei Desktop anzeigen
 Without it, the strip lights up only under the pointer	Ohne sie leuchtet der Streifen nur unter dem Zeiger auf

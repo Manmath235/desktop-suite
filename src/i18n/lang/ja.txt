@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	閉じたアイ�
 Song title on the closed island	閉じたアイランドに曲名を表示
 Wider while music plays, with the title and artist beside the cover	音楽の再生中は幅を広げ、ジャケットの横に曲名とアーティストを表示
 Windows go under the dock	ウィンドウをドックの下まで広げる
+Glass beside the dock	ドックの横もガラスにする
+With Auto-hide off: the rest of its edge is glass too	自動的に隠すがオフのとき: 端の残りの部分もガラスになります
 With Auto-hide off: maximised windows fill the screen	自動的に隠すがオフのとき: 最大化したウィンドウが画面全体に広がります
 Line on Show desktop	デスクトップの表示の線
 Without it, the strip lights up only under the pointer	オフにすると、ポインターを合わせたときだけ光ります
