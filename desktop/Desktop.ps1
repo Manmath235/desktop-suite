@@ -91,27 +91,37 @@ function Show-Pet {
  $pet.Content.Padding='8'
  $stack=New-Object Windows.Controls.StackPanel;$stack.HorizontalAlignment='Center'
  $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=93
- # Original small celestial companion; vector shapes, no copied mascot assets.
- # Fixed colors, not the palette's: a dark rim, a bright body and a red hat stay visible on every theme.
- $dark=Brush '#06122E'
- $rim=New-Object Windows.Shapes.Ellipse;$rim.Width=58;$rim.Height=58;$rim.Fill=$dark;[Windows.Controls.Canvas]::SetLeft($rim,13);[Windows.Controls.Canvas]::SetTop($rim,28);[void]$canvas.Children.Add($rim)
- $skin=New-Object Windows.Media.RadialGradientBrush;$skin.GradientOrigin='0.3,0.25'
- foreach($stop in @(@('#E8FFFF',0),@('#1FCFF5',0.5),@('#0A55D0',1))){$skin.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.ColorConverter]::ConvertFromString($stop[0]),$stop[1]))}
- $script:petOrb=New-Object Windows.Shapes.Ellipse;$petOrb.Width=54;$petOrb.Height=54;$petOrb.Fill=$skin;[Windows.Controls.Canvas]::SetLeft($petOrb,15);[Windows.Controls.Canvas]::SetTop($petOrb,30);[void]$canvas.Children.Add($petOrb)
- foreach($x in @(31,49)){$eye=New-Object Windows.Shapes.Ellipse;$eye.Width=5;$eye.Height=8;$eye.Fill=$dark;[Windows.Controls.Canvas]::SetLeft($eye,$x);[Windows.Controls.Canvas]::SetTop($eye,52);[void]$canvas.Children.Add($eye)}
- # The hat has the shape of the native pet's (hat in src/pet/draw.rs), scaled to this orb.
- $place=[Windows.Media.MatrixTransform]::new(0.82,0,0,0.82,42,35)
+ # Original small companion in the native pet's shapes (src/pet/draw.rs); no copied mascot assets.
+ # Fixed colors, not the palette's: it stays visible on every theme.
+ $fills=@{}
+ foreach($g in @(@('skin','0.37,0.29','#A48BFF','#6A45F0','#3A1CB0'),@('felt','0.5,0.15','#FF5E62','#E3182F','#A00A22'))){
+  $fill=New-Object Windows.Media.RadialGradientBrush;$fill.GradientOrigin=$g[1];$fill.RadiusX=0.65;$fill.RadiusY=0.7
+  foreach($n in 0..2){$fill.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.ColorConverter]::ConvertFromString($g[$n+2]),$n/2))}
+  $fills[$g[0]]=$fill
+ }
+ $place=New-Object Windows.Media.MatrixTransform 0.78,0,0,0.78,42,87
+ $hat=New-Object Windows.Media.TransformGroup
+ foreach($step in @((New-Object Windows.Media.ScaleTransform 0.88,0.88),(New-Object Windows.Media.RotateTransform -7),(New-Object Windows.Media.TranslateTransform 1,-56),$place)){$hat.Children.Add($step)}
+ # Shape, fill, stroke, stroke width, part of the hat.
  foreach($part in @(
-  @('M37.5,65 C40,68.5 44,68.5 46.5,65',$null,'#06122E',2,$false),
-  @('M-20,0 C-20,-8 -19,-15 -17,-22 C-19,-26 -24,-26 -30,-19 C-29,-30 -19,-37 -8,-37 C8,-38 20,-20 20,0 C7,4 -7,4 -20,0 Z','#E0142C','#4A0412',2,$true),
-  @('M-21,0 C-8,4.5 8,4.5 21,0',$null,'#B4C0D8',11,$true),
-  @('M-21,-0.6 C-8,3.9 8,3.9 21,-0.6',$null,'#FFFFFF',8.6,$true),
-  @('M-31,-16 L-31,-16.01',$null,'#B4C0D8',12.8,$true),
-  @('M-31.4,-16.6 L-31.4,-16.61',$null,'#FFFFFF',10.4,$true)
+  @('F1 M-22,-2.5 a9,5.6 0 1 0 18,0 a9,5.6 0 1 0 -18,0 Z M4,-2.5 a9,5.6 0 1 0 18,0 a9,5.6 0 1 0 -18,0 Z','#3A1CB0','#1B0E4A',3.6,$false),
+  @('M0,-66 C19,-66 33,-53 35,-30 C37,-9 22,0 0,0 C-22,0 -37,-9 -35,-30 C-33,-53 -19,-66 0,-66 Z','skin','#1B0E4A',3.6,$false),
+  @('M0,-46 C7,-54 28,-52 28.5,-32 C29,-15 14,-11 0,-11 C-14,-11 -29,-15 -28.5,-32 C-28,-52 -7,-54 0,-46 Z','#FFF6E6',$null,0,$false),
+  @('M-17.8,-32 a5.3,7 0 1 0 10.6,0 a5.3,7 0 1 0 -10.6,0 Z M7.2,-32 a5.3,7 0 1 0 10.6,0 a5.3,7 0 1 0 -10.6,0 Z','#1B0E4A',$null,0,$false),
+  @('M-16.3,-35 a2.2,2.4 0 1 0 4.4,0 a2.2,2.4 0 1 0 -4.4,0 Z M-11.8,-28.8 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 Z M8.7,-35 a2.2,2.4 0 1 0 4.4,0 a2.2,2.4 0 1 0 -4.4,0 Z M13.2,-28.8 a1.1,1.1 0 1 0 2.2,0 a1.1,1.1 0 1 0 -2.2,0 Z','#FFFFFF',$null,0,$false),
+  @('M-25.1,-23 a4.6,2.9 0 1 0 9.2,0 a4.6,2.9 0 1 0 -9.2,0 Z M15.9,-23 a4.6,2.9 0 1 0 9.2,0 a4.6,2.9 0 1 0 -9.2,0 Z','#99FF7F9E',$null,0,$false),
+  @('M-4,-25 C-2.4,-20.8 2.4,-20.8 4,-25',$null,'#1B0E4A',2.1,$false),
+  @('M-25,1 C-26,-10 -24,-18 -20,-24 C-25,-27 -31,-24 -35,-15 C-41,-27 -28,-41 -10,-40 C12,-39 26,-20 26,1 C9,7 -9,7 -25,1 Z','felt','#5A0616',3.6,$true),
+  @('M-20,-24 C-15,-29 -9,-30 -4,-28',$null,'#CC8E0A20',1.8,$true),
+  @('M2,-33 C10,-29 15,-23 17,-16',$null,'#BFFF9A98',3,$true),
+  @('F1 M-31.8,0.1 a6.8,6.8 0 1 0 13.6,0 a6.8,6.8 0 1 0 -13.6,0 Z M-24.6,2.6 a7.6,7.6 0 1 0 15.2,0 a7.6,7.6 0 1 0 -15.2,0 Z M-16.5,4.2 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 Z M-8.2,4.6 a8.2,8.2 0 1 0 16.4,0 a8.2,8.2 0 1 0 -16.4,0 Z M0.5,4.2 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 Z M9.4,2.6 a7.6,7.6 0 1 0 15.2,0 a7.6,7.6 0 1 0 -15.2,0 Z M18.2,0.1 a6.8,6.8 0 1 0 13.6,0 a6.8,6.8 0 1 0 -13.6,0 Z M-44.4,-11.5 a8.4,8.4 0 1 0 16.8,0 a8.4,8.4 0 1 0 -16.8,0 Z','#8E9BBB',$null,0,$true),
+  @('F1 M-30.6,-0.5 a5.6,5.6 0 1 0 11.2,0 a5.6,5.6 0 1 0 -11.2,0 Z M-23.4,2 a6.4,6.4 0 1 0 12.8,0 a6.4,6.4 0 1 0 -12.8,0 Z M-15.3,3.6 a6.8,6.8 0 1 0 13.6,0 a6.8,6.8 0 1 0 -13.6,0 Z M-7,4 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 Z M1.7,3.6 a6.8,6.8 0 1 0 13.6,0 a6.8,6.8 0 1 0 -13.6,0 Z M10.6,2 a6.4,6.4 0 1 0 12.8,0 a6.4,6.4 0 1 0 -12.8,0 Z M19.4,-0.5 a5.6,5.6 0 1 0 11.2,0 a5.6,5.6 0 1 0 -11.2,0 Z M-43.2,-12 a7.2,7.2 0 1 0 14.4,0 a7.2,7.2 0 1 0 -14.4,0 Z','#DCE4F3',$null,0,$true),
+  @('F1 M-30.09,-1.6 a4.59,4.48 0 1 0 9.18,0 a4.59,4.48 0 1 0 -9.18,0 Z M-22.75,0.9 a5.25,5.12 0 1 0 10.5,0 a5.25,5.12 0 1 0 -10.5,0 Z M-14.58,2.5 a5.58,5.44 0 1 0 11.15,0 a5.58,5.44 0 1 0 -11.15,0 Z M-6.24,2.9 a5.74,5.6 0 1 0 11.48,0 a5.74,5.6 0 1 0 -11.48,0 Z M2.42,2.5 a5.58,5.44 0 1 0 11.15,0 a5.58,5.44 0 1 0 -11.15,0 Z M11.25,0.9 a5.25,5.12 0 1 0 10.5,0 a5.25,5.12 0 1 0 -10.5,0 Z M19.91,-1.6 a4.59,4.48 0 1 0 9.18,0 a4.59,4.48 0 1 0 -9.18,0 Z M-42.4,-13.1 a5.7,5.6 0 1 0 11.4,0 a5.7,5.6 0 1 0 -11.4,0 Z','#FFFFFF',$null,0,$true)
  )){
-  $path=New-Object Windows.Shapes.Path;$path.Data=[Windows.Media.Geometry]::Parse($part[0]);if($part[1]){$path.Fill=Brush $part[1]}
-  $path.Stroke=Brush $part[2];$path.StrokeThickness=$part[3];$path.StrokeStartLineCap='Round';$path.StrokeEndLineCap='Round';$path.StrokeLineJoin='Round'
-  if($part[4]){$path.RenderTransform=$place};[void]$canvas.Children.Add($path)
+  $path=New-Object Windows.Shapes.Path;$path.Data=[Windows.Media.Geometry]::Parse($part[0])
+  if($part[1]){$path.Fill=$(if($fills.ContainsKey($part[1])){$fills[$part[1]]}else{Brush $part[1]})}
+  if($part[2]){$path.Stroke=Brush $part[2];$path.StrokeThickness=$part[3];$path.StrokeStartLineCap='Round';$path.StrokeEndLineCap='Round';$path.StrokeLineJoin='Round'}
+  $path.RenderTransform=$(if($part[4]){$hat}else{$place});[void]$canvas.Children.Add($path)
  }
  $star=New-Label '+' 19;$star.Foreground=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($star,68);[Windows.Controls.Canvas]::SetTop($star,8);[void]$canvas.Children.Add($star)
  $script:petMood=New-Label 'Orbit | idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack

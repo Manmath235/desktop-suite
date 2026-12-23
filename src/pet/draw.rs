@@ -45,10 +45,10 @@ struct Colours {
 fn colours(look: PetLook) -> Colours {
     let c = |light, mid, deep, face, extra| Colours { light, mid, deep, face, extra };
     match look {
-        PetLook::Planet => c(Rgba(0xE8, 0xFF, 0xFF, 0xFF), Rgba(0x1F, 0xCF, 0xF5, 0xFF), Rgba(0x0A, 0x55, 0xD0, 0xFF), Rgba(0x06, 0x12, 0x2E, 0xFF), Rgba(0xFF, 0xE1, 0x4D, 0xFF)),
-        PetLook::Comet => c(Rgba(0xFF, 0xE6, 0xF8, 0xFF), Rgba(0xFF, 0x4F, 0xC0, 0xFF), Rgba(0xA0, 0x12, 0x8F, 0xFF), Rgba(0x2E, 0x06, 0x30, 0xFF), GOLD),
-        PetLook::Cat => c(Rgba(0xFF, 0xF1, 0xD2, 0xFF), Rgba(0xFF, 0x9A, 0x2E, 0xFF), Rgba(0xC2, 0x48, 0x00, 0xFF), Rgba(0x2A, 0x0F, 0x00, 0xFF), Rgba(0xFF, 0x9E, 0xBA, 0xFF)),
-        PetLook::Sprout => c(Rgba(0xF2, 0xFF, 0xC8, 0xFF), Rgba(0x62, 0xE0, 0x3A, 0xFF), Rgba(0x0C, 0x86, 0x3C, 0xFF), Rgba(0x04, 0x30, 0x1A, 0xFF), Rgba(0x2F, 0xBF, 0x4F, 0xFF)),
+        PetLook::Planet => c(Rgba(0xA4, 0x8B, 0xFF, 0xFF), Rgba(0x6A, 0x45, 0xF0, 0xFF), Rgba(0x3A, 0x1C, 0xB0, 0xFF), Rgba(0x1B, 0x0E, 0x4A, 0xFF), Rgba(0xFF, 0xD8, 0x4D, 0xFF)),
+        PetLook::Comet => c(Rgba(0xFF, 0x9B, 0xE0, 0xFF), Rgba(0xF0, 0x37, 0x9F, 0xFF), Rgba(0xA0, 0x10, 0x6E, 0xFF), Rgba(0x3A, 0x06, 0x30, 0xFF), GOLD),
+        PetLook::Cat => c(Rgba(0xFF, 0xC4, 0x6B, 0xFF), Rgba(0xFF, 0x8A, 0x1F, 0xFF), Rgba(0xC2, 0x4E, 0x00, 0xFF), Rgba(0x3A, 0x15, 0x00, 0xFF), Rgba(0xFF, 0xA3, 0xB8, 0xFF)),
+        PetLook::Sprout => c(Rgba(0x8F, 0xEF, 0xA0, 0xFF), Rgba(0x22, 0xB4, 0x5A, 0xFF), Rgba(0x08, 0x70, 0x3A, 0xFF), Rgba(0x03, 0x2A, 0x18, 0xFF), Rgba(0x7B, 0xE0, 0x4A, 0xFF)),
     }
 }
 
@@ -256,123 +256,151 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
         let mid = -BODY;
         behind(i, look, &c, pose, t);
         feet(i, &c, pose, t);
-        // The body: lit from the upper left, with a thin dark rim.
-        i.dot(0.0, mid, BODY + RIM, BODY + RIM, c.face);
-        let shading = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
-        i.oval(0.0, mid, BODY, BODY, i.shaded((0.0, mid), BODY * 1.12, (-BODY * 0.38, -BODY * 0.46), &shading, 1.0));
-        i.within(stand(1.0, 0.62, -28.0, -BODY * 0.42, top + BODY * 0.42), |i| i.dot(0.0, 0.0, BODY * 0.26, BODY * 0.26, faded(WHITE, 0.42)));
+        // The body: a chubby drop, lit from the upper left, with a dark rim.
+        let body = [
+            [(19.0, top), (33.0, -53.0), (35.0, -30.0)],
+            [(37.0, -9.0), (22.0, 0.0), (0.0, 0.0)],
+            [(-22.0, 0.0), (-37.0, -9.0), (-35.0, -30.0)],
+            [(-33.0, -53.0), (-19.0, top), (0.0, top)],
+        ];
+        let shading = [(0.0, c.light), (0.45, c.mid), (1.0, c.deep)];
+        i.line((0.0, top), &body, 2.0 * RIM, c.face);
+        i.fill((0.0, top), &body, i.shaded((0.0, mid), 46.0, (-12.0, -14.0), &shading, 1.0));
+        // The pale mask makes the eyes readable at the pet's small size.
+        let mask = [
+            [(7.0, -54.0), (28.0, -52.0), (28.5, -32.0)],
+            [(29.0, -15.0), (14.0, -11.0), (0.0, -11.0)],
+            [(-14.0, -11.0), (-29.0, -15.0), (-28.5, -32.0)],
+            [(-28.0, -52.0), (-7.0, -54.0), (0.0, -46.0)],
+        ];
+        let cream = [(0.0, WHITE), (0.6, Rgba(0xFF, 0xF6, 0xE6, 0xFF)), (1.0, Rgba(0xF6, 0xDF, 0xC8, 0xFF))];
+        i.fill((0.0, -46.0), &mask, i.shaded((0.0, -32.0), 34.0, (-6.0, -10.0), &cream, 1.0));
         face(i, &c, pose, m, look);
-        before(i, look, &c, pose, t);
         hat(i, t);
+        before(i, look, &c, pose, t);
     });
     around(&ink, pose, t);
     if look == PetLook::Comet {
         // Its star floats beside its hat, clear of the face.
         let a = (t * 0.5).sin() * 0.4 - 0.8;
-        let (x, y) = (FOOT.0 + 8.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
+        let (x, y) = (FOOT.0 + 14.0 + a.cos() * 40.0, FOOT.1 - BODY - pose.lift - 40.0 + a.sin() * 7.0);
         ink.star(x, y, 8.5 + a.sin(), (t * 0.9).sin() * 0.4, c.extra);
     }
 }
 
-/// What is behind the body: the ring's far half, ears, tail.
+/// What is behind the body: the ring's far half, ears, tail, arms.
 fn behind(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
     match look {
         PetLook::Planet => ring(i, c, t, true),
         PetLook::Cat => {
             let wag = (t * 0.9).sin() * 7.0;
-            i.line((20.0, -10.0), &[[(44.0, -6.0), (52.0 + wag * 0.4, -24.0), (43.0 + wag, -40.0)]], 8.0, c.deep);
-            i.line((20.0, -10.0), &[[(44.0, -6.0), (52.0 + wag * 0.4, -24.0), (43.0 + wag, -40.0)]], 4.5, c.mid);
+            let tail = [[(46.0, -4.0), (54.0 + wag * 0.4, -24.0), (45.0 + wag, -40.0)]];
+            i.line((20.0, -10.0), &tail, 8.0 + 2.0 * RIM, c.face);
+            i.line((20.0, -10.0), &tail, 8.0, c.mid);
             // Ears lie down when it is sad.
             let droop = 14.0 * (-pose.smile).max(0.0);
             for side in [-1.0, 1.0] {
-                i.within(stand(side, 1.0, side * droop, side * 18.0, -55.0), |i| {
-                    i.fill((-12.0, 6.0), &[[(-8.0, -8.0), (-1.0, -20.0), (5.0, -23.0)], [(11.0, -16.0), (15.0, 2.0), (14.0, 12.0)], [(4.0, 6.0), (-4.0, 5.0), (-12.0, 6.0)]], i.plain(c.deep));
-                    i.fill((-6.0, 3.0), &[[(-4.0, -6.0), (0.0, -13.0), (4.0, -15.0)], [(8.0, -10.0), (10.0, 0.0), (9.0, 7.0)], [(4.0, 3.0), (-1.0, 3.0), (-6.0, 3.0)]], i.plain(c.extra));
+                i.within(stand(side, 1.0, side * (18.0 + droop), side * 28.0, -50.0), |i| {
+                    let ear = [[(-9.0, -8.0), (-2.0, -19.0), (4.0, -22.0)], [(11.0, -16.0), (15.0, 2.0), (14.0, 12.0)], [(4.0, 6.0), (-4.0, 5.0), (-12.0, 6.0)]];
+                    i.line((-12.0, 6.0), &ear, 2.0 * RIM, c.face);
+                    i.fill((-12.0, 6.0), &ear, i.plain(c.mid));
+                    i.fill((-5.0, 3.0), &[[(-3.0, -6.0), (0.0, -12.0), (4.0, -14.0)], [(8.0, -10.0), (10.0, 0.0), (9.0, 7.0)], [(4.0, 3.0), (-1.0, 3.0), (-5.0, 3.0)]], i.plain(c.extra));
                 });
             }
         }
         PetLook::Comet | PetLook::Sprout => {}
     }
+    // The ring is in the way of the planet's arms.
+    if look != PetLook::Planet {
+        for side in [-1.0, 1.0] {
+            i.within(stand(1.0, 1.0, side * (-28.0 - 5.0 * pose.steps * (t * 9.0).sin()), side * 34.0, -20.0), |i| {
+                i.dot(0.0, 0.0, 5.0 + RIM, 8.0 + RIM, c.face);
+                i.dot(0.0, 0.0, 5.0, 8.0, c.mid);
+            });
+        }
+    }
 }
 
-/// What is in front of the body: the ring's near half, whiskers, leaves.
+/// What is in front of the body: the ring's near half, a sprig on the hat.
 fn before(i: &Ink, look: PetLook, c: &Colours, pose: &Pose, t: f32) {
     match look {
         PetLook::Planet => ring(i, c, t, false),
-        PetLook::Cat => {
-            for side in [-1.0, 1.0] {
-                for (y, tilt) in [(-26.0, 2.0), (-21.0, -2.0)] {
-                    i.line((side * 20.0, y), &[[(side * 26.0, y - tilt * 0.4), (side * 32.0, y - tilt), (side * 37.0, y - tilt * 1.4)]], 1.2, faded(c.light, 0.85));
-                }
-            }
-        }
         PetLook::Sprout => {
-            let sway = (t * 1.3).sin() * 5.0 - 8.0 * (-pose.smile).max(0.0);
-            i.within(stand(1.0, 1.0, sway, 0.0, -2.0 * BODY + 2.0), |i| {
-                i.line((0.0, 0.0), &[[(0.0, -5.0), (1.0, -9.0), (0.0, -13.0)]], 3.0, c.deep);
+            let sway = 20.0 + (t * 1.3).sin() * 5.0 + 8.0 * (-pose.smile).max(0.0);
+            i.within(stand(0.8, 0.8, sway, 17.0, -50.0), |i| {
                 for side in [-1.0, 1.0] {
-                    i.fill((0.0, -12.0), &[[(side * 3.0, -25.0), (side * 15.0, -28.0), (side * 22.0, -24.0)], [(side * 19.0, -13.0), (side * 9.0, -7.0), (0.0, -12.0)]], i.plain(if side < 0.0 { c.extra } else { c.mid }));
+                    let leaf = [[(side * 3.0, -25.0), (side * 15.0, -28.0), (side * 22.0, -24.0)], [(side * 19.0, -13.0), (side * 9.0, -7.0), (0.0, -12.0)]];
+                    i.line((0.0, -12.0), &leaf, 2.0 * RIM, c.face);
+                    i.fill((0.0, -12.0), &leaf, i.plain(if side < 0.0 { c.extra } else { c.mid }));
                 }
             });
         }
-        PetLook::Comet => {}
+        PetLook::Comet | PetLook::Cat => {}
     }
 }
 
 /// A Christmas hat. Its tip hangs to the left: the signs for the charger, a
 /// waiting agent and sleep are on the right.
 fn hat(i: &Ink, t: f32) {
-    let edge = Rgba(0x4A, 0x04, 0x12, 0xFF);
-    let fur = Rgba(0xB4, 0xC0, 0xD8, 0xFF);
-    i.within(stand(1.0, 1.0, (t * 1.1).sin() * 1.5, 0.0, -BODY * 2.0 + 6.0), |i| {
-        let from = (-20.0, 0.0);
+    let edge = Rgba(0x5A, 0x06, 0x16, 0xFF);
+    let (rim, fur) = (Rgba(0x8E, 0x9B, 0xBB, 0xFF), Rgba(0xDC, 0xE4, 0xF3, 0xFF));
+    i.within(stand(0.88, 0.88, -7.0 + (t * 1.1).sin() * 1.5, 1.0, -56.0), |i| {
+        let from = (-25.0, 1.0);
         let cone = [
-            [(-20.0, -8.0), (-19.0, -15.0), (-17.0, -22.0)],
-            [(-19.0, -26.0), (-24.0, -26.0), (-30.0, -19.0)],
-            [(-29.0, -30.0), (-19.0, -37.0), (-8.0, -37.0)],
-            [(8.0, -38.0), (20.0, -20.0), (20.0, 0.0)],
-            [(7.0, 4.0), (-7.0, 4.0), (-20.0, 0.0)],
+            [(-26.0, -10.0), (-24.0, -18.0), (-20.0, -24.0)],
+            [(-25.0, -27.0), (-31.0, -24.0), (-35.0, -15.0)],
+            [(-41.0, -27.0), (-28.0, -41.0), (-10.0, -40.0)],
+            [(12.0, -39.0), (26.0, -20.0), (26.0, 1.0)],
+            [(9.0, 7.0), (-9.0, 7.0), (-25.0, 1.0)],
         ];
         i.line(from, &cone, 2.0 * RIM, edge);
-        let red = [(0.0, Rgba(0xFF, 0x5A, 0x5F, 0xFF)), (0.45, Rgba(0xE0, 0x14, 0x2C, 0xFF)), (1.0, Rgba(0x96, 0x08, 0x20, 0xFF))];
-        i.fill(from, &cone, i.shaded((0.0, -16.0), 30.0, (-6.0, -12.0), &red, 1.0));
-        let band = [[(-8.0, 4.5), (8.0, 4.5), (21.0, 0.0)]];
-        i.line((-21.0, 0.0), &band, 11.0, fur);
-        i.line((-21.0, -0.6), &[[(-8.0, 3.9), (8.0, 3.9), (21.0, -0.6)]], 8.6, WHITE);
-        i.dot(-31.0, -16.0, 6.4, 6.4, fur);
-        i.dot(-31.4, -16.6, 5.2, 5.2, WHITE);
+        let red = [(0.0, Rgba(0xFF, 0x5E, 0x62, 0xFF)), (0.5, Rgba(0xE3, 0x18, 0x2F, 0xFF)), (1.0, Rgba(0xA0, 0x0A, 0x22, 0xFF))];
+        i.fill(from, &cone, i.shaded((-2.0, -16.0), 36.0, (2.0, -14.0), &red, 1.0));
+        // A fold where the tip hangs over, and a soft light.
+        i.line((-20.0, -24.0), &[[(-15.0, -29.0), (-9.0, -30.0), (-4.0, -28.0)]], 1.8, faded(Rgba(0x8E, 0x0A, 0x20, 0xFF), 0.8));
+        i.line((2.0, -33.0), &[[(10.0, -29.0), (15.0, -23.0), (17.0, -16.0)]], 3.0, faded(Rgba(0xFF, 0x9A, 0x98, 0xFF), 0.75));
+        // Fur: tufts in a row, all of a layer before the next one.
+        let tufts = [(-25.0, -0.5, 5.6), (-17.0, 2.0, 6.4), (-8.5, 3.6, 6.8), (0.0, 4.0, 7.0), (8.5, 3.6, 6.8), (17.0, 2.0, 6.4), (25.0, -0.5, 5.6)];
+        tufts.iter().for_each(|&(x, y, r)| i.dot(x, y + 0.6, r + 1.2, r + 1.2, rim));
+        tufts.iter().for_each(|&(x, y, r)| i.dot(x, y, r, r, fur));
+        tufts.iter().for_each(|&(x, y, r)| i.dot(x - 0.5, y - 1.1, r * 0.82, r * 0.8, WHITE));
+        i.dot(-36.0, -11.5, 8.4, 8.4, rim);
+        i.dot(-36.0, -12.0, 7.2, 7.2, fur);
+        i.dot(-36.7, -13.1, 5.7, 5.6, WHITE);
     });
 }
 
 fn ring(i: &Ink, c: &Colours, t: f32, far: bool) {
     let (from, curves) = half(BODY * 1.48, BODY * 0.30, far);
-    i.within(stand(1.0, 1.0, -9.0 + (t * 0.8).sin() * 2.5, 0.0, -BODY * 0.86), |i| {
-        i.line(from, &curves, 5.6, faded(c.face, if far { 0.7 } else { 0.95 }));
-        i.line(from, &curves, 2.8, if far { faded(c.extra, 0.75) } else { c.extra });
+    // Low enough to pass under the mouth.
+    i.within(stand(1.0, 1.0, -9.0 + (t * 0.8).sin() * 2.5, 0.0, -BODY * 0.60), |i| {
+        i.line(from, &curves, 3.4 + 1.7 * RIM, c.face);
+        i.line(from, &curves, 3.4, if far { Rgba(0xD9, 0xA9, 0x2A, 0xFF) } else { c.extra });
     });
 }
 
 fn feet(i: &Ink, c: &Colours, pose: &Pose, t: f32) {
     let step = (t * 9.0).sin() * pose.steps;
     for (side, step) in [(-1.0, step), (1.0, -step)] {
-        i.within(stand(1.0, 1.0, step * 16.0, side * 12.0, -3.5 - step.max(0.0) * 4.0), |i| {
-            i.dot(0.0, 0.0, 8.0 + RIM, 6.2 + RIM, c.face);
-            i.dot(0.0, 0.0, 8.0, 6.2, c.deep);
-            i.dot(-0.8, -1.2, 6.2, 4.4, c.mid);
+        i.within(stand(1.0, 1.0, step * 16.0, side * 13.0, -2.5 - step.max(0.0) * 4.0), |i| {
+            i.dot(0.0, 0.0, 9.0 + RIM, 5.6 + RIM, c.face);
+            i.dot(0.0, 0.0, 9.0, 5.6, c.deep);
+            i.dot(-0.8, -1.2, 6.6, 3.6, c.mid);
         });
     }
 }
 
 fn face(i: &Ink, c: &Colours, pose: &Pose, m: &Moment, look: PetLook) {
     let (gx, gy) = (m.gaze.0 * 3.4, m.gaze.1 * 2.6);
-    let y = -BODY * 1.12 + gy;
+    let y = -32.0 + gy;
     let open = pose.eyes.clamp(0.0, 1.0) * m.blink;
     for side in [-1.0, 1.0] {
-        let x = side * 11.5 + gx;
+        let x = side * 12.5 + gx;
         if open > 0.16 {
-            let ry = 6.4 * open;
-            i.dot(x, y, 4.3, ry, c.face);
-            i.dot(x - 1.2 + m.gaze.0 * 0.6, y - ry * 0.38, 1.5, 1.6 * open, faded(WHITE, 0.95));
+            let ry = 7.0 * open;
+            i.dot(x, y, 5.3, ry, c.face);
+            i.dot(x - 1.6 + m.gaze.0 * 0.6, y - ry * 0.42, 2.2, 2.4 * open, WHITE);
+            i.dot(x + 1.8 + m.gaze.0 * 0.6, y + ry * 0.45, 1.1, 1.1 * open, WHITE);
         } else {
             // Smiling eyes are arched up, sleeping ones hang down.
             let bend = 5.4 * (2.0 * pose.joy - 1.0);
@@ -380,9 +408,12 @@ fn face(i: &Ink, c: &Colours, pose: &Pose, m: &Moment, look: PetLook) {
             i.line((x - 5.2, at), &[[(x - 2.6, at - bend), (x + 2.6, at - bend), (x + 5.2, at)]], 2.6, c.face);
         }
         let cheek = Rgba(0xFF, 0x86, 0xA8, 0xFF);
-        i.dot(side * 20.0 + gx * 0.7, y + 9.5, 4.8, 2.9, faded(cheek, 0.62 * pose.blush));
+        i.dot(side * 20.5 + gx * 0.5, y + 9.0, 4.6, 2.9, faded(cheek, 0.85 * pose.blush));
     }
-    let (mx, my) = (gx, y + 9.0);
+    let (mx, my) = (gx, y + 7.5);
+    if look == PetLook::Cat {
+        i.dot(mx, my - 2.2, 2.2, 1.5, Rgba(0xF2, 0x66, 0x8A, 0xFF));
+    }
     if pose.mouth > 0.12 {
         let (w, h) = (3.2 + 1.6 * pose.smile.max(0.0), 6.5 * pose.mouth);
         i.dot(mx, my + h * 0.4, w, h, c.face);
