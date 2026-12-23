@@ -415,14 +415,6 @@ fn rest_swell() -> f32 {
     Lens::full(0.0).swell()
 }
 
-/// How much more the dock grows under the pointer (DIP), fully in.
-const BUMP: f32 = 4.0;
-
-/// The dock's bump for `lens`, in step with its effect.
-fn bump(lens: &Lens) -> f32 {
-    BUMP * lens.swell() / Lens::full(0.0).swell()
-}
-
 /// Whether the dock, gone down to `dock`, stays in its `window`: moving a
 /// window and the glass's new place inside it reach the screen a frame
 /// apart, and the dock jumped.
@@ -781,7 +773,8 @@ impl Bar {
             desktop: scene.desktop,
             status_order: self.status_order,
         };
-        let swell = rest_swell() + bump(&self.lens);
+        // Under the pointer too, so the dock never moves with an icon.
+        let swell = rest_swell();
         let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len, swell);
@@ -806,7 +799,7 @@ impl Bar {
         if self.lens.at_rest() {
             return self.settle(dock);
         }
-        let window = self.dock_for(len, rest_swell() + BUMP);
+        let window = self.dock_for(len, rest_swell());
         self.dock = Some(dock);
         self.shrinking = false;
         if self.rect != window {
@@ -843,8 +836,10 @@ impl Bar {
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
         // It glides straight to the size its icon is growing to.
-        let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
-        let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
+        let full = self.lens.on.then(|| self.thick + rest_swell());
+        // An app's icon lifts instead; what has no body of its own is lit.
+        let lifts = full.is_some() && matches!(part, Some(BarHit::Task(_)));
+        let cell = part.filter(|_| !lifts).and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
                 Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
                 Some(t) => RectF { y: 0.0, h: t, ..*r },
@@ -1125,7 +1120,8 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     };
     let zoom = look.zoom(cell);
     if let Some(c) = back {
-        p.round_rect(highlight_rect(cell, side, zoom), HIGHLIGHT_RADIUS * zoom, c);
+        // Only the icon lifts: its background and its pill keep still.
+        p.round_rect(highlight_rect(cell, side, look.icons), HIGHLIGHT_RADIUS * look.icons, c);
     }
     let icon = centred(cell, ICON * zoom);
     match (&t.icon, &t.large) {
@@ -1141,7 +1137,7 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
     }
     if t.running {
         let c = if t.active { accent } else { theme.subtext };
-        let pill = pill_rect(cell, side, t.active, zoom);
+        let pill = pill_rect(cell, side, t.active, look.icons);
         p.round_rect(pill, PILL_THICK / 2.0, c);
     }
 }

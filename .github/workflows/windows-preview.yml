@@ -41,8 +41,8 @@ jobs:
         run: cargo test --locked --target x86_64-pc-windows-msvc config::tests
       - name: Check localization keys
         run: cargo test --locked --target x86_64-pc-windows-msvc i18n::keys
-      - name: Test the glass beside the dock
-        run: cargo test --locked --target x86_64-pc-windows-msvc taskbar::strip
+      - name: Test the dock
+        run: cargo test --locked --target x86_64-pc-windows-msvc -- taskbar::strip taskbar::lens taskbar::bar settings::model
       - name: Test the pet and keep its pictures
         if: always()
         shell: pwsh
