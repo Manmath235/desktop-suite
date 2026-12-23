@@ -461,7 +461,7 @@ pub fn run() {
         let wins = [win(ex), win(ex), win(ex | WS_EX_TRANSPARENT)];
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
         let size = read(w!("Size")).filter(|v| SIZES.iter().any(|s| s.0 == *v)).unwrap_or(62);
-        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 9, drag: None, hidden: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
+        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, hidden: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
         a.measure();
         // they come in near each other and say hello
         let mid = a.world.w * 0.62;
