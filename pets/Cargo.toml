@@ -7,3 +7,26 @@ edition = "2024"
 
 # On its own: nothing here is part of the AsterDock build.
 [workspace]
+
+[lib]
+name = "cat_dog_pets"
+
+[[bin]]
+name = "CatDogPets"
+path = "src/main.rs"
+
+[dependencies]
+miniz_oxide = { version = "0.8", features = ["with-alloc"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

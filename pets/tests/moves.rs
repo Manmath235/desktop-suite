@@ -67,3 +67,55 @@ fn paws_meet_in_a_high_five() {
     }
     assert!(met);
 }
+
+/// The user picks them up, drops, pets and orders them about at any moment.
+#[test]
+fn whole_whatever_the_user_does() {
+    for seed in 1..40 {
+        let w = 900. + 60. * seed as f32;
+        let mut a = World::new(w, seed * 31);
+        let mut r = World::new(900., seed * 7 + 1);
+        let mut since = 0;
+        let mut old: Vec<_> = a.pets.iter().map(|p| (p.x, p.y)).collect();
+        for t in 0..20 * 3600 {
+            let mut touched = false;
+            let i = (r.random() * 2.) as usize % 2;
+            match (r.random() * 1500.) as u32 {
+                0 => a.stroke(i),
+                1 => a.ask(GAMES[(r.random() * 7.) as usize]),
+                2 | 3 => {
+                    a.grab(i);
+                    for _ in 0..40 {
+                        a.carry(i, a.pets[i].x + 9., a.pets[i].y + 9.);
+                        a.tick(DT);
+                    }
+                    a.let_go(i);
+                    touched = true;
+                }
+                4 => {
+                    a.widen(w - 100. * r.random());
+                    touched = true;
+                }
+                _ => {}
+            }
+            if a.idle() {
+                a.choose();
+                since = t;
+            }
+            a.tick(DT);
+            if a.pets.iter().any(|p| p.clip == clip("held")) || touched {
+                since = t;
+            }
+            for (i, p) in a.pets.iter().enumerate() {
+                let at = format!("{} pet {i} seed {seed} clip {}", a.playing, CLIPS[p.clip].name);
+                assert!(p.x > 95. && p.x < a.w - 95. && p.y >= 0., "{at}");
+                assert!(p.frame < CLIPS[p.clip].n);
+                if !touched {
+                    assert!((p.x - old[i].0).abs() < 9. && (p.y - old[i].1).abs() < 14., "jumped: {at}");
+                }
+                old[i] = (p.x, p.y);
+            }
+            assert!(t - since < 200 * 60, "stuck: {}", a.playing);
+        }
+    }
+}

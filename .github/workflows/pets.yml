@@ -1,0 +1,39 @@
+name: Cat and dog pets
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pets/**', '.github/workflows/pets.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: pets
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test how they move
+        run: cargo test --release --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Installer
+        run: |
+          $n = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $n)) { choco install nsis -y --no-progress | Out-Null }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $n /V2 "/DEXE=$PWD\target\release\CatDogPets.exe" "/DOUT=$PWD\dist\Cat-Dog-Pets-Setup.exe" installer\setup.nsi
+          if ($LASTEXITCODE) { throw "makensis failed" }
+      - name: Install, use and uninstall
+        run: ./installer/try.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Cat-Dog-Pets
+          path: |
+            pets/dist
+            pets/shots

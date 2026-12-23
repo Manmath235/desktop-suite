@@ -115,14 +115,21 @@ pub struct Pet {
     hit: bool,
     waiting: bool,
     skid: bool,
+    /// In the hand of the user.
+    pub held: bool,
+    /// Falling after it was let go: how fast.
+    fall: Option<f32>,
 }
 
 impl Pet {
     fn new(x: f32, dir: f32) -> Pet {
-        Pet { x, y: 0., dir, clip: clip("idle"), frame: 0, marks: vec![], steps: VecDeque::new(), in_air: false, v: 0., pos: 0., post: Post::Stand, t: -1., change: None, turning: None, from: 0., far: 0., high: 0., hit: false, waiting: false, skid: false }
+        Pet { x, y: 0., dir, clip: clip("idle"), frame: 0, marks: vec![], steps: VecDeque::new(), in_air: false, v: 0., pos: 0., post: Post::Stand, t: -1., change: None, turning: None, from: 0., far: 0., high: 0., hit: false, waiting: false, skid: false, held: false, fall: None }
     }
     pub fn busy(&self) -> bool {
-        !self.steps.is_empty()
+        !self.steps.is_empty() || self.held || self.fall.is_some()
+    }
+    pub fn asleep(&self) -> bool {
+        self.post == Post::Sleep && self.change.is_none() && !self.held
     }
     fn set(&mut self, name: &str) {
         let c = clip(name);
@@ -300,6 +307,80 @@ impl World {
     fn say(&mut self, i: usize, s: &[Step]) {
         self.pets[i].steps.extend(s);
     }
+    /// Ends what they are doing; a jump comes down first.
+    fn stop(&mut self) {
+        for p in &mut self.pets {
+            let air = if p.in_air && !p.held { p.steps.front().copied() } else { None };
+            p.steps.clear();
+            p.waiting = false;
+            match air {
+                Some(s) => p.steps.push_back(s),
+                None => p.t = -1.,
+            }
+        }
+        if let Some(b) = &mut self.ball {
+            b.going = true;
+        }
+    }
+    /// Another width of the ground.
+    pub fn widen(&mut self, w: f32) {
+        self.w = w.max(4. * EDGE);
+        self.stop();
+        for p in &mut self.pets {
+            p.x = p.x.clamp(EDGE, self.w - EDGE);
+            p.from = p.from.clamp(EDGE, self.w - EDGE);
+            p.far = (p.from + p.far).clamp(EDGE, self.w - EDGE) - p.from;
+        }
+    }
+    /// A game the user asked for.
+    pub fn ask(&mut self, game: &'static str) {
+        if self.pets.iter().any(|p| p.held) {
+            return;
+        }
+        self.stop();
+        let a = (self.random() * 2.) as usize % 2;
+        self.play(game, a);
+    }
+    pub fn grab(&mut self, i: usize) {
+        self.stop();
+        let p = &mut self.pets[i];
+        p.steps.clear();
+        p.t = -1.;
+        p.held = true;
+        p.in_air = false;
+        p.fall = None;
+        p.change = None;
+        p.turning = None;
+        p.skid = false;
+        p.v = 0.;
+        p.post = Post::Stand;
+        self.front = i;
+        self.say(1 - i, &[Step::FaceOther, Step::Play("look", 6.)]);
+    }
+    pub fn carry(&mut self, i: usize, x: f32, y: f32) {
+        if self.pets[i].held {
+            self.pets[i].x = x.clamp(EDGE, self.w - EDGE);
+            self.pets[i].y = y.max(0.);
+        }
+    }
+    pub fn let_go(&mut self, i: usize) {
+        let p = &mut self.pets[i];
+        if p.held {
+            p.held = false;
+            p.fall = Some(0.);
+            p.pos = 0.;
+        }
+    }
+    /// Petted.
+    pub fn stroke(&mut self, i: usize) {
+        if self.pets[i].held || self.pets[i].fall.is_some() || self.pets[i].in_air {
+            return;
+        }
+        self.stop();
+        let low = matches!(self.pets[i].post, Post::Sit | Post::Lie | Post::Sleep);
+        let c = if low { "sithappy" } else { "happy" };
+        self.say(i, &[Step::Show(Sign::Heart), Step::Play(c, 1.), Step::Show(Sign::Heart), Step::Play(c, 1.2)]);
+    }
     /// Starts a game. `a` leads it.
     pub fn play(&mut self, game: &'static str, a: usize) {
         use Sign::*;
@@ -422,6 +503,28 @@ impl World {
         let w = self.w;
         let ox = self.pets[1 - i].x;
         let still = self.pets[1 - i].waiting;
+        let p = &mut self.pets[i];
+        if p.held {
+            p.set("held");
+            p.run(dt);
+            return;
+        }
+        if let Some(v) = p.fall {
+            if p.y > 0. {
+                p.fall = Some(v - GRAVITY * dt);
+                // not faster than it can be seen
+                p.y = (p.y + (v - GRAVITY * dt).max(-780.) * dt).max(0.);
+                p.clip = clip("air");
+                p.frame = if p.y > 60. { 4 } else { 7 };
+                p.pos = 0.;
+            } else {
+                p.set("land");
+                if p.run(dt) {
+                    p.fall = None;
+                }
+            }
+            return;
+        }
         let Some(&s) = self.pets[i].steps.front() else {
             return self.rest(i, dt);
         };
