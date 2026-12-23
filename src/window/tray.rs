@@ -7,7 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, IDI_APPLICATION, LoadIconW, MF_SEPARATOR, MF_STRING, SetForegroundWindow,
     TPM_BOTTOMALIGN, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
 };
-use windows::core::{HSTRING, PCSTR, PCWSTR, w};
+use windows::core::{HSTRING, PCSTR, w};
 
 use crate::i18n::tr;
 use crate::events::WM_APP_TRAY;

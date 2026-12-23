@@ -23,7 +23,7 @@ function readConfig(file) {
 function quote(s) {
   // Deliberately reject shell expansion characters, rather than guessing at
   // escaping rules across cmd.exe, PowerShell and POSIX shells.
-  if(/["\r\n%!$`]/.test(s)) throw Error("Move AsterDock to a folder without shell expansion characters.");
+  if(/["\r\n%!$`]/.test(s)) throw Error("Move this app to a folder without shell expansion characters.");
   return '"'+s.replace(/\\/g,"/")+'"';
 }
 function ours(h) {

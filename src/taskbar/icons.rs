@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     DestroyIcon, GCLP_HICON, GCLP_HICONSM, GetClassLongPtrW, HICON, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTCOLOR, LoadIconW, LoadImageW, SMTO_ABORTIFHUNG,
     SendMessageTimeoutW, WM_GETICON,
 };
-use windows::core::{HSTRING, Interface, PCWSTR, Result};
+use windows::core::{HSTRING, Interface, Result};
 
 use crate::render::device::RenderDevice;
 use crate::render::image::{icon_bitmap, upload_pbgra};

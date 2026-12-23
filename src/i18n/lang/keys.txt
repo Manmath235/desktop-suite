@@ -442,7 +442,6 @@ Pick an area or a window, from any app
 Pin to taskbar
 Pinned
 Pinned items are always kept
-PixelPerch project
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -553,7 +552,6 @@ Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
 Sunset
-Support PixelPerch project
 Synced lyrics
 System properties
 Tabs

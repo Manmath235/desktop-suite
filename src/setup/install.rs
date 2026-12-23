@@ -241,7 +241,6 @@ fn list(dir: &Path, size: usize) -> windows::core::Result<()> {
     write("DisplayIcon", &exe.to_string_lossy())?;
     write("InstallLocation", &dir.to_string_lossy())?;
     write("UninstallString", &format!("\"{}\" {}", exe.display(), super::UNINSTALL))?;
-    write("URLInfoAbout", crate::update::PAGE)?;
     write_number("EstimatedSize", (size / 1024) as u32)?;
     write_number("NoModify", 1)?;
     write_number("NoRepair", 1)
@@ -348,18 +347,16 @@ mod tests {
         stage(program, dir).and_then(|_| swap(dir))
     }
 
+    /// This fork has no package identity (see identity.rs), so there is
+    /// nothing to change in a portable copy, whatever its name.
     #[test]
-    fn a_portable_copy_becomes_the_app_whatever_its_name() {
+    fn a_portable_copy_is_left_as_it_is() {
         let d = folder("portable");
         let exe = d.join("My AsterDock.exe");
-        let setup = include_bytes!("../../res/app.manifest");
-        std::fs::write(&exe, setup).unwrap();
-        assert_eq!(become_app(&exe), Ok(true));
-        assert_eq!(std::fs::read(&exe).unwrap(), identity::belonging(setup, true).unwrap());
-        assert_eq!(std::fs::read(d.join(OLD)).unwrap(), setup, "the running one is moved aside");
-        assert_eq!(become_app(&exe), Ok(false), "only once");
-        std::fs::write(&exe, "something else").unwrap();
-        assert!(become_app(&exe).is_err());
+        std::fs::write(&exe, "a program").unwrap();
+        assert_eq!(become_app(&exe), Ok(false));
+        assert_eq!(std::fs::read(&exe).unwrap(), b"a program");
+        assert!(!d.join(OLD).exists(), "nothing moved aside");
         let _ = std::fs::remove_dir_all(&d);
     }
 

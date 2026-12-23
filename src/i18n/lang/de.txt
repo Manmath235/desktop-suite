@@ -765,14 +765,12 @@ Local activity from Claude Code and Codex	Local activity from Claude Code and Co
 Needs attention	Needs attention
 No recent sessions	No recent sessions
 Open app folder	Open app folder
-PixelPerch project	PixelPerch project
 Portable preview: manual updates only	Portable preview: manual updates only
 Read-only local coding activity. Enable hooks separately.	Read-only local coding activity. Enable hooks separately.
 Local activity · Review permissions in desktop dialog or terminal	Local activity · Review permissions in desktop dialog or terminal
 Review in desktop dialog or coding tool	Review in desktop dialog or coding tool
 Run the optional hook setup, then start a coding session.	Run the optional hook setup, then start a coding session.
 Startup and where the island shows	Startup and where the island shows
-Support PixelPerch project	Support PixelPerch project
 Windows banners remain available; a signed package is needed.	Windows banners remain available; a signed package is needed.
 Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working

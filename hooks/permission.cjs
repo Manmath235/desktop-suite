@@ -14,7 +14,7 @@ function payload(input,agent){
 }
 function result(decision){
  if(!["allow","deny"].includes(decision))return null;
- return {hookSpecificOutput:{hookEventName:"PermissionRequest",decision:decision==="allow"?{behavior:"allow"}:{behavior:"deny",message:"Denied by the user in AsterDock."}}};
+ return {hookSpecificOutput:{hookEventName:"PermissionRequest",decision:decision==="allow"?{behavior:"allow"}:{behavior:"deny",message:"Denied by the user."}}};
 }
 function enabled(dir){try{return fs.readFileSync(path.join(dir,"desktop-permissions.enabled"),"utf8").trim()==="explicit-opt-in-v1"}catch{return false}}
 function review(input,agent,dir,run=spawnSync,platform=process.platform){

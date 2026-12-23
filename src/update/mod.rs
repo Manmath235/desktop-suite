@@ -4,9 +4,6 @@ use crate::events::{AppEvent, EventSender};
 use crate::window::tray::TrayCommand;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Offer { pub version: String }
-pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
-pub const CHANNEL: &str = "https://www.youtube.com/@Rover_Op";
-pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
 #[derive(Clone, Debug, PartialEq, Default)]
 pub enum Status { #[default] Unknown, Looking, Latest, Ready(Offer), Trouble }
 thread_local! { static TO_APP: RefCell<Option<EventSender>> = const { RefCell::new(None) }; }
