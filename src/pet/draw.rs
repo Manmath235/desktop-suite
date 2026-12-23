@@ -64,6 +64,54 @@ pub struct Moment {
     pub blink: f32,
     /// Turned head over heels (degrees).
     pub turn: f32,
+    pub gait: Gait,
+}
+
+/// How the fox walks. The other appearances waddle instead.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gait {
+    /// 0 sits ..= 1 on its four legs.
+    pub up: f32,
+    /// 0 walks ..= 1 trots.
+    pub run: f32,
+    /// Which way it faces: -1 left ..= 1 right, through the front.
+    pub facing: f32,
+    /// Steps taken, in whole rounds of the four legs.
+    pub phase: f32,
+}
+
+impl Default for Gait {
+    fn default() -> Self {
+        Gait { up: 0.0, run: 0.0, facing: -1.0, phase: 0.0 }
+    }
+}
+
+impl Gait {
+    /// How far a paw reaches to each side of its hip.
+    fn reach(self) -> f32 {
+        8.0 + 2.5 * self.run
+    }
+
+    /// The part of a round that a paw is on the ground.
+    fn planted(self) -> f32 {
+        0.62 - 0.12 * self.run
+    }
+
+    /// The way it covers in one round: as much as a planted paw goes back, so
+    /// that no paw slides over the ground.
+    pub fn round(self) -> f32 {
+        2.0 * self.reach() / self.planted()
+    }
+
+    /// A paw `later` in the round: how far ahead of its hip, and how high.
+    fn paw(self, later: f32) -> (f32, f32) {
+        let (at, planted) = ((self.phase + later).rem_euclid(1.0), self.planted());
+        if at < planted {
+            return (self.reach() * (1.0 - 2.0 * at / planted), 0.0);
+        }
+        let swing = (at - planted) / (1.0 - planted);
+        (self.reach() * (2.0 * swing * swing * (3.0 - 2.0 * swing) - 1.0), (swing * PI).sin() * (4.5 + 1.5 * self.run))
+    }
 }
 
 fn v(x: f32, y: f32) -> Vector2 {
@@ -254,8 +302,7 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
     let turned = times(times(shift(0.0, BODY), stand(1.0, 1.0, m.turn, 0.0, 0.0)), times(shift(0.0, -BODY), body));
     ink.within(turned, |i| {
         if look == PetLook::Fox {
-            fox(i, &c, pose, m);
-            return hat(i, t, (0.0, -64.0), 0.68);
+            return fox(i, &c, pose, m);
         }
         let top = -2.0 * BODY;
         let mid = -BODY;
@@ -355,9 +402,16 @@ fn whole(from: (f32, f32), right: &[[(f32, f32); 3]]) -> Vec<[(f32, f32); 3]> {
     all
 }
 
-/// The fox: it sits, with a big head and its tail up beside it.
+/// The fox: it sits with its tail up beside it, and stands up to walk. All of
+/// it moves from one to the other, and turns round through the front.
 fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
-    let t = m.time;
+    let (t, g) = (m.time, m.gait);
+    let (w, f, run) = (g.up, g.facing, g.run);
+    let mix = |sits: f32, stands: f32| sits + (stands - sits) * w;
+    let wave = |later: f32| ((g.phase + later) * TAU).sin();
+    // The body dips twice in a round, the head a little after it.
+    let dip = |later: f32| w * (0.9 + 0.9 * run) * (2.0 * TAU * (g.phase + later)).cos();
+    let (bob, body_x, head_x) = (dip(0.0), -f * 9.0 * w, f * 13.0 * w);
     let edge = Rgba(0x8A, 0x32, 0x08, 0xFF);
     let (brown, crease, cream) = (Rgba(0x5A, 0x24, 0x12, 0xFF), Rgba(0xC4, 0x48, 0x0A, 0xFF), c.extra);
     let fur = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
@@ -367,7 +421,12 @@ fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
         i.fill(from, curves, brush);
     };
 
-    i.within(times(shift(-12.0, 6.0), stand(1.0, 1.0, (t * 0.9).sin() * 3.0 - 1.5, 12.0, -6.0)), |i| {
+    // The tail goes up when it sits, and swings behind it when it walks.
+    let wag = mix((t * 0.9).sin() * 3.0 - 1.5, 24.0 + 7.0 * wave(0.0));
+    let long = mix(1.0, 0.86);
+    let hang = times(times(shift(-12.0, 6.0), stand(long, long, wag, 0.0, 0.0)), stand(if f.abs() < 0.02 { 0.02 } else { -f }, 1.0, 0.0, body_x - f * mix(12.0, 20.0), mix(-6.0, -25.0) - bob));
+    // From the front it is hidden behind the body.
+    i.within(hang, |i| {
         let tail = [[(22.0, 3.0), (47.0, 1.0), (50.0, -18.0)], [(52.0, -29.0), (46.0, -38.0), (52.0, -49.0)], [(41.0, -54.0), (27.0, -49.0), (25.0, -36.0)], [(24.0, -26.0), (20.0, -16.0), (12.0, -6.0)]];
         part(i, (12.0, -6.0), &tail, i.shaded((36.0, -26.0), 34.0, (-6.0, -12.0), &fur, 1.0));
         let tip = [
@@ -379,27 +438,77 @@ fn fox(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
         ];
         i.fill((52.0, -49.0), &tip, i.plain(cream));
     });
-    let step = (t * 9.0).sin() * pose.steps;
-    let steps = [(-1.0, step), (1.0, -step)];
-    for (side, step) in steps {
-        let y = -3.2 - (-step).max(0.0) * 3.0;
-        i.dot(side * 19.0, y + 0.2, 8.2, 4.6, edge);
-        i.dot(side * 19.0, y, 7.0, 3.5, brown);
-    }
-    let body = whole((0.0, -34.0), &[[(17.0, -34.0), (25.0, -20.0), (24.5, -9.0)], [(24.0, -1.0), (14.0, -0.5), (0.0, -0.5)]]);
-    part(i, (0.0, -34.0), &body, i.shaded((0.0, -18.0), 30.0, (-8.0, -10.0), &fur, 1.0));
-    for (side, step) in steps {
-        i.line((side * 13.0, -5.0), &[[(side * 11.5, -13.0), (side * 17.0, -17.0), (side * 21.5, -15.5)]], 1.3, faded(crease, 0.8));
-        let up = step.max(0.0) * 4.0;
-        let x = side * 7.7;
-        i.line((x, -14.0), &[[(x, -11.0), (x, -8.0 - up), (x, -5.0 - up)]], 9.6, Rgba(0xE8, 0x64, 0x0F, 0xFF));
-        i.dot(x, -3.4 - up, 6.4, 5.2, edge);
-        i.dot(x, -3.6 - up, 5.3, 4.2, brown);
-        i.dot(x - 1.0, -5.0 - up, 2.6, 1.3, Rgba(0x7C, 0x3A, 0x20, 0xFF));
-    }
-    let bib = whole((0.0, -28.0), &[[(7.0, -28.0), (14.0, -28.0), (14.0, -23.0)], [(14.0, -19.0), (12.0, -16.0), (9.5, -16.5)], [(8.5, -12.5), (5.5, -12.0), (4.2, -13.2)], [(3.0, -9.5), (1.0, -9.0), (0.0, -8.5)]]);
-    i.fill((0.0, -28.0), &bib, i.plain(cream));
 
+    // Where it dances or hangs in the air, it treads on the spot.
+    let tread = (t * 9.0).sin() * pose.steps * (1.0 - w);
+    let leg = |i: &Ink, front: bool, near: bool| {
+        let side = if near { 1.0 } else { -1.0 };
+        // Walking, one paw follows another; trotting, two cross-wise at once.
+        let later = match (front, near) {
+            (false, true) => 0.0,
+            (false, false) => 0.5,
+            (true, true) => 0.25 + 0.25 * run,
+            (true, false) => 0.75 + 0.25 * run,
+        };
+        let (ahead, high) = g.paw(later);
+        let hip = body_x + f * if front { 15.0 } else { -15.0 } + side * 2.5;
+        let (x, y) = (mix(side * if front { 7.7 } else { 19.0 }, hip + f * ahead), -3.6 - high * w - (side * tread).max(0.0) * 4.0);
+        let (from, top) = (mix(side * if front { 7.5 } else { 17.0 }, hip), mix(if front { -14.0 } else { -10.0 }, -17.0 - bob));
+        let far = !near && w > 0.5;
+        if front || w > 0.02 {
+            let bend = f * w * high;
+            let limb = [[(from + bend * 0.5, top + 4.0), (x + bend * 0.6, y - 5.0), (x, y - 1.5)]];
+            i.line((from, top), &limb, 11.8, faded(edge, w));
+            let skin = if far { Rgba(0xC9, 0x50, 0x0A, 0xFF) } else { Rgba(0xEE, 0x6C, 0x14, 0xFF) };
+            i.line((from, top), &limb, 9.4, if front { skin } else { faded(skin, w) });
+        }
+        let (rx, ry) = (mix(if front { 5.3 } else { 7.0 }, 5.4), mix(if front { 4.2 } else { 3.5 }, 3.9));
+        i.dot(x + f * w, y, rx + 1.1, ry + 1.1, edge);
+        i.dot(x + f * w, y, rx, ry, if far { Rgba(0x43, 0x19, 0x0B, 0xFF) } else { brown });
+        if !far {
+            i.dot(x + f * w - 1.0, y - 1.4, 2.6, 1.2, Rgba(0x7C, 0x3A, 0x20, 0xFF));
+        }
+    };
+    let walks = w > 0.5;
+    leg(i, false, false);
+    leg(i, walks, !walks);
+    let to = |sits: (f32, f32), stands: (f32, f32)| (mix(sits.0, stands.0), mix(sits.1, stands.1));
+    let top = to((0.0, -34.0), (0.0, -37.0));
+    let body = whole(top, &[
+        [to((17.0, -34.0), (16.0, -37.0)), to((25.0, -20.0), (27.0, -34.0)), to((24.5, -9.0), (27.0, -23.0))],
+        [to((24.0, -1.0), (27.0, -14.0)), to((14.0, -0.5), (16.0, -11.0)), to((0.0, -0.5), (0.0, -11.0))],
+    ]);
+    i.within(shift(body_x, -bob), |i| part(i, top, &body, i.shaded((0.0, -18.0 - 4.0 * w), 30.0, (-8.0, -10.0), &fur, 1.0)));
+    let sits = 1.0 - 2.0 * w;
+    if sits > 0.0 {
+        for side in [-1.0, 1.0] {
+            i.line((side * 13.0, -5.0), &[[(side * 11.5, -13.0), (side * 17.0, -17.0), (side * 21.5, -15.5)]], 1.3, faded(crease, 0.8 * sits));
+        }
+    }
+    // Of the pairs, the far one is behind when it walks, the hind one when it sits.
+    leg(i, !walks, walks);
+    leg(i, true, true);
+    if sits > 0.0 {
+        let bib = whole((0.0, -28.0), &[[(7.0, -28.0), (14.0, -28.0), (14.0, -23.0)], [(14.0, -19.0), (12.0, -16.0), (9.5, -16.5)], [(8.5, -12.5), (5.5, -12.0), (4.2, -13.2)], [(3.0, -9.5), (1.0, -9.0), (0.0, -8.5)]]);
+        i.fill((0.0, -28.0), &bib, i.plain(faded(cream, sits)));
+    }
+
+    let size = mix(1.0, 0.94);
+    let neck = times(shift(0.0, 20.0), stand(size, size, w * f * (2.0 + 1.6 * wave(0.0)), head_x, -20.0 - 7.0 * w - dip(-0.09)));
+    i.within(neck, |i| {
+        fox_head(i, c, pose, m);
+        hat(i, t, (0.0, -64.0), 0.68);
+    });
+}
+
+fn fox_head(i: &Ink, c: &Colours, pose: &Pose, m: &Moment) {
+    let edge = Rgba(0x8A, 0x32, 0x08, 0xFF);
+    let (brown, cream) = (Rgba(0x5A, 0x24, 0x12, 0xFF), c.extra);
+    let fur = [(0.0, c.light), (0.5, c.mid), (1.0, c.deep)];
+    let part = |i: &Ink, from: (f32, f32), curves: &[[(f32, f32); 3]], brush: Option<ID2D1Brush>| {
+        i.line(from, curves, 2.4, edge);
+        i.fill(from, curves, brush);
+    };
     // Ears lie down when it is sad.
     let droop = 22.0 * (-pose.smile).max(0.0);
     for side in [-1.0, 1.0] {
@@ -677,11 +786,66 @@ mod tests {
             for (row, look) in LOOKS.iter().enumerate() {
                 for (col, pose) in moods.iter().enumerate() {
                     unsafe { p.ctx.SetTransform(&times(shift(col as f32 * SIDE, row as f32 * SIDE), base)) };
-                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0, turn: if col == 13 { 140.0 } else { 0.0 } });
+                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0, turn: if col == 13 { 140.0 } else { 0.0 }, ..Default::default() });
                 }
             }
             unsafe { p.ctx.SetTransform(&base) };
         });
+    }
+
+    fn walking() -> Vec<Gait> {
+        let rounds = |up: f32, run: f32, facing: f32| (0..8).map(move |n| Gait { up, run, facing, phase: n as f32 / 8.0 });
+        let mut all: Vec<_> = rounds(1.0, 0.0, 1.0).chain(rounds(1.0, 1.0, -1.0)).collect();
+        // Standing up, then turning round.
+        all.extend((0..8).map(|n| Gait { up: n as f32 / 7.0, run: 0.0, facing: 1.0, phase: 0.1 }));
+        all.extend((0..8).map(|n| Gait { up: 1.0, run: 0.0, facing: 1.0 - n as f32 / 3.5, phase: 0.1 }));
+        all
+    }
+
+    #[test]
+    fn pictures_of_the_walk() {
+        let kit = Kit::default();
+        shot::take("pet-walk", SIDE as u32 * 8, SIDE as u32 * 4, |p| {
+            let mut base = Matrix3x2::default();
+            unsafe { p.ctx.GetTransform(&mut base) };
+            for (n, gait) in walking().into_iter().enumerate() {
+                unsafe { p.ctx.SetTransform(&times(shift((n % 8) as f32 * SIDE, (n / 8) as f32 * SIDE), base)) };
+                draw(&p.ctx, &kit, PetLook::Fox, &pose_of(Act::Look, 0.0), &Moment { time: 1.0, gaze: (0.5 * gait.facing, 0.0), blink: 1.0, turn: 0.0, gait });
+            }
+            unsafe { p.ctx.SetTransform(&base) };
+        });
+    }
+
+    #[test]
+    fn the_walk_fits_in_the_window() {
+        let (dev, kit, side) = (shot::device(), Kit::default(), SIDE as u32);
+        for gait in walking() {
+            for lean in [-4.0, 4.0] {
+                let pose = Pose { lean, ..pose_of(Act::Look, 0.0) };
+                let m = Moment { time: 1.0, blink: 1.0, gait, ..Default::default() };
+                let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, PetLook::Fox, &pose, &m));
+                let edge = (0..side).flat_map(|i| [(i, 0), (i, side - 1), (0, i), (side - 1, i)]).map(|(x, y)| px[((y * side + x) * 4 + 3) as usize]).max().unwrap();
+                assert!(edge < 12, "{gait:?}: {edge} at the edge");
+            }
+        }
+    }
+
+    #[test]
+    fn a_paw_on_the_ground_stays_where_it_is() {
+        for run in [0.0, 0.5, 1.0] {
+            let at = |phase: f32| Gait { up: 1.0, run, facing: 1.0, phase };
+            let mut planted = 0;
+            for n in 0..100 {
+                let (a, b) = (at(n as f32 / 100.0), at((n + 1) as f32 / 100.0));
+                let (from, to) = (a.paw(0.0), b.paw(0.0));
+                assert!((from.0 - to.0).abs() < 2.0 && (from.1 - to.1).abs() < 1.0, "no paw jumps");
+                if from.1 == 0.0 && to.1 == 0.0 && n < 45 {
+                    planted += 1;
+                    assert!((from.0 - to.0 - a.round() / 100.0).abs() < 0.001, "it slides");
+                }
+            }
+            assert!(planted > 40);
+        }
     }
 
     /// Nothing may be cut off at the edges of its window.
@@ -693,7 +857,7 @@ mod tests {
         for look in LOOKS {
             for (n, pose) in moods().iter().enumerate() {
                 for step in 0..12 {
-                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0, turn: if n == 13 { step as f32 * 30.0 } else { 0.0 } };
+                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0, turn: if n == 13 { step as f32 * 30.0 } else { 0.0 }, ..Default::default() };
                     let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, look, pose, &m));
                     let alpha = |x: u32, y: u32| px[((y * side + x) * 4 + 3) as usize];
                     let edge = (0..side).flat_map(|i| [(i, 0), (i, side - 1), (0, i), (side - 1, i)]).map(|(x, y)| alpha(x, y)).max().unwrap();

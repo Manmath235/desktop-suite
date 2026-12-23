@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, Interface, PCWSTR, Result, w};
 
 use crate::agents::{Session, State};
-use crate::config::{Config, PetCfg, Theme};
+use crate::config::{Config, PetCfg, PetLook, Theme};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::tr;
 use crate::layout::RectI;
@@ -70,6 +70,8 @@ const AWAY_MS: u32 = 3 * 60_000;
 /// At or under this much battery it is tired; it recovers a little above.
 const LOW: u8 = 20;
 const LOW_OVER: u8 = 25;
+/// Between frames while the fox walks: about 60 a second.
+const FOX_MS: u32 = 15;
 /// Moving the mouse this far (px) while pressed picks it up.
 const DRAG_PX: i32 = 5;
 /// How large it is at 100%, next to the drawing's own units.
@@ -79,6 +81,10 @@ const SMALL: f32 = 0.5;
 const WALK: f32 = 95.0;
 const CHASE: f32 = 210.0;
 const HURRY: f32 = 250.0;
+/// The same for the fox, in its drawing's units: its legs set the pace, so a
+/// larger one goes faster.
+const FOX_WALK: f32 = 46.0;
+const FOX_TROT: f32 = 112.0;
 /// It leans and looks ahead as much as it can at this speed (DIP/s).
 const FAST: f32 = 170.0;
 /// How it falls when it is let go of in the air (DIP/s²).
@@ -181,6 +187,11 @@ struct Drag {
 
 struct Pet {
     hwnd: HWND,
+    gait: draw::Gait,
+    /// How far it has stood up, 0..=1, at an even pace.
+    stood: f32,
+    /// Whether it has somewhere to go.
+    going: bool,
     cfg: PetCfg,
     dark: bool,
     dev: RenderDevice,
@@ -305,6 +316,9 @@ impl Pet {
         let theme = cfg.active_theme().clone();
         let mut pet = Pet {
             hwnd,
+            gait: draw::Gait::default(),
+            stood: 0.0,
+            going: false,
             cfg: cfg.pet.clone(),
             dark: wants_dark_menu(&theme),
             dev: dev.clone(),
@@ -474,6 +488,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
+            _ if self.is_fox() && self.moving && !self.saving => FOX_MS,
             _ => (if self.moving { mind::MOVING_MS } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {
@@ -515,10 +530,37 @@ impl Pet {
         }
     }
 
+    fn is_fox(&self) -> bool {
+        self.cfg.look == PetLook::Fox
+    }
+
+    /// The fox stands up and turns round before it goes, and sits down when it
+    /// is there. How much of its speed it may have now, 0..=1.
+    fn ready(&mut self, way: Option<f32>, dt: f32) -> f32 {
+        let (dip, unit) = (self.screen.scale, self.unit());
+        let start = if self.going || self.mind.act == Act::Roam { 3.0 } else { 10.0 };
+        self.going = way.is_some_and(|w| w.abs() > start * dip);
+        let to = if self.going { 1.0 } else { 0.0 };
+        self.stood += (to - self.stood).clamp(-dt / 0.45, dt / 0.35);
+        self.gait.up = self.stood * self.stood * (3.0 - 2.0 * self.stood);
+        let ahead = way.filter(|_| self.going).map_or(self.gait.facing, f32::signum);
+        let wanted = ahead;
+        // It never stops half way round, and slows down before it turns.
+        let ahead = if self.going && self.speed.0 * ahead > -8.0 * unit { ahead } else if self.gait.facing < 0.0 { -1.0 } else { 1.0 };
+        self.gait.facing = (self.gait.facing + (ahead - self.gait.facing).clamp(-dt / 0.2, dt / 0.2)).clamp(-1.0, 1.0);
+        let fast = self.speed.0.abs() / unit;
+        let run = ((fast - 60.0) / 40.0).clamp(0.0, 1.0);
+        self.gait.run += (run - self.gait.run) * (1.0 - (-6.0 * dt).exp());
+        // As many steps as the way takes: its paws don't slide.
+        self.gait.phase = (self.gait.phase + fast * dt / self.gait.round()).fract();
+        if self.going { self.gait.up * (self.gait.facing * wanted).max(0.0) } else { 1.0 }
+    }
+
     /// Moves it for `dt` seconds.
     fn travel(&mut self, cursor: Option<(f32, f32)>, now: f64, dt: f32) {
         if self.drag.is_some() {
             (self.speed, self.moving) = ((0.0, 0.0), false);
+            self.ready(None, dt);
             return;
         }
         if self.still {
@@ -536,12 +578,18 @@ impl Pet {
                 self.speed.1 = 0.0;
             }
             self.moving = true;
+            self.ready(None, dt);
             return;
         }
         let aim = self.aim(cursor);
         // Only ever along the ground.
         let way = (aim.map_or(0.0, |(to, _)| to.0 - self.at.0), 0.0f32);
         let far = way.0.abs();
+        let ready = if self.is_fox() { self.ready(aim.map(|_| way.0), dt) } else { 1.0 };
+        let aim = aim.map(|(to, pace)| match self.is_fox() {
+            true => (to, if pace == WALK { FOX_WALK } else { FOX_TROT } * self.unit() / dip * ready),
+            false => (to, pace),
+        });
         if aim.is_some() && far < 0.7 && self.speed.0.hypot(self.speed.1) < 12.0 * dip {
             self.at = (self.at.0 + way.0, self.at.1 + way.1);
             self.speed = (0.0, 0.0);
@@ -553,7 +601,9 @@ impl Pet {
             let f = self.field();
             self.at = ((self.at.0 + self.speed.0 * dt).clamp(f.0, f.2), (self.at.1 + self.speed.1 * dt).clamp(f.1, f.3));
         }
-        self.moving = self.speed.0.hypot(self.speed.1) > 2.0 * dip;
+        // Standing up, sitting down and turning are movements too.
+        let shifts = self.is_fox() && (self.stood > 0.0 || self.gait.facing.abs() < 1.0);
+        self.moving = shifts || self.speed.0.hypot(self.speed.1) > 2.0 * dip;
         if self.mind.act == Act::Roam {
             let back = self.mind.leg().1;
             if far < if back { 1.5 } else { PASSING } * dip {
@@ -592,8 +642,14 @@ impl Pet {
         let mut pose = self.mind.pose(now, self.still);
         let part = |v: f32| (v / (FAST * self.screen.scale)).clamp(-1.0, 1.0);
         let (stride, rise) = (part(self.speed.0), part(self.speed.1));
-        pose.lean += 5.0 * stride;
-        if self.moving && !matches!(self.mind.act, Act::Roam | Act::Chase) {
+        let stride = if self.is_fox() { (self.speed.0 / (FOX_WALK * self.unit())).clamp(-0.8, 0.8) } else { stride };
+        if !self.is_fox() {
+            pose.lean += 5.0 * stride;
+        } else if matches!(self.mind.act, Act::Roam | Act::Chase) {
+            // Its legs carry it; it doesn't waddle.
+            (pose.lean, pose.lift, pose.steps) = (0.0, 0.0, 0.0);
+        }
+        if self.moving && !self.is_fox() && !matches!(self.mind.act, Act::Roam | Act::Chase) {
             pose.steps = 1.0;
         }
         self.peek = self.hiding(now);
@@ -628,14 +684,16 @@ impl Pet {
     fn paint(&mut self, pose: Pose, now: f64) -> Result<()> {
         self.move_window()?;
         let m = match self.still {
-            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 },
+            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, gait: draw::Gait { up: 0.0, ..self.gait } },
             // A time that starts over now and then stays exact in an f32.
-            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now), turn: self.mind.turn(now) },
+            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now), turn: self.mind.turn(now), gait: self.gait },
         };
         if let Some(d) = &self.drawn {
             let same = match self.still {
                 true => d.pose == pose,
                 false if self.drag.is_some() => false,
+                // Every frame of its steps, or they stutter.
+                false if self.is_fox() && self.moving => false,
                 false if self.mind.act.rests() && !self.moving => now - d.at < REDRAW && looks_alike(d, &pose, &m),
                 false => {
                     let turning = (m.turn - d.m.turn).abs() > 0.02;
@@ -1042,7 +1100,7 @@ mod tests {
         time("an empty drawing", &|_| draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |_| {}).unwrap());
         let kit = draw::Kit::default();
         time("the pet", &|i| {
-            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
+            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, ..Default::default() };
             draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |p| draw::draw(&p.ctx, &kit, Default::default(), &pose, &m)).unwrap()
         });
         let hwnd = create_window().unwrap();
@@ -1149,7 +1207,7 @@ mod tests {
 
     #[test]
     fn a_new_face_is_drawn_and_breathing_is_not() {
-        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
+        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, ..Default::default() };
         let pose = Pose { eyes: 1.0, lift: 5.0, ..Pose::default() };
         let d = Drawn { pose, m, at: 0.0 };
         assert!(looks_alike(&d, &Pose { lift: 7.0, stretch: 0.02, lean: 1.0, ..pose }, &m));

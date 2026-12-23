@@ -259,7 +259,7 @@ impl Mind {
     fn go(&mut self, now: f64) {
         self.leg += 1;
         // Longer than any way there is; `arrived` ends it.
-        self.begin(Act::Roam, now, Some(40.0));
+        self.begin(Act::Roam, now, Some(120.0));
     }
 
     /// Which way of the trip this is, and whether it leads back to a side.
