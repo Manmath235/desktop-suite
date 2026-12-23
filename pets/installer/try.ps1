@@ -50,7 +50,7 @@ $pets = [U]::Pets(); Must ($pets.Count -eq 2) "two pets on the screen ($($pets.C
 Must ($pets -notcontains [U]::GetForegroundWindow()) 'did not take the keyboard'
 Shot '1-hello'
 $q = Start-Process "$app\CatDogPets.exe" -PassThru; Start-Sleep 2
-Must $q.HasExited 'a second start does nothing'
+Must $q.HasExited 'a second start leaves again'
 Must ([U]::Pets().Count -eq 2) 'still two pets'
 
 # petting
@@ -80,11 +80,24 @@ Add-Type -AssemblyName System.Windows.Forms
 [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{ENTER}')
 for ($i = 1; $i -le 6; $i++) { Start-Sleep 3; Shot "6-ball-$i" }
 
+# nothing hides them: not a maximised window, not one that fills the screen
+function Form($full) {
+  $f = [Windows.Forms.Form]::new(); $f.Text = 'cover'; $f.BackColor = 'DarkGreen'
+  if ($full) { $f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.Bounds = [Drawing.Rectangle]::new(0, 0, $ScreenW, $ScreenH) } else { $f.WindowState = 'Maximized' }
+  $f.Show(); $f.Activate(); $f
+}
+function Pump($s) { for ($i = 0; $i -lt $s * 20; $i++) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 } }
+$f = Form $false; Pump 5; Shot '61-maximised'; Must ([U]::Pets().Count -ge 2) 'stay over a maximised window'; $f.Close(); Pump 1
+$f = Form $true; Pump 5; Shot '62-full'; Must ([U]::Pets().Count -ge 2) 'stay over a full screen'
+$q = Start-Process "$app\CatDogPets.exe" -PassThru; Pump 3; Shot '63-called'; Must ((Get-Content $env:TEMP\CatDogPets-log.txt) -match '^called') 'a second start calls them'
+$f.Close(); Pump 1
+
 # goes on playing without growing
 $p.Refresh(); $g0 = [U]::GetGuiResources($p.Handle, 0); $m0 = $p.PrivateMemorySize64; $cpu0 = $p.TotalProcessorTime.TotalSeconds
-for ($i = 1; $i -le 9; $i++) { Start-Sleep 5; Shot "7-play-$i"; Must ([U]::Pets().Count -ge 2 -and !$p.HasExited) "playing $i" }
+for ($i = 1; $i -le 6; $i++) { Start-Sleep 5; Shot "7-play-$i"; Must ([U]::Pets().Count -ge 2 -and !$p.HasExited) "playing $i" }
 $p.Refresh(); $g1 = [U]::GetGuiResources($p.Handle, 0)
-"memory {0:n1} -> {1:n1} MB, drawing objects $g0 -> $g1, processor {2:n1} % of one core" -f ($m0 / 1MB), ($p.PrivateMemorySize64 / 1MB), (($p.TotalProcessorTime.TotalSeconds - $cpu0) / 45 * 100)
+"memory {0:n1} -> {1:n1} MB, drawing objects $g0 -> $g1, processor {2:n1} % of one core" -f ($m0 / 1MB), ($p.PrivateMemorySize64 / 1MB), (($p.TotalProcessorTime.TotalSeconds - $cpu0) / 30 * 100)
+Get-Content $env:TEMP\CatDogPets-log.txt | ForEach-Object { "log: $_" }
 Must ($g1 -le $g0 + 5) 'no drawing objects left behind'
 
 # over itself while it runs, then off

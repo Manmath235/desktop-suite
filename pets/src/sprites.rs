@@ -192,4 +192,18 @@ mod tests {
             }
         }
     }
+    /// Every size on every scaling of Windows, 100 to 350 %.
+    #[test]
+    fn draws_at_any_size() {
+        let a = Art::new();
+        let w = crate::world::World::new(900., 1);
+        for size in [0.45, 0.62, 0.8, 1.05] {
+            for dpi in [1., 1.25, 1.5, 1.75, 2., 2.5, 3., 3.5] {
+                let c = a.pet(1, &w.pets[1], size * dpi);
+                assert_eq!(c.px.len(), c.w * c.h * 4);
+                let full = c.px.chunks(4).filter(|p| p[3] > 250).count() as f32 / (c.w * c.h) as f32;
+                assert!((0.2..0.45).contains(&full), "{full} at {size} x {dpi}");
+            }
+        }
+    }
 }

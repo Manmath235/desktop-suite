@@ -6,11 +6,11 @@ Name "Cat and Dog Pets"
 OutFile "${OUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\CatDogPets"
-VIProductVersion 0.1.0.0
+VIProductVersion 0.1.1.0
 VIAddVersionKey ProductName "Cat and Dog Pets"
 VIAddVersionKey FileDescription "Cat and Dog Pets Setup"
 VIAddVersionKey CompanyName "AsterDock contributors"
-VIAddVersionKey FileVersion "0.1.0"
+VIAddVersionKey FileVersion "0.1.1"
 VIAddVersionKey LegalCopyright "MIT License"
 !define MUI_ICON "..\res\pets.ico"
 !define MUI_UNICON "..\res\pets.ico"
@@ -60,7 +60,7 @@ Section "Cat and Dog Pets"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Cat and Dog Pets.lnk" "$INSTDIR\CatDogPets.exe"
   WriteRegStr HKCU "${UNKEY}" DisplayName "Cat and Dog Pets"
-  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.0"
+  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.1"
   WriteRegStr HKCU "${UNKEY}" Publisher "AsterDock contributors"
   WriteRegStr HKCU "${UNKEY}" DisplayIcon "$INSTDIR\CatDogPets.exe"
   WriteRegStr HKCU "${UNKEY}" UninstallString '"$INSTDIR\Uninstall.exe"'

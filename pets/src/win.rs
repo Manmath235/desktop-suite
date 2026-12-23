@@ -17,6 +17,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 use windows_sys::w;
 
 const TRAY: u32 = WM_APP + 1;
+/// From a second start: come out.
+const CALL: u32 = WM_APP + 2;
 const TICK: f32 = 1. / 60.;
 /// Percent of the frame size at 100 % scaling.
 const SIZES: [(u32, *const u16); 4] = [(45, w!("Small")), (62, w!("Medium")), (80, w!("Large")), (105, w!("Very large"))];
@@ -45,6 +47,18 @@ struct Shown {
     on: bool,
 }
 
+/// What the pets are doing on this screen, for when they cannot be seen.
+fn log(t: &str) {
+    use std::io::Write;
+    let p = std::env::temp_dir().join("CatDogPets-log.txt");
+    if std::fs::metadata(&p).is_ok_and(|m| m.len() > 100_000) {
+        let _ = std::fs::remove_file(&p);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+        let _ = writeln!(f, "{t}");
+    }
+}
+
 struct App {
     host: HWND,
     wins: [HWND; 3],
@@ -56,7 +70,6 @@ struct App {
     area: RECT,
     front: usize,
     drag: Option<Drag>,
-    hidden: bool,
     /// The menu is open: they stay behind it.
     menu: bool,
     taskbar: u32,
@@ -112,22 +125,42 @@ impl App {
         self.world.widen((a.right - a.left) as f32 / scale);
         self.shown = Default::default();
     }
-    /// A film or a game fills the screen: they stay out of it.
-    fn covered(&self) -> bool {
+    /// Started once more: they are drawn afresh and say hello.
+    fn call(&mut self) {
+        self.shown = Default::default();
+        self.stack();
+        self.world.ask("greet");
+        self.say_here();
+    }
+    /// A word from Windows on where they are.
+    fn say_here(&self) {
         unsafe {
-            let f = GetForegroundWindow();
-            if f.is_null() || f == self.host || f == GetDesktopWindow() || f == GetShellWindow() {
-                return false;
+            let mut n: NOTIFYICONDATAW = std::mem::zeroed();
+            n.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
+            n.hWnd = self.host;
+            n.uID = 1;
+            n.uFlags = NIF_INFO;
+            n.dwInfoFlags = NIIF_USER | NIIF_NOSOUND;
+            for (a, b) in n.szInfoTitle.iter_mut().zip("Your cat and dog are here".encode_utf16()) {
+                *a = b;
             }
-            let mut name = [0u16; 32];
-            let n = GetClassNameW(f, name.as_mut_ptr(), 32) as usize;
-            if ["WorkerW", "Progman"].contains(&String::from_utf16_lossy(&name[..n]).as_str()) {
-                return false;
+            for (a, b) in n.szInfo.iter_mut().zip("They live at the bottom of your main screen. Right-click one for games, size and Quit.".encode_utf16()) {
+                *a = b;
             }
-            let mut r: RECT = std::mem::zeroed();
-            GetWindowRect(f, &mut r);
-            r.left <= 0 && r.top <= 0 && r.right >= GetSystemMetrics(SM_CXSCREEN) && r.bottom >= GetSystemMetrics(SM_CYSCREEN) && GetWindowLongW(f, GWL_STYLE) as u32 & WS_CAPTION != WS_CAPTION
+            Shell_NotifyIconW(NIM_MODIFY, &n);
         }
+    }
+    fn state(&self, why: &str) {
+        let r = |r: &RECT| format!("{},{} {}x{}", r.left, r.top, r.right - r.left, r.bottom - r.top);
+        let mut t = format!("{why}; screen {}x{}, ground {}, scale {}", unsafe { GetSystemMetrics(SM_CXSCREEN) }, unsafe { GetSystemMetrics(SM_CYSCREEN) }, r(&self.area), self.scale);
+        for h in &self.wins[..2] {
+            unsafe {
+                let mut q: RECT = std::mem::zeroed();
+                GetWindowRect(*h, &mut q);
+                t += &format!("; pet {} {}", r(&q), if IsWindowVisible(*h) != 0 { "shown" } else { "not shown" });
+            }
+        }
+        log(&t);
     }
     fn place(&self, x: f32, y: f32, corner: (f32, f32)) -> (i32, i32) {
         ((self.area.left as f32 + (x - corner.0) * self.scale).round() as i32, (self.area.bottom as f32 - (y + corner.1) * self.scale).round() as i32)
@@ -143,11 +176,11 @@ impl App {
             for (k, m) in p.marks.iter().take(4).enumerate() {
                 marks[k] = (m.age * 30.) as i32;
             }
-            let new = Shown { what: (p.clip, p.frame, p.dir as i32, 0), marks, pos: self.place(p.x, p.y, FOOT), on: !self.hidden };
+            let new = Shown { what: (p.clip, p.frame, p.dir as i32, 0), marks, pos: self.place(p.x, p.y, FOOT), on: true };
             self.update(i, new, |a| a.art.pet(i, &a.world.pets[i], a.scale));
         }
         let new = match &self.world.ball {
-            Some(b) if !self.hidden => Shown { what: (1, sprites::ball_frame(b), (b.alpha * 20.) as i32, 0), marks: [0; 4], pos: self.place(b.x, b.y, (27., 52.)), on: true },
+            Some(b) => Shown { what: (1, sprites::ball_frame(b), (b.alpha * 20.) as i32, 0), marks: [0; 4], pos: self.place(b.x, b.y, (27., 52.)), on: true },
             _ => Shown::default(),
         };
         self.update(2, new, |a| a.art.ball(a.world.ball.as_ref().unwrap(), a.scale));
@@ -219,7 +252,9 @@ unsafe fn show(h: HWND, c: &Canvas, pos: (i32, i32)) {
             let size = SIZE { cx: c.w as i32, cy: c.h as i32 };
             let from = POINT { x: 0, y: 0 };
             let f = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-            UpdateLayeredWindow(h, screen, &at, &size, dc, &from, 0, &f, ULW_ALPHA);
+            if UpdateLayeredWindow(h, screen, &at, &size, dc, &from, 0, &f, ULW_ALPHA) == 0 {
+                log(&format!("could not draw: {}", GetLastError()));
+            }
             SelectObject(dc, old);
             DeleteObject(bmp);
         }
@@ -284,6 +319,13 @@ fn menu(host: HWND) {
 
 unsafe extern "system" fn host_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match m {
+        CALL => {
+            with(|a| {
+                a.call();
+                a.state("called");
+            });
+            0
+        }
         TRAY => {
             if matches!(lp as u32, WM_RBUTTONUP | WM_LBUTTONUP) {
                 menu(h);
@@ -393,6 +435,7 @@ struct Clock {
     owed: f32,
     look: f32,
     rest: f32,
+    seen: u32,
 }
 thread_local! {
     static CLOCK: RefCell<Option<Clock>> = const { RefCell::new(None) };
@@ -402,7 +445,7 @@ thread_local! {
 fn advance() {
     CLOCK.with(|k| {
         let mut k = k.borrow_mut();
-        let k = k.get_or_insert_with(|| Clock { last: Instant::now(), owed: 0., look: 0., rest: 0. });
+        let k = k.get_or_insert_with(|| Clock { last: Instant::now(), owed: 0., look: 0., rest: 0., seen: 0 });
         let gone = k.last.elapsed().as_secs_f32();
         k.last = Instant::now();
         k.owed = (k.owed + gone).min(0.25);
@@ -410,21 +453,19 @@ fn advance() {
         with(|a| {
             if k.look <= 0. {
                 k.look = 1.;
-                let was = a.hidden;
-                a.hidden = a.covered();
-                a.measure();
-                if was != a.hidden {
-                    a.paint();
+                if k.seen < 3 {
+                    k.seen += 1;
+                    if k.seen == 3 {
+                        a.state("started");
+                    }
                 }
-                if !a.hidden && a.drag.is_none() {
+                a.measure();
+                if a.drag.is_none() {
                     a.stack();
                 }
             }
             while k.owed >= TICK {
                 k.owed -= TICK;
-                if a.hidden {
-                    continue;
-                }
                 if a.world.idle() {
                     // a moment of peace between two games
                     k.rest -= TICK;
@@ -435,9 +476,7 @@ fn advance() {
                 }
                 a.world.tick(TICK);
             }
-            if !a.hidden {
-                a.paint();
-            }
+            a.paint();
         });
     });
 }
@@ -454,6 +493,10 @@ pub fn run() {
     unsafe {
         let mutex = CreateMutexW(null(), 0, w!("Local\\CatDogPets.SingleInstance"));
         if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+            let other = FindWindowW(w!("CatDogPetsHost"), null());
+            if !other.is_null() {
+                PostMessageW(other, CALL, 0, 0);
+            }
             return;
         }
         let me = GetModuleHandleW(null());
@@ -475,7 +518,7 @@ pub fn run() {
         let wins = [win(ex), win(ex), win(ex | WS_EX_TRANSPARENT)];
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
         let size = read(w!("Size")).filter(|v| SIZES.iter().any(|s| s.0 == *v)).unwrap_or(62);
-        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, hidden: false, menu: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
+        let mut a = App { host, wins, shown: Default::default(), world: World::new(1900., seed), art: Art::new(), size, scale: 0., area: std::mem::zeroed(), front: 0, drag: None, menu: false, taskbar: RegisterWindowMessageW(w!("TaskbarCreated")) };
         a.measure();
         // they come in near each other and say hello
         let mid = a.world.w * 0.62;
@@ -484,6 +527,11 @@ pub fn run() {
         }
         a.world.play("greet", 0);
         a.tray(NIM_ADD);
+        if read(w!("Welcomed")).is_none() {
+            write(w!("Welcomed"), 1);
+            a.say_here();
+        }
+        log(&format!("cat-dog-pets {}", env!("CARGO_PKG_VERSION")));
         APP.with(|x| *x.borrow_mut() = Some(a));
         let mut m: MSG = std::mem::zeroed();
         loop {
@@ -495,8 +543,8 @@ pub fn run() {
                 DispatchMessageW(&m);
             }
             advance();
-            // asleep or out of sight: hardly any work
-            let slow = with(|a| a.hidden || a.world.pets.iter().all(|p| p.asleep() && p.marks.is_empty())).unwrap_or(false);
+            // asleep: hardly any work
+            let slow = with(|a| a.world.pets.iter().all(|p| p.asleep() && p.marks.is_empty())).unwrap_or(false);
             MsgWaitForMultipleObjects(0, null(), 0, if slow { 70 } else { 15 }, QS_ALLINPUT);
         }
     }

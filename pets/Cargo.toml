@@ -1,6 +1,6 @@
 [package]
 name = "cat-dog-pets"
-version = "0.1.0"
+version = "0.1.1"
 description = "A kitten and a puppy that live and play on the desktop"
 license = "MIT"
 edition = "2024"
