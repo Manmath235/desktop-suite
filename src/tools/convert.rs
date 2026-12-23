@@ -296,6 +296,20 @@ fn free_folder(dir: &Path, name: &str, make: impl Fn(&Path) -> io::Result<()>) -
     Err(io::Error::from(ErrorKind::AlreadyExists))
 }
 
+/// Does `go` again for up to two seconds while Windows says no: a folder can't
+/// be renamed while a virus scanner still reads the files just written in it.
+/// Not when `to` is there already, which won't change.
+fn patiently(to: &Path, go: impl Fn() -> io::Result<()>) -> io::Result<()> {
+    const SHARING: i32 = 32;
+    for _ in 0..40 {
+        match go() {
+            Err(e) if (e.kind() == ErrorKind::PermissionDenied || e.raw_os_error() == Some(SHARING)) && !to.exists() => std::thread::sleep(std::time::Duration::from_millis(50)),
+            done => return done,
+        }
+    }
+    go()
+}
+
 /// Puts what was made next to the original: one file, or a folder of them
 /// ("report 01.png", "prices - May.csv").
 fn place(made: &[Made], dir: &Path, stem: &str, ending: &str, stop: &AtomicBool) -> io::Result<PathBuf> {
@@ -316,7 +330,7 @@ fn place(made: &[Made], dir: &Path, stem: &str, ending: &str, stop: &AtomicBool)
             std::fs::copy(file, free_name(&folder, &own, ending, Path::exists))?;
         }
         let from = HSTRING::from(folder.as_path());
-        free_folder(dir, stem, |to| unsafe { MoveFileExW(&from, &HSTRING::from(to), MOVE_FILE_FLAGS(0)) }.map_err(io::Error::from))
+        free_folder(dir, stem, |to| patiently(to, || unsafe { MoveFileExW(&from, &HSTRING::from(to), MOVE_FILE_FLAGS(0)) }.map_err(io::Error::from)))
     };
     fill().inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&folder);
@@ -477,6 +491,8 @@ mod tests {
     #[test]
     fn several_results_get_a_folder_of_their_own() {
         let dir = std::env::temp_dir().join(format!("np-place-{}", std::process::id()));
+        // Left by a run that failed, whose number this one has.
+        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("in")).unwrap();
         let go = AtomicBool::new(false);
         let made = |names: &[&str]| -> Vec<Made> {
@@ -500,6 +516,18 @@ mod tests {
         assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|f| !f.file_name().to_string_lossy().starts_with('b')));
         assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|f| !f.file_name().to_string_lossy().contains(".part")));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_folder_in_use_for_a_moment_is_tried_again() {
+        let tries = std::cell::Cell::new(0);
+        let no = || io::Error::from(ErrorKind::PermissionDenied);
+        let nowhere = std::env::temp_dir().join("np-not-there");
+        let third = || { tries.set(tries.get() + 1); if tries.get() < 3 { Err(no()) } else { Ok(()) } };
+        assert!(patiently(&nowhere, third).is_ok() && tries.get() == 3);
+        tries.set(0);
+        let never = || { tries.set(tries.get() + 1); Err(no()) };
+        assert!(patiently(&std::env::temp_dir(), never).is_err() && tries.get() == 1, "one that is there: another name is next");
     }
 
     #[test]
