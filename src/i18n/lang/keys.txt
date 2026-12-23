@@ -21,6 +21,7 @@ All
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
+Also on the dock and in Quick Controls. It hides while something is full screen.
 Alt+Space
 Alt+`
 Always
@@ -155,7 +156,6 @@ Display
 Done
 Down and up beside the icon, every second
 Drag all
-Drag it anywhere. It hides while something is full screen.
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drive {}
 Drives
@@ -405,7 +405,7 @@ Notifications: set up
 Ocean
 Of the words in the island, the dock and Settings
 Off
-Off: it stays where you put it
+Off: it stays at the side you drag it to
 Off: nothing is counted. It never leaves your PC.
 Off: the Windows key still opens Start
 Office couldn't be started
@@ -450,6 +450,7 @@ Paste on click
 Pause notch
 Paused
 Permission wasn't given
+Pet button
 Photos
 Pick an area or a window, from any app
 Pin to taskbar
@@ -498,6 +499,7 @@ Restore
 Restore and restart
 Review in desktop dialog or coding tool
 Right
+Roam the screen
 Rose
 Run the optional hook setup, then start a coding session.
 Same as Windows
@@ -570,6 +572,7 @@ Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
 Sunset
+Switches the desktop pet on and off
 Synced lyrics
 System properties
 Tabs
@@ -681,7 +684,6 @@ Volume per app
 Volume with the wheel
 Volume, Wi-Fi and more in one click
 Wait for this one first
-Walk around
 Wallpaper
 Wallpapers
 Weather

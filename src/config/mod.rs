@@ -630,6 +630,8 @@ pub enum BarShape {
 #[serde(rename_all = "lowercase")]
 pub enum StatusItem {
     Tray,
+    /// The pet's on/off button.
+    Pet,
     Mic,
     Network,
     Sound,
@@ -639,8 +641,8 @@ pub enum StatusItem {
     Clock,
 }
 
-pub const DEFAULT_STATUS_ORDER: [StatusItem; 8] = [
-    StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
+pub const DEFAULT_STATUS_ORDER: [StatusItem; 9] = [
+    StatusItem::Tray, StatusItem::Pet, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
     StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Clock,
 ];
 
@@ -655,7 +657,7 @@ pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
     order
 }
 
-pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 8] {
+pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 9] {
     normalize_status_order(configured).try_into().expect("each status item appears once")
 }
 
@@ -704,6 +706,8 @@ pub struct TaskbarCfg {
     pub sound: bool,
     /// The quick settings button; a click does what the battery's does.
     pub quick: QuickButton,
+    /// A button that switches the pet on and off.
+    pub pet: bool,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
     /// The keyboard language, when there is more than one (#21).
@@ -764,6 +768,7 @@ impl Default for TaskbarCfg {
             net_speed: false,
             sound: true,
             quick: QuickButton::Auto,
+            pet: true,
             battery: BatteryOpens::Island,
             language: true,
             ime: false,
@@ -917,9 +922,9 @@ impl PetPace {
 pub struct PetCfg {
     pub enabled: bool,
     pub look: PetLook,
-    /// Percent of its usual size.
+    /// Percent of its usual size, which is small.
     pub size: f32,
-    /// Walks about by itself.
+    /// Goes about the screen by itself.
     pub roam: bool,
     /// Reacts to the charger, the battery, coding agents and the timer.
     pub reactions: bool,
@@ -930,7 +935,7 @@ pub struct PetCfg {
 
 impl PetCfg {
     pub fn percent(&self) -> f32 {
-        self.size.clamp(60.0, 180.0)
+        self.size.clamp(60.0, 300.0)
     }
 }
 
@@ -1174,8 +1179,8 @@ mod tests {
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language];
-        assert_eq!(t.status_order, order);
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Pet];
+        assert_eq!(t.status_order, order[..8]);
         assert_eq!(resolved_status_order(&t.status_order), order);
     }
 
@@ -1183,14 +1188,14 @@ mod tests {
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery]);
+        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Pet, Mic, Language, Network, Quick, Battery]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Pet, Mic, Language, Sound, Quick, Clock]);
     }
 
     #[test]

@@ -851,6 +851,7 @@ impl Host {
             accent: self.theme.accent,
             hover: self.hover.filter(|(h, _)| *h == hwnd.0 as isize).map(|(_, p)| p),
             search: self.cfg.search,
+            pet: self.cfg.pet.then(crate::pet::is_on),
             mic: self.mic_button(),
             lang: self.lang.clone(),
             start_logo: self.cfg.start_logo,
@@ -1576,6 +1577,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Search => winwatch::open_search(),
         BarHit::Clock => send_keys(&[win, u16::from(b'N')]),
         BarHit::Desktop => send_keys(&[win, u16::from(b'D')]),
+        BarHit::Pet => tx.send(AppEvent::Run(crate::window::tray::TrayCommand::TogglePet)),
         BarHit::Mic => crate::controls::system::open(tray::MIC_SETTINGS),
         BarHit::Battery | BarHit::Quick | BarHit::Sound => match battery {
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
@@ -1721,6 +1723,14 @@ mod tests {
         assert_eq!(mode_of(&t(false, true)), Some(Mode::Preview));
         assert_eq!(mode_of(&t(true, false)), Some(Mode::Real));
         assert_eq!(mode_of(&t(false, false)), None);
+    }
+
+    #[test]
+    fn a_press_on_the_pets_button_switches_the_pet() {
+        let (tx, events) = EventSender::new(HWND::default());
+        click(BarHit::Pet, &tx, BatteryOpens::Island, false);
+        assert!(matches!(events.try_recv(), Ok(AppEvent::Run(crate::window::tray::TrayCommand::TogglePet))));
+        assert!(crate::config::parse(&crate::settings::edit::set_value("", "pet", "enabled", "false")).is_ok_and(|c| !c.pet.enabled));
     }
 
     #[test]

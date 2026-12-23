@@ -23,7 +23,7 @@ pub enum TrayCommand {
     UseAsterDockTaskbar,
     /// Put the fetched update in place.
     Update,
-    /// Puts the pet away until it is asked back, or the next start.
+    /// Switches the pet off or on, and keeps it so.
     TogglePet,
 }
 
@@ -41,8 +41,8 @@ const SEPARATOR: u32 = 0;
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
 /// separator. "Show Windows taskbar" appears only while our bar replaces it,
 /// "Install update" only when there is one.
-/// `pet`: whether it shows; `None` when it is off in Settings.
-pub fn menu_items(paused: bool, taskbar: bool, update: bool, pet: Option<bool>) -> Vec<(u32, &'static str)> {
+/// `pet`: whether it is on.
+pub fn menu_items(paused: bool, taskbar: bool, update: bool, pet: bool) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
     items.extend([(ID_SETTINGS, tr("Settings")), (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") })]);
     if taskbar {
@@ -50,9 +50,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool, pet: Option<bool>) 
     } else {
         items.push((ID_USE_PIXELPERCH, tr("Use floating dock")));
     }
-    if let Some(shown) = pet {
-        items.push((ID_PET, if shown { tr("Hide pet") } else { tr("Show pet") }));
-    }
+    items.push((ID_PET, if pet { tr("Hide pet") } else { tr("Show pet") }));
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
 }
@@ -123,7 +121,7 @@ impl Tray {
         theme_menus(dark);
         unsafe {
             let menu = CreatePopupMenu().ok()?;
-            for (id, label) in menu_items(paused, taskbar, update, crate::pet::shown()) {
+            for (id, label) in menu_items(paused, taskbar, update, crate::pet::is_on()) {
                 if id == SEPARATOR {
                     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
                 } else {
@@ -208,21 +206,21 @@ mod tests {
     fn app_menu_offers_only_the_other_taskbar() {
         for update in [true, false] {
             for enabled in [true, false] {
-                let entries = menu_items(false, enabled, update, None);
+                let entries = menu_items(false, enabled, update, true);
                 let actions: Vec<_> = entries.iter().filter(|(id, _)| matches!(*id, ID_SHOW_TASKBAR | ID_USE_PIXELPERCH)).copied().collect();
                 assert_eq!(actions, [if enabled { (ID_SHOW_TASKBAR, "Show Windows taskbar") } else { (ID_USE_PIXELPERCH, "Use floating dock") }]);
             }
         }
-        assert!(menu_items(false, true, false, None).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(!menu_items(false, false, false, None).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(menu_items(true, false, false, None).iter().any(|(_, s)| *s == "Show notch"));
-        let has = |update| menu_items(false, false, update, None).iter().any(|(_, s)| *s == "Install update");
+        assert!(menu_items(false, true, false, true).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(!menu_items(false, false, false, true).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(menu_items(true, false, false, true).iter().any(|(_, s)| *s == "Show notch"));
+        let has = |update| menu_items(false, false, update, true).iter().any(|(_, s)| *s == "Install update");
         assert!(has(true) && !has(false));
     }
 
     #[test]
-    fn the_pet_is_offered_only_while_it_is_on_in_settings() {
+    fn the_pet_can_always_be_switched() {
         let words = |pet| menu_items(false, false, false, pet).into_iter().filter(|(id, _)| *id == ID_PET).map(|(_, s)| s).collect::<Vec<_>>();
-        assert_eq!((words(None), words(Some(true)), words(Some(false))), (vec![], vec!["Hide pet"], vec!["Show pet"]));
+        assert_eq!((words(true), words(false)), (vec!["Hide pet"], vec!["Show pet"]));
     }
 }

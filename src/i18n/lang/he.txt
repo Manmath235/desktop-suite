@@ -783,15 +783,17 @@ Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
 Desktop pet	Desktop pet
-Drag it anywhere. It hides while something is full screen.	Drag it anywhere. It hides while something is full screen.
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
 Liveliness	Liveliness
 Lively	Lively
-Off: it stays where you put it	Off: it stays where you put it
 Planet	Planet
 React to what happens	React to what happens
 Show pet	Show pet
 Show the pet	Show the pet
 Sprout	Sprout
-Walk around	Walk around
+Also on the dock and in Quick Controls. It hides while something is full screen.	Also on the dock and in Quick Controls. It hides while something is full screen.
+Off: it stays at the side you drag it to	Off: it stays at the side you drag it to
+Pet button	Pet button
+Roam the screen	Roam the screen
+Switches the desktop pet on and off	Switches the desktop pet on and off

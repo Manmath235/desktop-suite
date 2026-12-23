@@ -36,16 +36,19 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 |---|---|---|
 | Floating character, no window around it, smooth edges | Implemented | `src/pet`; seen on the desktop |
 | Appearances: Planet, Comet, Cat, Sprout | Implemented | Planet and Cat seen on the desktop, all four in drawn pictures |
-| Size, change while running | Implemented | 60% to 180% |
+| Size, change while running | Implemented | 60% to 300%; 100% is half the first version's size |
 | Reacts to an agent waiting or finishing | Implemented | Seen with a made-up session file; not yet with a real agent |
 | Petting, dragging, hiding | Requires testing | Pass in a live window test with simulated mouse messages; not tried by hand |
-| Position kept between runs | Requires testing | `data/pet.json` |
-| Breathing, blinking, looking, walking, sitting, yawning, stretching, napping | Requires testing | Behaviour tested; motion not watched |
-| Sleeps after 3 minutes idle | Requires testing | |
+| Rests only at a side of the screen; the side and height are kept between runs | Implemented | Measured on the desktop; `data/pet.json` |
+| Roams the whole screen with stops, and returns to its side | Implemented | Path measured on the desktop for a minute |
+| Dances, spins, bounces, hearts, peeks round the edge, runs after the pointer | Requires testing | Behaviour and pictures tested; motion not watched |
+| Breathing, blinking, looking, sitting, yawning, stretching, napping | Requires testing | Behaviour tested; motion not watched |
+| On/off button on the dock, in the dock's menu, Quick Controls and the tray menu; stays off after a restart | Requires testing | Switching the setting seen on the running app, dock button included; not yet clicked with a real mouse |
+| Sleeps after 3 minutes idle | Implemented | Seen on the desktop |
 | Charger and low battery | Requires testing | Needs the charger plugged and unplugged |
 | Celebrates a finished focus timer | Requires testing | Uses the timer in the Widgets tab |
 | Hides for full screen, games and presentations | Requires testing | |
-| Click-through, liveliness, walking and reactions switches | Requires testing | Settings > Desktop pet |
+| Click-through, liveliness, roaming and reactions switches | Requires testing | Settings > Desktop pet |
 | Still when Windows' animations are off, slower on battery saver | Requires testing | |
 
 ## Island (screenshots 1, 7, 8)

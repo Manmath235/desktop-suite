@@ -487,6 +487,7 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
+                row(k!("Pet button"), k!("Switches the desktop pet on and off"), toggle("taskbar", "pet", |c| c.taskbar.pet)),
                 row(k!("Clock on the dock"), k!("The notch already shows the time when nothing is playing"), toggle("taskbar", "clock", |c| c.taskbar.clock)),
                 row(k!("Volume with the wheel"), k!("Scroll over the dock to turn the volume"), toggle("taskbar", "wheel_volume", |c| c.taskbar.wheel_volume)),
                 row(k!("Show desktop"), k!("A thin strip at the end of the dock"), toggle("taskbar", "desktop", |c| c.taskbar.desktop)),
@@ -517,7 +518,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("A small companion that lives on the desktop"),
             colour: Rgba(0x9B, 0x7B, 0xF2, 0xFF),
             rows: vec![
-                row(k!("Show the pet"), k!("Drag it anywhere. It hides while something is full screen."), toggle("pet", "enabled", |c| c.pet.enabled)),
+                row(k!("Show the pet"), k!("Also on the dock and in Quick Controls. It hides while something is full screen."), toggle("pet", "enabled", |c| c.pet.enabled)),
                 row(
                     k!("Appearance"),
                     "",
@@ -528,8 +529,8 @@ pub fn pages() -> Vec<Page> {
                         get: |c| PetLook::name(c.pet.look),
                     },
                 ),
-                row(k!("Size"), "", slider("pet", "size", 60.0, 180.0, 10.0, "%", |c| c.pet.percent())),
-                row(k!("Walk around"), k!("Off: it stays where you put it"), toggle("pet", "roam", |c| c.pet.roam)).apart(),
+                row(k!("Size"), "", slider("pet", "size", 60.0, 300.0, 20.0, "%", |c| c.pet.percent())),
+                row(k!("Roam the screen"), k!("Off: it stays at the side you drag it to"), toggle("pet", "roam", |c| c.pet.roam)).apart(),
                 row(
                     k!("Liveliness"),
                     k!("How often it finds something to do"),
@@ -776,7 +777,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "pet", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
         );
     }
 

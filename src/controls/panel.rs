@@ -33,6 +33,8 @@ pub enum TileId {
     Airplane,
     Accessibility,
     EnergySaver,
+    /// The desktop pet, on or off.
+    Pet,
     LiveCaptions,
     NightLight,
     Hotspot,
@@ -379,7 +381,7 @@ fn switch(v: Option<bool>) -> TileState {
     }
 }
 
-/// The tiles in Windows' order (Microphone last), as the state shows them.
+/// The tiles in Windows' order (the pet on the first page, Microphone last), as the state shows them.
 pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
     let t = |id, glyph, label: &str, state, kind| TileSpec { id, glyph, label: label.to_string(), state, kind };
     let wifi_label = st.wifi_name.as_deref().filter(|_| st.wifi == Some(true)).unwrap_or(tr("Wi-Fi"));
@@ -393,6 +395,7 @@ pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
         t(TileId::Airplane, '\u{E709}', tr("Airplane mode"), switch(st.airplane), TileKind::Switch),
         t(TileId::Accessibility, '\u{E776}', tr("Accessibility"), TileState::Off, TileKind::Open(true)),
         t(TileId::EnergySaver, '\u{EC0A}', tr("Energy saver"), switch(st.energy_saver), TileKind::Switch),
+        t(TileId::Pet, '\u{E76E}', tr("Desktop pet"), switch(Some(crate::pet::is_on())), TileKind::Switch),
         t(TileId::LiveCaptions, '\u{ED1E}', tr("Live captions"), switch(Some(st.live_captions)), TileKind::Switch),
         t(TileId::NightLight, '\u{E708}', tr("Night light"), switch(st.night_light), TileKind::Switch),
         t(TileId::Hotspot, '\u{E704}', tr("Mobile hotspot"), switch(st.hotspot), TileKind::Switch),
@@ -429,7 +432,7 @@ fn flip(st: &mut ControlsState, id: TileId) -> Option<ControlAction> {
             st.live_captions = !st.live_captions;
             ControlAction::LiveCaptions(st.live_captions)
         }
-        TileId::Accessibility | TileId::Cast | TileId::Project => return None,
+        TileId::Accessibility | TileId::Pet | TileId::Cast | TileId::Project => return None,
     })
 }
 
@@ -1166,7 +1169,7 @@ impl Panel for ControlsPanel {
         self.draw_tiles(p, right, &st, hits);
     }
 
-    fn on_action(&mut self, a: &Action, _ctx: &mut Ctx) -> bool {
+    fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Ctl(a) = a else { return false };
         match a {
             CtlAction::Slider(_) => false,
@@ -1200,6 +1203,11 @@ impl Panel for ControlsPanel {
                 let a = ControlAction::SpeakerMute(v.1);
                 self.act(a);
                 true
+            }
+            // Not something of Windows': the app does it, and draws again.
+            CtlAction::Toggle(TileId::Pet) => {
+                ctx.tx.send(AppEvent::Run(crate::window::tray::TrayCommand::TogglePet));
+                false
             }
             CtlAction::Toggle(id) => {
                 let Some(st) = &mut self.state else { return false };
@@ -1410,7 +1418,7 @@ mod tests {
     }
 
     #[test]
-    fn tiles_follow_windows_order_on_two_pages_without_power_mode() {
+    fn tiles_follow_windows_order_without_power_mode() {
         let t = tiles(&state());
         let ids: Vec<TileId> = t.iter().map(|t| t.id).collect();
         assert_eq!(
@@ -1421,6 +1429,7 @@ mod tests {
                 TileId::Airplane,
                 TileId::Accessibility,
                 TileId::EnergySaver,
+                TileId::Pet,
                 TileId::LiveCaptions,
                 TileId::NightLight,
                 TileId::Hotspot,
@@ -1430,7 +1439,7 @@ mod tests {
                 TileId::Mic,
             ]
         );
-        assert_eq!(pages(t.len()), 2);
+        assert_eq!(pages(t.len()), 3);
     }
 
     #[test]
@@ -1444,7 +1453,7 @@ mod tests {
     #[test]
     fn missing_hardware_is_greyed_and_a_flip_does_nothing() {
         let mut st = state();
-        assert_eq!(tiles(&st)[7].state, TileState::Missing);
+        assert_eq!(tiles(&st)[8].state, TileState::Missing);
         assert_eq!(flip(&mut st, TileId::Hotspot), None);
         assert_eq!(flip(&mut st, TileId::Bluetooth), Some(ControlAction::Bluetooth(true)));
         assert_eq!(st.bluetooth, Some(true));
@@ -1569,7 +1578,7 @@ mod tests {
         // What there is fills the first places.
         let order = present_first(tiles(c.state.as_ref().unwrap()));
         let ids: Vec<TileId> = order.iter().take(5).map(|t| t.id).collect();
-        assert_eq!(ids, [TileId::Accessibility, TileId::LiveCaptions, TileId::Cast, TileId::Project, TileId::Wifi]);
+        assert_eq!(ids, [TileId::Accessibility, TileId::Pet, TileId::LiveCaptions, TileId::Cast, TileId::Project]);
     }
 
     #[test]

@@ -49,6 +49,8 @@ pub struct DockParts {
     /// The "^" button for tray icons kept off the dock.
     pub chevron: Option<RectF>,
     pub tray: Vec<RectF>,
+    /// Switches the pet on and off.
+    pub pet: Option<RectF>,
     /// None on a PC without a microphone, or when it's switched off.
     pub mic: Option<RectF>,
     /// Only with more than one keyboard language.
@@ -76,6 +78,7 @@ pub struct Contents {
     pub tasks: usize,
     pub tray: usize,
     pub chevron: bool,
+    pub pet: bool,
     pub mic: bool,
     pub lang: bool,
     /// The network's icon.
@@ -87,13 +90,13 @@ pub struct Contents {
     pub battery: bool,
     pub clock: bool,
     pub desktop: bool,
-    pub status_order: [StatusItem; 8],
+    pub status_order: [StatusItem; 9],
 }
 
 impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
-        mic: false, lang: false, net: false, net_speed: false, sound: false,
+        pet: false, mic: false, lang: false, net: false, net_speed: false, sound: false,
         quick: false, battery: false, clock: false, desktop: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
@@ -108,7 +111,7 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, pet, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order } = contents;
     // The status area grows with the apps' icons, so the tray and the rest
     // stay in the same proportion to them.
     let k = button / BUTTON_W;
@@ -121,7 +124,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
-    let divider_len = if tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop { DIVIDER } else { 0.0 };
+    let divider_len = if tray > 0 || chevron || pet || mic || lang || net || sound || quick || battery || clock || desktop { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { tray_w } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -132,7 +135,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (false, true, true) => SPEED_LEN_V * k,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + tray_w * (usize::from(sound) + usize::from(quick)) as f32;
+    let icons_len = if net { net_len } else { 0.0 } + tray_w * (usize::from(sound) + usize::from(quick) + usize::from(pet)) as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
         (true, false) => LANG_LEN * k,
@@ -168,6 +171,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
                 parts.chevron = chevron.then(|| take(chevron_w));
                 parts.tray = (0..tray).map(|_| take(tray_w)).collect();
             }
+            StatusItem::Pet => parts.pet = pet.then(|| take(tray_w)),
             StatusItem::Mic => parts.mic = mic.then(|| take(mic_len)),
             StatusItem::Language => parts.lang = lang.then(|| take(lang_len)),
             StatusItem::Network => parts.net = net.then(|| take(net_len)),
@@ -208,6 +212,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, top: bool) -> DockP
         divider: t(parts.divider),
         chevron: parts.chevron.map(t),
         tray: parts.tray.iter().copied().map(t).collect(),
+        pet: parts.pet.map(t),
         mic: parts.mic.map(t),
         lang: parts.lang.map(t),
         net: parts.net.map(t),
@@ -233,6 +238,7 @@ impl DockParts {
             divider: m(self.divider),
             chevron: self.chevron.map(m),
             tray: self.tray.iter().copied().map(m).collect(),
+            pet: self.pet.map(m),
             mic: self.mic.map(m),
             lang: self.lang.map(m),
             net: self.net.map(m),
@@ -302,7 +308,7 @@ mod tests {
     }
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
-        let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic];
+        let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Pet];
         layout_dock(48.0, 900.0, vertical, Contents { status_order, ..all_status_items() }, BUTTON_W)
     }
 
@@ -453,6 +459,18 @@ mod tests {
         let full = stretch(&crowded, crowded.len + 10.0, false, true);
         let last = full.tasks.last().unwrap();
         assert!(last.x + last.w <= full.divider.x + 0.01);
+    }
+
+    #[test]
+    fn the_pets_button_follows_the_tray_and_takes_one_slot() {
+        let without = layout_dock(48.0, 1536.0, false, Contents { tray: 1, mic: true, ..ENDS }, BUTTON_W);
+        let p = layout_dock(48.0, 1536.0, false, Contents { tray: 1, mic: true, pet: true, ..ENDS }, BUTTON_W);
+        let pet = p.pet.unwrap();
+        assert_eq!((without.pet, p.len), (None, without.len + TRAY_W));
+        assert_eq!((p.tray[0].x + TRAY_W, pet.x + pet.w), (pet.x, p.mic.unwrap().x));
+        assert_eq!(hit_at(&hits_of(&p), pet.x + 5.0, 20.0), Some(BarHit::Pet));
+        let alone = layout_dock(48.0, 1536.0, false, Contents { pet: true, ..Contents::EMPTY }, BUTTON_W);
+        assert!(alone.divider.w > 0.0);
     }
 
     #[test]

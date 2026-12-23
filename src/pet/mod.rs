@@ -19,7 +19,7 @@ use windows::Foundation::Numerics::{Vector2, Vector3};
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionDrawingSurface, CompositionStretch, SpriteVisual};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{ClientToScreen, MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MonitorFromPoint};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -46,7 +46,7 @@ use crate::ui::painter::{TextCache, draw_on};
 use crate::window::foreground::{app_windows, screen_state};
 use crate::window::overlay::set_click_through;
 use crate::window::tray::{TrayCommand, theme_menus, wants_dark_menu};
-use mind::{Act, Event, Habits, Limbs, Mind, Pose};
+use mind::{Act, Event, Field, Habits, Limbs, Mind, Pose};
 
 const CLASS: PCWSTR = w!("DesktopPet");
 /// Not in the `windows` features that are on.
@@ -61,8 +61,8 @@ const STILL_MS: u32 = 400;
 /// At rest it is drawn anew this often (s); between that the compositor
 /// moves the picture there is, which costs next to nothing.
 const REDRAW: f64 = 0.125;
-/// The same while it walks or looks about: its window moves in every frame.
-const REDRAW_WALKING: f64 = 0.03;
+/// The same while it moves or does a trick: its window moves in every frame.
+const REDRAW_BUSY: f64 = 0.03;
 /// Nobody has touched the PC for this long: it goes to sleep.
 const AWAY_MS: u32 = 3 * 60_000;
 /// At or under this much battery it is tired; it recovers a little above.
@@ -70,21 +70,27 @@ const LOW: u8 = 20;
 const LOW_OVER: u8 = 25;
 /// Moving the mouse this far (px) while pressed picks it up.
 const DRAG_PX: i32 = 5;
-/// Its walking speed, and how far from its place it goes when that isn't the
-/// bottom edge (DIP).
-const WALK: f32 = 52.0;
-const NEAR: f32 = 160.0;
-/// The longest walk along the bottom edge (DIP).
-const STROLL: f32 = 420.0;
+/// How large it is at 100%, next to the drawing's own units.
+const SMALL: f32 = 0.5;
+/// How fast it goes (DIP/s): along the bottom edge, through the air, after
+/// the pointer, and back to its side when something happened.
+const WALK: f32 = 95.0;
+const FLY: f32 = 170.0;
+const CHASE: f32 = 270.0;
+const HURRY: f32 = 330.0;
+/// This close to a place on the way (DIP) it goes on to the next.
+const PASSING: f32 = 14.0;
+/// It keeps this far from the pointer it runs after (DIP).
+const BESIDE: f32 = 34.0;
 
 thread_local! {
     static PET: RefCell<Option<Pet>> = const { RefCell::new(None) };
-    /// Put away from the menu, until asked back.
-    static AWAY: Cell<bool> = const { Cell::new(false) };
+    /// Whether it is switched on.
+    static ON: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Where it stands, kept between runs: its screen, and where in that
-/// screen's free area (0..=1 each way).
+/// Where it rests, kept between runs: its screen, and where in that
+/// screen's free area (0..=1 each way). Always at the left or right side.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Place {
@@ -94,9 +100,9 @@ struct Place {
 }
 
 impl Default for Place {
-    /// The bottom right of the main screen, off the corner.
+    /// The bottom right of the main screen.
     fn default() -> Self {
-        Place { screen: String::new(), x: 0.88, y: 1.0 }
+        Place { screen: String::new(), x: 1.0, y: 1.0 }
     }
 }
 
@@ -105,19 +111,29 @@ fn place_file() -> PathBuf {
 }
 
 /// Where its feet may be (px) on a screen with the free area `work`.
-fn field(work: RectI, unit: f32) -> (f32, f32, f32, f32) {
+fn field(work: RectI, unit: f32) -> Field {
     let side = 60.0 * unit;
     let left = work.left as f32 + side;
     let top = work.top as f32 + 96.0 * unit;
     (left, top, (work.right as f32 - side).max(left), (work.bottom as f32 - 6.0 * unit).max(top))
 }
 
-fn put(place: &Place, f: (f32, f32, f32, f32)) -> (f32, f32) {
+fn put(place: &Place, f: Field) -> (f32, f32) {
     let part = |p: f32| if p.is_finite() { p.clamp(0.0, 1.0) } else { 1.0 };
     (f.0 + (f.2 - f.0) * part(place.x), f.1 + (f.3 - f.1) * part(place.y))
 }
 
-fn place_of(at: (f32, f32), f: (f32, f32, f32, f32), screen: &str) -> Place {
+/// Its place at a side: the nearer one, at the same height.
+fn at_a_side(p: Place) -> Place {
+    Place { x: if p.x < 0.5 { 0.0 } else { 1.0 }, ..p }
+}
+
+/// Px for one of the drawing's units.
+fn unit_for(screen: &MonitorInfo, cfg: &PetCfg) -> f32 {
+    screen.scale * cfg.percent() / 100.0 * SMALL
+}
+
+fn place_of(at: (f32, f32), f: Field, screen: &str) -> Place {
     let part = |v: f32, from: f32, to: f32| if to > from { ((v - from) / (to - from)).clamp(0.0, 1.0) } else { 0.0 };
     Place { screen: screen.into(), x: part(at.0, f.0, f.2), y: part(at.1, f.1, f.3) }
 }
@@ -142,7 +158,7 @@ fn looks_alike(d: &Drawn, p: &Pose, m: &draw::Moment) -> bool {
         && near(d.m.gaze.0, m.gaze.0)
         && near(d.m.gaze.1, m.gaze.1)
         && [(q.joy, p.joy), (q.smile, p.smile), (q.mouth, p.mouth), (q.blush, p.blush), (q.glow, p.glow), (q.steps, p.steps), (q.zzz, p.zzz)].iter().all(|(a, b)| near(*a, *b))
-        && [(q.sparkle, p.sparkle), (q.bolt, p.bolt), (q.alert, p.alert), (q.sweat, p.sweat)].iter().all(|(a, b)| near(*a, *b))
+        && [(q.sparkle, p.sparkle), (q.bolt, p.bolt), (q.alert, p.alert), (q.sweat, p.sweat), (q.hearts, p.hearts), (q.notes, p.notes)].iter().all(|(a, b)| near(*a, *b))
 }
 
 struct Drawn {
@@ -178,9 +194,15 @@ struct Pet {
     limbs: Limbs,
     /// Its feet (px).
     at: (f32, f32),
-    /// Where it walks to, and how fast it goes now (px/s).
-    goal: Option<f32>,
-    speed: f32,
+    /// Where it rests.
+    home: Place,
+    /// The place it is on its way to, and which way of the trip that is.
+    goal: Option<(u32, (f32, f32))>,
+    /// Px/s.
+    speed: (f32, f32),
+    moving: bool,
+    /// How far it is hidden behind the edge (px, to the right).
+    peek: f32,
     gaze: (f32, f32),
     start: Instant,
     last: f64,
@@ -262,8 +284,12 @@ impl Pet {
         let interop: ICompositorDesktopInterop = dev.compositor.cast()?;
         let target = unsafe { interop.CreateDesktopWindowTarget(hwnd, true)? };
         let visual = dev.compositor.CreateSpriteVisual()?;
+        // Without it Windows now and then shows the whole texture the drawing is
+        // a part of, for one frame, when `shift` tilts the picture.
+        visual.SetClip(&dev.compositor.CreateInsetClip()?)?;
         target.SetRoot(&visual)?;
-        let unit = screen.scale * cfg.pet.percent() / 100.0;
+        let unit = unit_for(&screen, &cfg.pet);
+        let home = at_a_side(place.clone());
         let side = (draw::SIDE * unit).ceil() as i32;
         let surface = new_surface(dev, &visual, side)?;
         let work = monitors::work_area(screen.rect).unwrap_or(screen.rect);
@@ -285,13 +311,16 @@ impl Pet {
             visual,
             surface,
             side,
-            at: put(place, field(work, unit)),
+            at: put(&home, field(work, unit)),
+            home,
             screen,
             work,
             mind,
             limbs,
             goal: None,
-            speed: 0.0,
+            speed: (0.0, 0.0),
+            moving: false,
+            peek: 0.0,
             gaze: (0.0, 0.0),
             start: Instant::now(),
             last: 0.0,
@@ -323,7 +352,11 @@ impl Pet {
 
     /// Px for one of the drawing's units.
     fn unit(&self) -> f32 {
-        self.screen.scale * self.cfg.percent() / 100.0
+        unit_for(&self.screen, &self.cfg)
+    }
+
+    fn field(&self) -> Field {
+        field(self.work, self.unit())
     }
 
     fn tell(&mut self, e: Event) {
@@ -392,14 +425,13 @@ impl Pet {
             && work != self.work
         {
             // Keeps standing on the edge when a taskbar comes or goes.
-            let unit = self.unit();
-            let place = place_of(self.at, field(self.work, unit), &self.screen.id);
+            let place = place_of(self.at, self.field(), &self.screen.id);
             self.work = work;
-            self.at = put(&place, field(work, unit));
+            self.at = put(&place, self.field());
             self.goal = None;
         }
         let busy = unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE);
-        let show = !AWAY.get() && !busy && !screen_state(&app_windows(self.screen.rect), self.screen.rect).0;
+        let show = !busy && !screen_state(&app_windows(self.screen.rect), self.screen.rect).0;
         self.show(show);
     }
 
@@ -437,7 +469,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
-            _ => self.mind.frame_ms() * if self.saving { 2 } else { 1 },
+            _ => (if self.moving { 15 } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {
             self.frame_ms = ms;
@@ -447,31 +479,88 @@ impl Pet {
         }
     }
 
-    fn walk(&mut self, now: f64, dt: f32) {
-        let unit = self.unit();
-        if self.mind.act != Act::Wander || self.drag.is_some() {
-            self.goal = None;
-            self.speed = 0.0;
+    /// Where it goes now (px) and how fast (DIP/s); `None`: it stays.
+    fn aim(&mut self, cursor: Option<(f32, f32)>) -> Option<((f32, f32), f32)> {
+        let (f, dip) = (self.field(), self.screen.scale);
+        let home = put(&self.home, f);
+        match self.mind.act {
+            Act::Held | Act::Happy => None,
+            Act::Roam => {
+                let (leg, back) = self.mind.leg();
+                if back {
+                    return Some((home, FLY));
+                }
+                let to = match self.goal {
+                    Some((l, to)) if l == leg => to,
+                    _ => {
+                        let (x, y, walk) = (self.mind.chance(), self.mind.chance(), self.mind.chance());
+                        mind::somewhere(f, x, y, walk)
+                    }
+                };
+                self.goal = Some((leg, to));
+                let walks = to.1 == f.3 && self.at.1 > f.3 - 4.0 * dip;
+                Some((to, if walks { WALK } else { FLY }))
+            }
+            Act::Chase => {
+                let (x, y) = cursor?;
+                let side = if self.at.0 < x { -1.0 } else { 1.0 };
+                Some((((x + side * BESIDE * dip).clamp(f.0, f.2), (y + 14.0 * dip).clamp(f.1, f.3)), CHASE))
+            }
+            _ if self.mind.is_out() => None,
+            _ => Some((home, HURRY)),
+        }
+    }
+
+    /// Moves it for `dt` seconds.
+    fn travel(&mut self, cursor: Option<(f32, f32)>, now: f64, dt: f32) {
+        if self.drag.is_some() {
+            (self.speed, self.moving) = ((0.0, 0.0), false);
             return;
         }
-        let f = field(self.work, unit);
-        let goal = match self.goal {
-            Some(g) => g,
-            None => {
-                let x = self.mind.chance();
-                let far = STROLL * unit;
-                let span = ((self.at.0 - far).max(f.0), (self.at.0 + far).min(f.2));
-                *self.goal.insert(mind::goal(self.at, f.3, span, NEAR * unit, x))
-            }
-        };
-        let left = goal - self.at.0;
-        // Starts gently, and slows down when it is nearly there.
-        let want = left.signum() * (WALK * unit).min(left.abs() * 2.5);
-        self.speed += (want - self.speed) * (1.0 - (-6.0 * dt).exp());
-        self.at.0 = (self.at.0 + self.speed * dt).clamp(f.0, f.2);
-        if left.abs() < 2.0 * unit {
-            self.mind.arrived(now);
+        if self.still {
+            // Without animations it is simply there.
+            (self.at, self.speed, self.moving) = (put(&self.home, self.field()), (0.0, 0.0), false);
+            return;
         }
+        let dip = self.screen.scale;
+        let aim = self.aim(cursor);
+        let way = aim.map_or((0.0, 0.0), |(to, _)| (to.0 - self.at.0, to.1 - self.at.1));
+        let far = way.0.hypot(way.1);
+        if aim.is_some() && far < 0.7 && self.speed.0.hypot(self.speed.1) < 12.0 * dip {
+            self.at = (self.at.0 + way.0, self.at.1 + way.1);
+            self.speed = (0.0, 0.0);
+        } else {
+            self.speed = match aim {
+                Some((_, pace)) => mind::steer(self.speed, way, pace * dip, dt),
+                None => (self.speed.0 * (-5.0 * dt).exp(), self.speed.1 * (-5.0 * dt).exp()),
+            };
+            let f = self.field();
+            self.at = ((self.at.0 + self.speed.0 * dt).clamp(f.0, f.2), (self.at.1 + self.speed.1 * dt).clamp(f.1, f.3));
+        }
+        self.moving = self.speed.0.hypot(self.speed.1) > 2.0 * dip;
+        if self.mind.act == Act::Roam {
+            let back = self.mind.leg().1;
+            if far < if back { 1.5 } else { PASSING } * dip {
+                self.mind.arrived(now);
+            }
+        } else if self.moving {
+            self.mind.hold(now);
+        }
+    }
+
+    /// How far it is behind the edge now (px), unless another screen is there.
+    fn hiding(&self, now: f64) -> f32 {
+        let hidden = self.mind.hidden(now);
+        if hidden <= 0.0 {
+            return 0.0;
+        }
+        let out = if self.home.x < 0.5 { -1.0 } else { 1.0 };
+        let r = self.screen.rect;
+        let beyond = POINT { x: if out < 0.0 { r.left - 20 } else { r.right + 20 }, y: self.at.1 as i32 };
+        if !unsafe { MonitorFromPoint(beyond, MONITOR_DEFAULTTONULL) }.is_invalid() {
+            return 0.0;
+        }
+        out * hidden * 108.0 * self.unit()
     }
 
     fn frame(&mut self) {
@@ -479,30 +568,38 @@ impl Pet {
         let dt = ((now - self.last) as f32).clamp(0.0, 0.25);
         self.last = now;
         self.mind.tick(now);
-        self.walk(now, dt);
-
         let mut cursor = POINT::default();
         let seen = unsafe { GetCursorPos(&mut cursor) }.is_ok();
+        self.travel(seen.then_some((cursor.x as f32, cursor.y as f32)), now, dt);
+
         let unit = self.unit();
         let mut pose = self.mind.pose(now, self.still);
-        let stride = (self.speed / (WALK * unit)).clamp(-1.0, 1.0);
-        pose.lean += 7.0 * stride;
+        let part = |v: f32| (v / (FLY * self.screen.scale)).clamp(-1.0, 1.0);
+        let (stride, rise) = (part(self.speed.0), part(self.speed.1));
+        pose.lean += 11.0 * stride;
+        if self.moving && !matches!(self.mind.act, Act::Roam | Act::Chase) {
+            pose.lift = pose.lift.max(7.0);
+            pose.steps = 0.6;
+        }
+        self.peek = self.hiding(now);
         if self.still {
             self.limbs = Limbs::new(pose);
         } else {
             self.limbs.step(pose, dt);
         }
         let pose = self.limbs.pose();
-        let middle = (self.at.0, self.at.1 - (draw::BODY + pose.lift) * unit);
+        let middle = (self.at.0 + self.peek, self.at.1 - (draw::BODY + pose.lift) * unit);
         let to = (cursor.x as f32 - middle.0, cursor.y as f32 - middle.1);
         if self.drag.is_none() {
-            let over = seen && to.0.hypot(to.1) <= draw::BODY * 1.2 * unit;
+            // Small as it is, it can still be caught.
+            let reach = (draw::BODY * 1.2 * unit).max(16.0 * self.screen.scale);
+            let over = seen && to.0.hypot(to.1) <= reach;
             set_click_through(self.hwnd, self.cfg.click_through || !over);
         }
         if !self.still {
-            // Looks where it walks, else at the pointer.
+            // Looks where it goes, else at the pointer.
             let far = to.0.hypot(to.1) + 90.0 * unit;
-            let want = if self.goal.is_some() { (stride, 0.0) } else { (to.0 / far, to.1 / far) };
+            let want = if self.moving && self.mind.act != Act::Chase { (stride, rise * 0.7) } else { (to.0 / far, to.1 / far) };
             let ease = 1.0 - (-8.0 * dt).exp();
             self.gaze.0 += (want.0 - self.gaze.0) * ease;
             self.gaze.1 += (want.1 - self.gaze.1) * ease;
@@ -516,16 +613,16 @@ impl Pet {
     fn paint(&mut self, pose: Pose, now: f64) -> Result<()> {
         self.move_window()?;
         let m = match self.still {
-            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0 },
+            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 },
             // A time that starts over now and then stays exact in an f32.
-            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now) },
+            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now), turn: self.mind.turn(now) },
         };
         if let Some(d) = &self.drawn {
             let same = match self.still {
                 true => d.pose == pose,
                 false if self.drag.is_some() => false,
-                false if self.mind.act.rests() => now - d.at < REDRAW && looks_alike(d, &pose, &m),
-                false => matches!(self.mind.act, Act::Wander | Act::Look) && now - d.at < REDRAW_WALKING,
+                false if self.mind.act.rests() && !self.moving => now - d.at < REDRAW && looks_alike(d, &pose, &m),
+                false => self.mind.act != Act::Spin && now - d.at < REDRAW_BUSY,
             };
             if same {
                 return self.shift(&d.pose, &pose);
@@ -549,7 +646,7 @@ impl Pet {
 
     fn move_window(&self) -> Result<()> {
         let unit = self.unit();
-        let x = (self.at.0 - draw::FOOT.0 * unit).round() as i32;
+        let x = (self.at.0 + self.peek - draw::FOOT.0 * unit).round() as i32;
         let y = (self.at.1 - draw::FOOT.1 * unit).round() as i32;
         let was = self.corner.replace((x, y, self.side));
         if was == (x, y, self.side) {
@@ -578,10 +675,10 @@ impl Pet {
     }
 
     fn displays_changed(&mut self) {
-        let place = place_of(self.at, field(self.work, self.unit()), &self.screen.id);
+        let place = place_of(self.at, self.field(), &self.screen.id);
         if let Some(s) = screen_for(&place.screen) {
             self.set_screen(s);
-            self.at = put(&place, field(self.work, self.unit()));
+            self.at = put(&place, self.field());
             self.goal = None;
             self.drawn = None;
         }
@@ -610,17 +707,20 @@ impl Pet {
         let _ = self.move_window();
     }
 
-    /// Let go: put down where it is, or petted when it wasn't moved.
+    /// Let go: petted when it wasn't moved, else it now lives at the nearest
+    /// side, at the height it was put down.
     fn release(&mut self) {
         let Some(d) = self.drag.take() else { return };
         if !d.lifted {
             self.tell(Event::Petted);
             return;
         }
-        let f = field(self.work, self.unit());
+        let f = self.field();
         self.at = (self.at.0.clamp(f.0, f.2), self.at.1.clamp(f.1, f.3));
+        self.speed = (0.0, 0.0);
+        self.home = at_a_side(place_of(self.at, f, &self.screen.id));
         self.tell(Event::Dropped);
-        if let Err(e) = crate::kept::save(&place_file(), &place_of(self.at, f, &self.screen.id)) {
+        if let Err(e) = crate::kept::save(&place_file(), &self.home) {
             log::debug(&format!("the pet's place wasn't kept: {e}"));
         }
     }
@@ -637,8 +737,9 @@ impl Pet {
         let now = self.now();
         self.mind.set_habits(habits(&self.cfg, self.still), now);
         self.resize();
-        let f = field(self.work, self.unit());
+        let f = self.field();
         self.at = (self.at.0.clamp(f.0, f.2), self.at.1.clamp(f.1, f.3));
+        self.goal = None;
         if self.visible {
             self.frame();
         }
@@ -659,6 +760,7 @@ fn with(f: impl FnOnce(&mut Pet)) {
 
 /// Makes, changes or removes the pet as the settings say.
 pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
+    ON.set(cfg.pet.enabled);
     if !cfg.pet.enabled {
         shutdown();
         return;
@@ -667,8 +769,6 @@ pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
         with(|p| p.set_config(cfg));
         return;
     }
-    // Switched on again in Settings: it is wanted.
-    AWAY.set(false);
     match Pet::new(cfg, dev, tx) {
         Ok(pet) => PET.with(|p| *p.borrow_mut() = Some(pet)),
         Err(e) => log::debug(&format!("the pet couldn't be made: {e}")),
@@ -697,15 +797,9 @@ pub fn timer_ended() {
     with(|p| p.tell(Event::Finished));
 }
 
-/// Whether it is out, for the menu; `None` when it is off in Settings.
-pub fn shown() -> Option<bool> {
-    PET.with(|p| p.try_borrow().ok().and_then(|p| p.as_ref().map(|_| !AWAY.get())))
-}
-
-/// Puts it away, or brings it back.
-pub fn toggle() {
-    AWAY.set(!AWAY.get());
-    with(Pet::look);
+/// Whether it is switched on, for the menus and buttons that switch it.
+pub fn is_on() -> bool {
+    ON.get()
 }
 
 fn show_menu(hwnd: HWND) {
@@ -815,6 +909,22 @@ mod tests {
     }
 
     #[test]
+    fn it_rests_at_the_nearer_side_at_its_height() {
+        let f = field(RectI { left: 0, top: 0, right: 1920, bottom: 1040 }, 1.0);
+        for (x, side) in [(300.0, f.0), (1500.0, f.2)] {
+            let home = put(&at_a_side(place_of((x, 500.0), f, "")), f);
+            assert!((home.0 - side).abs() < 0.01 && (home.1 - 500.0).abs() < 0.01);
+        }
+        assert_eq!(at_a_side(Place::default()), Place::default());
+    }
+
+    #[test]
+    fn it_is_half_the_drawing() {
+        let screen = MonitorInfo { scale: 1.5, ..screen_for("").unwrap_or_else(|| panic!("a screen")) };
+        assert!((unit_for(&screen, &PetCfg::default()) - 0.75).abs() < 1e-4);
+    }
+
+    #[test]
     fn a_damaged_place_still_puts_it_on_the_screen() {
         let f = field(RectI { left: 0, top: 0, right: 1920, bottom: 1040 }, 1.0);
         for (x, y) in [(f32::NAN, 0.5), (-4.0, 9.0), (f32::INFINITY, f32::NEG_INFINITY)] {
@@ -841,9 +951,9 @@ mod tests {
             let (x, y) = (x as i32 - r.left, y as i32 - r.top);
             SendMessageW(hwnd, msg, None, Some(LPARAM(((y as u16 as isize) << 16) | x as u16 as isize)));
         };
-        assert_eq!(shown(), Some(true));
+        assert!(is_on());
         let from = feet();
-        let body = (from.0, from.1 - 30.0);
+        let body = (from.0, from.1 - 15.0);
         send(WM_LBUTTONDOWN, body.0, body.1);
         send(WM_LBUTTONUP, body.0, body.1);
         assert_eq!((act(), feet()), (Act::Happy, from), "petted, not moved");
@@ -861,14 +971,27 @@ mod tests {
         assert_eq!(act(), Act::Happy);
         unsafe { assert_ne!(GetForegroundWindow(), hwnd, "it never takes the keyboard") };
 
-        toggle();
-        unsafe { assert!(!IsWindowVisible(hwnd).as_bool()) };
-        assert_eq!(shown(), Some(false));
-        toggle();
-        assert_eq!(shown(), Some(true));
-        shutdown();
+        // It lives at the nearest side from now on, and goes there.
+        let home = PET.with(|p| p.borrow().as_ref().unwrap().home.clone());
+        assert!(home.x == 1.0 && home.y < 1.0, "{home:?}");
+        let since = Instant::now();
+        while since.elapsed().as_secs_f32() < 6.0 {
+            with(Pet::frame);
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+        let there = feet();
+        assert!((there.0 - from.0).abs() < 1.0 || act() != Act::Idle, "{there:?}, {:?}", act());
+
+        let mut off = cfg.clone();
+        off.pet.enabled = false;
+        sync(&off, &dev, &tx);
         unsafe { assert!(!IsWindow(Some(hwnd)).as_bool()) };
-        assert_eq!(shown(), None);
+        assert!(!is_on());
+        sync(&cfg, &dev, &tx);
+        let again = PET.with(|p| p.borrow().as_ref().map(|p| p.hwnd)).expect("back again");
+        unsafe { assert!(IsWindowVisible(again).as_bool()) };
+        assert!(is_on());
+        shutdown();
     }
 
     /// What a frame costs on this PC's own graphics; run it by name.
@@ -900,7 +1023,7 @@ mod tests {
         time("an empty drawing", &|_| draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |_| {}).unwrap());
         let kit = draw::Kit::default();
         time("the pet", &|i| {
-            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0 };
+            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
             draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |p| draw::draw(&p.ctx, &kit, Default::default(), &pose, &m)).unwrap()
         });
         let hwnd = create_window().unwrap();
@@ -912,9 +1035,102 @@ mod tests {
         unsafe { DestroyWindow(hwnd).unwrap() };
     }
 
+    /// Films the pet over a plain window of the test's own while it is turned
+    /// round again and again: no picture may lack it or show anything beside it.
+    #[test]
+    #[ignore = "covers part of the screen for a few seconds"]
+    fn it_does_not_flicker_when_it_turns() {
+        use windows::Win32::Graphics::Gdi::{BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GdiFlush, ReleaseDC, SRCCOPY, SelectObject};
+        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW};
+        const W: i32 = 700;
+        const H: i32 = 260;
+        let _queue = crate::ui_thread().unwrap();
+        let dev = RenderDevice::new().unwrap();
+        let (tx, _events) = EventSender::new(HWND::default());
+        let screen = screen_for("").unwrap();
+        let (x0, y0) = (screen.rect.left + 200, screen.rect.top + 300);
+        let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
+        // SS_GRAYRECT: one plain grey (160).
+        let ground = unsafe { CreateWindowExW(ex, w!("STATIC"), w!(""), WS_POPUP | windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(5), x0, y0, W, H, None, None, None, None).unwrap() };
+        unsafe {
+            let _ = ShowWindow(ground, SW_SHOWNOACTIVATE);
+        }
+        sync(&Config { pet: PetCfg { reactions: false, ..PetCfg::default() }, ..Config::default() }, &dev, &tx);
+        let mut side = 0;
+        with(|p| {
+            side = p.side;
+            p.work = RectI { left: x0 + 40, top: y0 + 40, right: x0 + W - 40, bottom: y0 + H - 40 };
+            p.at = (p.field().0, p.field().3);
+            unsafe {
+                let _ = KillTimer(Some(p.hwnd), TIMER_LOOK);
+            }
+        });
+        let (stop, stopped) = std::sync::mpsc::channel::<()>();
+        let film = std::thread::spawn(move || unsafe {
+            let from = GetDC(None);
+            let dc = CreateCompatibleDC(Some(from));
+            let info = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: W, biHeight: -H, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() },
+                ..Default::default()
+            };
+            let mut bits = std::ptr::null_mut();
+            let bmp = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0).unwrap();
+            let old = SelectObject(dc, bmp.into());
+            let started = Instant::now();
+            // For each picture: when, how much there is on the grey, how wide.
+            let mut all: Vec<(f32, f32, f32)> = Vec::new();
+            while stopped.try_recv().is_err() {
+                BitBlt(dc, 0, 0, W, H, Some(from), x0, y0, SRCCOPY).unwrap();
+                let _ = GdiFlush();
+                let px = std::slice::from_raw_parts(bits as *const u8, (W * H * 4) as usize);
+                let (mut mass, mut left, mut right) = (0.0f32, W, 0);
+                for (i, c) in px.chunks_exact(4).enumerate() {
+                    let off = (0..3).map(|k| (c[k] as i32 - 160).abs()).max().unwrap();
+                    if off > 50 {
+                        let x = i as i32 % W;
+                        (mass, left, right) = (mass + 1.0, left.min(x), right.max(x));
+                    }
+                }
+                all.push((started.elapsed().as_secs_f32(), mass, (right - left) as f32));
+                std::thread::sleep(std::time::Duration::from_millis(3));
+            }
+            SelectObject(dc, old);
+            let _ = (DeleteObject(bmp.into()), DeleteDC(dc), ReleaseDC(None, from));
+            all
+        });
+        let (since, mut turned) = (Instant::now(), 0);
+        while since.elapsed().as_secs_f32() < 12.0 {
+            let mut m = MSG::default();
+            while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+                unsafe { DispatchMessageW(&m) };
+            }
+            let n = (since.elapsed().as_secs_f32() / 0.55) as i32;
+            with(|p| {
+                p.mind.act = Act::Idle;
+                p.home.x = (n % 2) as f32;
+                p.home.y = ((n / 2) % 2) as f32;
+            });
+            turned = n;
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        stop.send(()).unwrap();
+        let all = film.join().unwrap();
+        shutdown();
+        unsafe { DestroyWindow(ground).unwrap() };
+        let all = &all[20..];
+        let mut sizes: Vec<f32> = all.iter().map(|a| a.1).collect();
+        sizes.sort_by(f32::total_cmp);
+        let usual = sizes[sizes.len() / 2];
+        let wide = side as f32;
+        let wrong: Vec<_> = all.iter().filter(|a| a.1 < 0.8 * usual || a.2 > wide).collect();
+        println!("{} pictures, {turned} turns, usually {usual} px of it", all.len());
+        assert!(all.len() > 200 && usual > 500.0, "it was filmed");
+        assert!(wrong.is_empty(), "{} wrong pictures: {:?}", wrong.len(), &wrong[..wrong.len().min(8)]);
+    }
+
     #[test]
     fn a_new_face_is_drawn_and_breathing_is_not() {
-        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0 };
+        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
         let pose = Pose { eyes: 1.0, lift: 5.0, ..Pose::default() };
         let d = Drawn { pose, m, at: 0.0 };
         assert!(looks_alike(&d, &Pose { lift: 7.0, stretch: 0.02, lean: 1.0, ..pose }, &m));

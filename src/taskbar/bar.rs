@@ -119,6 +119,8 @@ const GLYPH_WIRED: char = '\u{E839}';
 /// The speaker with no, one, two and three waves.
 const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
+/// The pet: a smiling face.
+const GLYPH_PET: char = '\u{E76E}';
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
@@ -135,6 +137,8 @@ pub enum BarHit {
     More,
     Tray(usize),
     Chevron,
+    /// Switches the pet on and off.
+    Pet,
     Mic,
     /// The keyboard language.
     Lang,
@@ -200,6 +204,8 @@ pub struct BarScene {
     pub hover: Option<BarHit>,
     /// With the button for Windows' search.
     pub search: bool,
+    /// Whether the pet is on; `None` when its button is off.
+    pub pet: Option<bool>,
     /// `None` on a PC without one, or when its button is off.
     pub mic: Option<Mic>,
     /// The keyboard language, with more than one to switch between.
@@ -238,6 +244,7 @@ impl BarScene {
         if !show {
             self.tray.clear();
             self.chevron = None;
+            self.pet = None;
             self.mic = None;
             self.lang = None;
             self.battery = None;
@@ -326,7 +333,7 @@ pub struct Bar {
     pub full: bool,
     /// Down a side: icons start at the top rather than being centred.
     top: bool,
-    status_order: [StatusItem; 8],
+    status_order: [StatusItem; 9],
 }
 
 fn register_class() {
@@ -761,6 +768,7 @@ impl Bar {
             tray: scene.tray.len(),
             chevron: scene.chevron.is_some(),
             search: scene.search,
+            pet: scene.pet.is_some(),
             mic: scene.mic.is_some(),
             lang: scene.lang.is_some(),
             net: scene.net.is_some(),
@@ -844,7 +852,7 @@ impl Bar {
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
             let grows = app && full.is_some();
             let r = match hit {
-                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
+                BarHit::Tray(_) | BarHit::Chevron | BarHit::Pet | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side, self.icons),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
                 _ => {
@@ -955,6 +963,7 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.more.map(|r| (r, BarHit::More)));
     v.extend(p.chevron.map(|r| (r, BarHit::Chevron)));
     v.extend(p.tray.iter().enumerate().map(|(i, r)| (*r, BarHit::Tray(i))));
+    v.extend(p.pet.map(|r| (r, BarHit::Pet)));
     v.extend(p.mic.map(|r| (r, BarHit::Mic)));
     v.extend(p.net.map(|r| (r, BarHit::Net)));
     v.extend(p.sound.map(|r| (r, BarHit::Sound)));
@@ -1056,6 +1065,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         if let Some(bmp) = bmp {
             p.crisp_image(bmp, centred(*cell, TRAY_ICON * look.icons));
         }
+    }
+    if let (Some(cell), Some(on)) = (parts.pet, scene.pet) {
+        pet_button(p, cell, on, scene.accent, theme, look.icons);
     }
     if let (Some(cell), Some(m)) = (parts.mic, scene.mic) {
         let (glyph, color) = mic_look(m, scene.accent, theme);
@@ -1238,6 +1250,16 @@ fn net_look(n: Net, theme: &Theme) -> (char, Rgba) {
         Net::Wifi(_) => (GLYPH_WIFI, theme.text),
         Net::Wired => (GLYPH_WIRED, theme.text),
         Net::Offline => (GLYPH_WIFI, theme.subtext),
+    }
+}
+
+/// A face: in the accent colour while the pet is on, struck out while off.
+fn pet_button(p: &mut Painter, cell: RectF, on: bool, accent: Rgba, theme: &Theme, zoom: f32) {
+    let size = MIC_ICON * zoom;
+    p.icon(GLYPH_PET, cell, size, if on { accent } else { theme.subtext });
+    if !on {
+        let (x, y, r) = (cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, size * 0.56);
+        p.stroke(&[Vector2 { x: x - r, y: y + r }, Vector2 { x: x + r, y: y - r }], 1.4 * zoom, theme.text);
     }
 }
 
@@ -1470,7 +1492,7 @@ mod tests {
         let make = || BarScene {
             clock: Some(("16:00".into(), "17/12/2026".into())),
             accent: Theme::default().accent, hover: None, search: true, start: true, start_logo: StartLogo::Accent,
-            mic: Some(Mic { muted: false, in_use: false }),
+            pet: Some(true), mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
@@ -1479,6 +1501,7 @@ mod tests {
         };
         let main = make().with_tray(true);
         let second = make().with_tray(false);
+        assert!(main.pet.is_some() && second.pet.is_none());
         assert!(main.mic.is_some() && main.quick && main.desktop && main.tray.len() == 1);
         assert_eq!(second.clock, main.clock);
         assert!(second.start && second.search && second.tasks.len() == 1);
@@ -1658,7 +1681,7 @@ mod tests {
             flashing: false,
         };
         let contents = Contents {
-            search: true, tasks: 8, chevron: true, mic: true, lang: true, net: true,
+            search: true, tasks: 8, chevron: true, pet: true, mic: true, lang: true, net: true,
             net_speed: true, battery: true, clock: true, desktop: true, ..Contents::default()
         };
         let w = layout_dock(THICK, 1200.0, false, contents, BUTTON_W).len.ceil();
@@ -1682,6 +1705,7 @@ mod tests {
                 accent: theme.accent,
                 hover: None,
                 search: true,
+                pet: Some(true),
                 mic: Some(Mic { muted: false, in_use: false }),
                 lang: Some(super::super::lang::LangLabel { lang: "ENG".into(), region: "IN".into() }),
                 start_logo: StartLogo::Accent,

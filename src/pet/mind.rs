@@ -10,7 +10,17 @@ use crate::config::PetPace;
 pub enum Act {
     Idle,
     Look,
-    Wander,
+    /// On its way somewhere (see `Mind::leg`).
+    Roam,
+    /// Goes to see what the pointer is doing.
+    Chase,
+    Spin,
+    Dance,
+    Bounce,
+    /// Hearts.
+    Love,
+    /// Hides behind the screen's edge and looks round it.
+    Peek,
     Sit,
     Yawn,
     Stretch,
@@ -82,19 +92,21 @@ pub struct Pose {
     pub bolt: f32,
     pub alert: f32,
     pub sweat: f32,
+    pub hearts: f32,
+    pub notes: f32,
 }
 
-const FIELDS: usize = 15;
+const FIELDS: usize = 17;
 
 impl Pose {
     fn values(self) -> [f32; FIELDS] {
         let p = self;
-        [p.stretch, p.lean, p.lift, p.eyes, p.joy, p.smile, p.mouth, p.blush, p.glow, p.steps, p.zzz, p.sparkle, p.bolt, p.alert, p.sweat]
+        [p.stretch, p.lean, p.lift, p.eyes, p.joy, p.smile, p.mouth, p.blush, p.glow, p.steps, p.zzz, p.sparkle, p.bolt, p.alert, p.sweat, p.hearts, p.notes]
     }
 
     fn of(v: [f32; FIELDS]) -> Pose {
-        let [stretch, lean, lift, eyes, joy, smile, mouth, blush, glow, steps, zzz, sparkle, bolt, alert, sweat] = v;
-        Pose { stretch, lean, lift, eyes, joy, smile, mouth, blush, glow, steps, zzz, sparkle, bolt, alert, sweat }
+        let [stretch, lean, lift, eyes, joy, smile, mouth, blush, glow, steps, zzz, sparkle, bolt, alert, sweat, hearts, notes] = v;
+        Pose { stretch, lean, lift, eyes, joy, smile, mouth, blush, glow, steps, zzz, sparkle, bolt, alert, sweat, hearts, notes }
     }
 }
 
@@ -140,12 +152,17 @@ pub struct Mind {
     low: bool,
     away: bool,
     waiting: bool,
+    /// Out on a trip: how many more places it goes to before it returns.
+    trip: Option<u32>,
+    leg: u32,
+    /// What it did last, so it does something else next.
+    last: Act,
     pub habits: Habits,
 }
 
 impl Mind {
     pub fn new(seed: u32, now: f64, habits: Habits) -> Mind {
-        let mut m = Mind { act: Act::Idle, since: now, until: None, seed: seed | 1, low: false, away: false, waiting: false, habits };
+        let mut m = Mind { act: Act::Idle, since: now, until: None, seed: seed | 1, low: false, away: false, waiting: false, trip: None, leg: 0, last: Act::Idle, habits };
         m.rest(now);
         m
     }
@@ -169,8 +186,9 @@ impl Mind {
         self.until = lasts.map(|l| now + l);
     }
 
-    /// Back to what the state of things asks for.
+    /// Back to what the state of things asks for. It rests at its side.
     fn rest(&mut self, now: f64) {
+        self.trip = None;
         if self.waiting {
             self.begin(Act::Alert, now, None);
         } else if self.away {
@@ -179,30 +197,87 @@ impl Mind {
             self.begin(Act::Tired, now, None);
         } else {
             let (from, to) = match self.habits.pace {
-                PetPace::Calm => (16.0, 34.0),
-                PetPace::Normal => (7.0, 16.0),
-                PetPace::Lively => (3.0, 7.0),
+                PetPace::Calm => (6.0, 14.0),
+                PetPace::Normal => (1.2, 3.5),
+                PetPace::Lively => (0.4, 1.2),
             };
             let lasts = self.between(from, to);
             self.begin(Act::Idle, now, Some(lasts));
         }
     }
 
-    /// Something to do by itself, after resting for a while.
+    /// Any of `all` but the last one, the heavier the likelier.
+    fn pick(&mut self, all: &[(Act, u32)]) -> Act {
+        let last = self.last;
+        let open = || all.iter().filter(move |(a, _)| *a != last);
+        let total: u32 = open().map(|a| a.1).sum();
+        let mut at = (self.chance() * total as f32) as u32;
+        let act = open().find(|(_, w)| if at < *w { true } else { at -= w; false }).map_or(Act::Look, |a| a.0);
+        self.last = act;
+        act
+    }
+
+    /// Something to do by itself.
     fn fancy(&mut self, now: f64) {
-        let roam = if self.habits.roam { 34 } else { 0 };
-        let all = [(Act::Wander, roam), (Act::Look, 24), (Act::Sit, 18), (Act::Stretch, 10), (Act::Yawn, 8)];
-        let mut at = (self.chance() * all.iter().map(|a| a.1).sum::<i32>() as f32) as i32;
-        let act = all.iter().find(|(_, w)| { at -= w; at < 0 }).map_or(Act::Look, |a| a.0);
+        let mut all = vec![
+            (Act::Dance, 11), (Act::Spin, 9), (Act::Bounce, 9), (Act::Peek, 11), (Act::Love, 6),
+            (Act::Look, 9), (Act::Sit, 6), (Act::Stretch, 5), (Act::Yawn, 4),
+        ];
+        if self.habits.roam {
+            all.extend([(Act::Roam, 110), (Act::Chase, 14)]);
+        }
+        match self.pick(&all) {
+            Act::Roam => {
+                self.trip = Some(1 + (self.chance() * 4.0) as u32);
+                self.go(now);
+            }
+            act => {
+                if act == Act::Chase {
+                    self.trip = Some(0);
+                }
+                self.perform(act, now);
+            }
+        }
+    }
+
+    fn perform(&mut self, act: Act, now: f64) {
         let lasts = match act {
-            // The way there is long at most this; `arrived` ends it earlier.
-            Act::Wander => 20.0,
-            Act::Look => 2.6,
-            Act::Sit => self.between(8.0, 18.0),
+            Act::Chase => self.between(4.0, 7.0),
+            Act::Sit => self.between(4.0, 9.0),
+            Act::Dance => self.between(3.0, 5.0),
+            Act::Bounce => 2.4,
+            Act::Peek => PEEK as f64,
+            Act::Spin => SPIN as f64,
+            Act::Look => 2.4,
             Act::Stretch => 2.2,
             _ => 2.0,
         };
         self.begin(act, now, Some(lasts));
+    }
+
+    /// Off to the next place.
+    fn go(&mut self, now: f64) {
+        self.leg += 1;
+        // Longer than any way there is; `arrived` ends it.
+        self.begin(Act::Roam, now, Some(40.0));
+    }
+
+    /// Which way of the trip this is, and whether it leads back to a side.
+    pub fn leg(&self) -> (u32, bool) {
+        (self.leg, self.trip.is_none_or(|n| n == 0))
+    }
+
+    /// Whether it may be away from its side now. Otherwise it goes there,
+    /// whatever else it does.
+    pub fn is_out(&self) -> bool {
+        self.trip.is_some()
+    }
+
+    /// Still on its way to its side: it does nothing new before it is there.
+    pub fn hold(&mut self, now: f64) {
+        if self.act == Act::Idle {
+            self.until = self.until.map(|u| u.max(now + 0.4));
+        }
     }
 
     /// Time has passed.
@@ -212,10 +287,12 @@ impl Mind {
         }
         match self.act {
             Act::Idle => self.fancy(now),
+            // Out on a trip: the trick is over, on to the next place.
+            _ if self.trip.is_some() && !matches!(self.act, Act::Roam | Act::Happy) => self.go(now),
             // A yawn is sometimes followed by a nap.
             Act::Yawn if !self.away => {
-                if self.chance() < 0.5 {
-                    let lasts = self.between(15.0, 35.0);
+                if self.chance() < 0.25 {
+                    let lasts = self.between(10.0, 20.0);
                     self.begin(Act::Sleep, now, Some(lasts));
                 } else {
                     self.rest(now);
@@ -226,15 +303,28 @@ impl Mind {
         }
     }
 
-    /// The wandering pet is where it wanted to go.
+    /// It is where it wanted to go: back at a side, or somewhere to do a
+    /// trick before it goes on.
     pub fn arrived(&mut self, now: f64) {
-        if self.act == Act::Wander {
-            self.rest(now);
+        if self.act != Act::Roam {
+            return;
+        }
+        match self.trip {
+            Some(n) if n > 0 => {
+                self.trip = Some(n - 1);
+                if self.chance() < 0.6 {
+                    let act = self.pick(&[(Act::Spin, 3), (Act::Dance, 2), (Act::Bounce, 3), (Act::Love, 2), (Act::Look, 2)]);
+                    self.perform(act, now);
+                } else {
+                    self.go(now);
+                }
+            }
+            _ => self.rest(now),
         }
     }
 
     pub fn on(&mut self, e: Event, now: f64) {
-        let held = self.act == Act::Held;
+        let (held, before) = (self.act == Act::Held, self.act);
         // Kept even while reactions are off: they may be switched on later.
         match e {
             Event::BatteryLow(on) => self.low = on,
@@ -261,6 +351,9 @@ impl Mind {
             Event::BatteryLow(true) if self.act != Act::Alert => self.begin(Act::Tired, now, None),
             Event::BatteryLow(false) if self.act == Act::Tired => self.rest(now),
             _ => {}
+        }
+        if self.act != before {
+            self.trip = None;
         }
     }
 
@@ -293,7 +386,13 @@ impl Mind {
         match self.act {
             Act::Idle => calm,
             Act::Look => Pose { lean: 7.0 * (t * 2.4).sin(), ..calm },
-            Act::Wander => Pose { steps: 1.0, lift: 7.0 + 2.0 * breath(1.6), smile: 0.8, ..calm },
+            Act::Roam => Pose { steps: 0.5, lift: 8.0 + 4.0 * breath(0.9), smile: 0.85, glow: 0.7, ..calm },
+            Act::Chase => Pose { steps: 0.7, lift: 8.0 + 3.0 * breath(1.8), smile: 1.0, mouth: 0.3, blush: 0.9, glow: 0.7, ..calm },
+            Act::Spin => Pose { lift: 9.0, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, glow: 0.7, ..calm },
+            Act::Dance => Pose { stretch: 0.05 * (t * 9.0).sin(), lean: 13.0 * (t * 4.5).sin(), lift: 3.0 + hop(2.86, 6.0), steps: 0.8, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 0.9, notes: 1.0, ..calm },
+            Act::Bounce => Pose { stretch: 0.10 * (t * 1.67 * TAU).cos() * -1.0, lift: hop(1.67, 17.0), smile: 1.0, mouth: 0.3, blush: 0.8, ..calm },
+            Act::Love => Pose { stretch: 0.03 * breath(1.2), lift: 5.0, eyes: 0.0, joy: 1.0, smile: 1.0, blush: 1.0, glow: 0.8, hearts: 1.0, ..calm },
+            Act::Peek => Pose { lift: 4.0, smile: 0.9, blush: 0.9, ..calm },
             Act::Sit => Pose { stretch: -0.10 + 0.014 * breath(0.25), lift: 0.0, eyes: 0.72, smile: 0.7, ..calm },
             Act::Yawn => {
                 let open = if still { 1.0 } else { (t / 1.8 * PI).sin().max(0.0) };
@@ -321,9 +420,9 @@ impl Mind {
     /// Milliseconds to the next frame: quick when it moves, slow at rest.
     pub fn frame_ms(&self) -> u32 {
         match self.act {
-            Act::Wander | Act::Happy | Act::Held | Act::Charging | Act::Celebrate | Act::Stretch | Act::Yawn | Act::Wake | Act::Look | Act::Alert => 15,
             Act::Idle | Act::Sit | Act::Tired => 45,
             Act::Sleep => 90,
+            _ => 15,
         }
     }
 }
@@ -338,39 +437,139 @@ pub fn blink(now: f64) -> f32 {
     (off / 0.09).min(1.0) as f32
 }
 
-/// Where a wandering pet goes: `x` in 0..=1 between `from` and `to`. One that
-/// was put down away from the bottom edge stays near there, so it doesn't
-/// float over what is being worked on.
-pub fn goal(at: (f32, f32), floor: f32, span: (f32, f32), near: f32, x: f32) -> f32 {
-    let (from, to) = if (floor - at.1).abs() <= near { span } else { ((at.0 - near).max(span.0), (at.0 + near).min(span.1)) };
-    from + (to - from).max(0.0) * x
+const PEEK: f32 = 3.4;
+const SPIN: f32 = 1.3;
+
+fn smooth(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+impl Mind {
+    /// How far it has turned head over heels (degrees).
+    pub fn turn(&self, now: f64) -> f32 {
+        if self.act == Act::Spin { 360.0 * smooth(self.age(now) / (SPIN - 0.2)) } else { 0.0 }
+    }
+
+    /// How far it hides behind the edge, 0..=1: away, half a look, back.
+    pub fn hidden(&self, now: f64) -> f32 {
+        if self.act != Act::Peek {
+            return 0.0;
+        }
+        let t = self.age(now);
+        smooth(t / 0.5) - 0.55 * smooth((t - 1.2) / 0.4) - 0.45 * smooth((t - 2.6) / 0.5)
+    }
+}
+
+/// The free area for its feet: left, top, right, bottom (px).
+pub type Field = (f32, f32, f32, f32);
+
+/// The nearest place at a side of `f`.
+pub fn side_of(at: (f32, f32), f: Field) -> (f32, f32) {
+    (if at.0 < (f.0 + f.2) / 2.0 { f.0 } else { f.2 }, at.1.clamp(f.1, f.3))
+}
+
+/// A place anywhere in `f`; now and then on its bottom edge, to walk there.
+/// `x`, `y` and `walk` are 0..1.
+pub fn somewhere(f: Field, x: f32, y: f32, walk: f32) -> (f32, f32) {
+    (f.0 + (f.2 - f.0) * x, if walk < 0.3 { f.3 } else { f.1 + (f.3 - f.1) * y })
+}
+
+/// Its speed (px/s) after `dt` on the way to `to`: turns in a curve, and
+/// slows down before it gets there.
+pub fn steer(speed: (f32, f32), way: (f32, f32), cruise: f32, dt: f32) -> (f32, f32) {
+    let far = way.0.hypot(way.1);
+    if far < 0.01 {
+        return (0.0, 0.0);
+    }
+    let pace = cruise.min(far * 2.6) / far;
+    let ease = 1.0 - (-4.0 * dt).exp();
+    (speed.0 + (way.0 * pace - speed.0) * ease, speed.1 + (way.1 * pace - speed.1) * ease)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const ALL: [Act; 14] = [Act::Idle, Act::Look, Act::Wander, Act::Sit, Act::Yawn, Act::Stretch, Act::Sleep, Act::Wake, Act::Happy, Act::Held, Act::Charging, Act::Celebrate, Act::Alert, Act::Tired];
+    const ALL: [Act; 20] = [Act::Idle, Act::Look, Act::Roam, Act::Chase, Act::Spin, Act::Dance, Act::Bounce, Act::Love, Act::Peek, Act::Sit, Act::Yawn, Act::Stretch, Act::Sleep, Act::Wake, Act::Happy, Act::Held, Act::Charging, Act::Celebrate, Act::Alert, Act::Tired];
 
     fn mind(roam: bool, reactions: bool) -> Mind {
         Mind::new(7, 0.0, Habits { roam, reactions, pace: PetPace::Normal })
     }
 
     fn acts_over(m: &mut Mind, seconds: u32) -> Vec<Act> {
-        (0..seconds * 10).map(|i| { m.tick(i as f64 / 10.0); m.act }).collect()
+        let mut since = 0;
+        (0..seconds * 10)
+            .map(|i| {
+                m.tick(i as f64 / 10.0);
+                // Every way takes it three seconds.
+                since = if m.act == Act::Roam { since + 1 } else { 0 };
+                if since > 30 {
+                    since = 0;
+                    m.arrived(i as f64 / 10.0);
+                }
+                m.act
+            })
+            .collect()
     }
 
     #[test]
     fn left_alone_it_finds_things_to_do() {
-        let acts = acts_over(&mut mind(true, true), 1800);
-        for want in [Act::Idle, Act::Look, Act::Wander, Act::Sit, Act::Yawn, Act::Stretch, Act::Sleep, Act::Wake] {
+        let acts = acts_over(&mut mind(true, true), 3 * 3600);
+        for want in [Act::Idle, Act::Look, Act::Roam, Act::Chase, Act::Spin, Act::Dance, Act::Bounce, Act::Love, Act::Peek, Act::Sit, Act::Yawn, Act::Stretch, Act::Sleep, Act::Wake] {
             assert!(acts.contains(&want), "{want:?}");
         }
     }
 
     #[test]
-    fn it_never_wanders_when_that_is_off() {
-        assert!(!acts_over(&mut mind(false, true), 1800).contains(&Act::Wander));
+    fn it_never_goes_away_when_that_is_off() {
+        let acts = acts_over(&mut mind(false, true), 1800);
+        assert!(!acts.contains(&Act::Roam) && !acts.contains(&Act::Chase));
+    }
+
+    #[test]
+    fn it_is_busy_most_of_the_time() {
+        let acts = acts_over(&mut mind(true, true), 1800);
+        let still = acts.iter().filter(|a| a.rests()).count();
+        assert!(still * 100 / acts.len() < 45, "{}% at rest", still * 100 / acts.len());
+    }
+
+    #[test]
+    fn it_only_rests_at_its_side() {
+        let mut m = mind(true, true);
+        let mut out = 0;
+        for i in 0..36_000 {
+            let now = i as f64 / 10.0;
+            m.tick(now);
+            if m.act == Act::Roam && i % 25 == 0 {
+                m.arrived(now);
+            }
+            out += u32::from(m.is_out());
+            assert!(!(m.is_out() && (m.act.rests() || matches!(m.act, Act::Yawn | Act::Peek))), "{:?} away from its side", m.act);
+        }
+        assert!(out > 5000, "it does get out");
+    }
+
+    #[test]
+    fn whatever_happens_on_a_trip_sends_it_home() {
+        for e in [Event::Plugged, Event::Finished, Event::AgentWaiting(true), Event::BatteryLow(true), Event::UserAway(true), Event::Grabbed] {
+            let mut m = mind(true, true);
+            m.trip = Some(3);
+            m.go(1.0);
+            assert!(m.is_out());
+            m.on(e, 2.0);
+            assert!(!m.is_out(), "{e:?}");
+        }
+    }
+
+    #[test]
+    fn it_turns_once_and_comes_out_of_hiding() {
+        let mut m = mind(true, true);
+        (m.act, m.since) = (Act::Spin, 0.0);
+        assert_eq!((m.turn(0.0), m.turn(SPIN as f64)), (0.0, 360.0));
+        m.act = Act::Peek;
+        assert_eq!(m.hidden(0.0), 0.0);
+        assert!(m.hidden(1.0) > 0.99 && (0.3..0.6).contains(&m.hidden(2.0)) && m.hidden(PEEK as f64).abs() < 0.001);
     }
 
     #[test]
@@ -483,12 +682,26 @@ mod tests {
     }
 
     #[test]
-    fn it_roams_the_bottom_edge_but_stays_near_a_place_it_was_put() {
-        let span = (100.0, 1800.0);
-        assert_eq!(goal((900.0, 1000.0), 1000.0, span, 160.0, 0.0), 100.0);
-        assert_eq!(goal((900.0, 1000.0), 1000.0, span, 160.0, 1.0), 1800.0);
-        assert_eq!(goal((900.0, 400.0), 1000.0, span, 160.0, 0.0), 740.0);
-        assert_eq!(goal((900.0, 400.0), 1000.0, span, 160.0, 1.0), 1060.0);
-        assert_eq!(goal((120.0, 400.0), 1000.0, span, 160.0, 0.0), 100.0, "never off the screen");
+    fn it_roams_the_whole_screen_and_never_leaves_it() {
+        let f = (20.0, 90.0, 1900.0, 1030.0);
+        assert_eq!(somewhere(f, 0.0, 0.0, 0.9), (20.0, 90.0));
+        assert_eq!(somewhere(f, 1.0, 1.0, 0.9), (1900.0, 1030.0));
+        assert_eq!(somewhere(f, 0.5, 0.1, 0.1).1, 1030.0, "along the bottom");
+        assert_eq!(side_of((700.0, 500.0), f), (20.0, 500.0));
+        assert_eq!(side_of((1200.0, 2000.0), f), (1900.0, 1030.0));
+    }
+
+    #[test]
+    fn it_gets_where_it_wants_without_racing_past() {
+        let (mut at, mut v, to) = ((0.0f32, 0.0f32), (0.0, 200.0), (900.0, -300.0));
+        let mut fastest = 0.0f32;
+        for _ in 0..60 * 20 {
+            v = steer(v, (to.0 - at.0, to.1 - at.1), 150.0, 1.0 / 60.0);
+            at = (at.0 + v.0 / 60.0, at.1 + v.1 / 60.0);
+            fastest = fastest.max(v.0.hypot(v.1));
+            assert!(at.0 < to.0 + 8.0);
+        }
+        assert!((at.0 - to.0).hypot(at.1 - to.1) < 3.0, "{at:?}");
+        assert!(fastest < 201.0);
     }
 }

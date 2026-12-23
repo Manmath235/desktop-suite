@@ -418,6 +418,7 @@ impl Host {
             BarHit::Search => tr("Search").into(),
             BarHit::Chevron => tr("Show hidden icons").into(),
             BarHit::More => tr("More apps").into(),
+            BarHit::Pet => if crate::pet::is_on() { tr("Hide pet") } else { tr("Show pet") }.into(),
             BarHit::Mic => match (&self.tray_view.mic_use, self.mic) {
                 (_, Some(true)) => tr("Microphone is muted").into(),
                 (Some(who), _) if !who.is_empty() => who.clone(),

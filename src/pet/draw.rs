@@ -58,6 +58,8 @@ pub struct Moment {
     pub gaze: (f32, f32),
     /// 0 closed ..= 1 open.
     pub blink: f32,
+    /// Turned head over heels (degrees).
+    pub turn: f32,
 }
 
 fn v(x: f32, y: f32) -> Vector2 {
@@ -245,7 +247,8 @@ pub fn draw(ctx: &ID2D1DeviceContext, kit: &Kit, look: PetLook, pose: &Pose, m: 
 
     // Its own frame: the origin between its feet, up is negative.
     let body = stand(1.0 - pose.stretch * 0.6, 1.0 + pose.stretch, pose.lean, FOOT.0, FOOT.1 - pose.lift);
-    ink.within(body, |i| {
+    let turned = times(times(shift(0.0, BODY), stand(1.0, 1.0, m.turn, 0.0, 0.0)), times(shift(0.0, -BODY), body));
+    ink.within(turned, |i| {
         let top = -2.0 * BODY;
         let mid = -BODY;
         behind(i, look, &c, pose, t);
@@ -375,6 +378,26 @@ fn around(i: &Ink, pose: &Pose, t: f32) {
             i.sparkle(head.0 + a.cos() * far, head.1 + BODY + a.sin() * far, size * pose.sparkle, faded(GOLD, pose.sparkle));
         }
     }
+    if pose.hearts > 0.03 {
+        for n in 0..4 {
+            let go = (t * 0.55 + n as f32 * 0.27).fract();
+            let side = if n % 2 == 0 { 1.0 } else { -1.0 };
+            let s = (3.4 + (n % 3) as f32 * 1.3) * (go * 5.0).min(1.0);
+            let (x, y) = (head.0 + side * (22.0 + 16.0 * go + 4.0 * (go * 7.0).sin()), head.1 + 22.0 - 48.0 * go);
+            let c = faded(Rgba(0xFF, 0x7A, 0xA2, 0xFF), pose.hearts * ((1.0 - go) * 2.2).min(1.0));
+            i.fill((x, y + 1.6 * s), &[[(x - 2.6 * s, y - 0.2 * s), (x - 1.3 * s, y - 2.0 * s), (x, y - 0.6 * s)], [(x + 1.3 * s, y - 2.0 * s), (x + 2.6 * s, y - 0.2 * s), (x, y + 1.6 * s)]], i.plain(c));
+        }
+    }
+    if pose.notes > 0.03 {
+        for n in 0..3 {
+            let go = (t * 0.5 + n as f32 / 3.0).fract();
+            let side = if n % 2 == 0 { 1.0 } else { -1.0 };
+            let (x, y) = (head.0 + side * (30.0 + 12.0 * go), head.1 + 20.0 - 40.0 * go + (go * 9.0).sin() * 2.0);
+            let c = faded([GOLD, Rgba(0x8F, 0xD0, 0xFF, 0xFF), Rgba(0xFF, 0x9D, 0xC4, 0xFF)][n], pose.notes * (go * PI).sin());
+            i.dot(x, y, 3.8, 3.0, c);
+            i.line((x + 3.0, y - 0.5), &[[(x + 3.0, y - 5.0), (x + 3.0, y - 9.0), (x + 3.0, y - 12.0)], [(x + 4.0, y - 9.0), (x + 8.0, y - 9.0), (x + 8.0, y - 5.0)]], 2.0, c);
+        }
+    }
     if pose.zzz > 0.03 {
         for n in 0..3 {
             let go = (t * 0.28 + n as f32 / 3.0).fract();
@@ -424,12 +447,18 @@ fn around(i: &Ink, pose: &Pose, t: f32) {
 mod tests {
     use super::*;
     use crate::config::PetPace;
-    use crate::pet::mind::{Event, Habits, Mind};
+    use crate::pet::mind::{Act, Event, Habits, Mind};
     use crate::ui::painter::shot;
 
     fn pose_after(events: &[Event], t: f64) -> Pose {
         let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
         events.iter().for_each(|e| m.on(*e, 0.0));
+        m.pose(t, false)
+    }
+
+    fn pose_of(act: Act, t: f64) -> Pose {
+        let mut m = Mind::new(3, 0.0, Habits { roam: false, reactions: true, pace: PetPace::Calm });
+        m.act = act;
         m.pose(t, false)
     }
 
@@ -449,6 +478,11 @@ mod tests {
             pose_after(&[Event::Finished], 0.75),
             pose_after(&[Event::AgentWaiting(true)], 2.0),
             pose_after(&[Event::BatteryLow(true)], 2.0),
+            pose_of(Act::Roam, 1.0),
+            pose_of(Act::Love, 1.0),
+            pose_of(Act::Dance, 1.1),
+            pose_of(Act::Bounce, 0.3),
+            pose_of(Act::Spin, 0.5),
         ]
     }
 
@@ -463,7 +497,7 @@ mod tests {
             for (row, look) in LOOKS.iter().enumerate() {
                 for (col, pose) in moods.iter().enumerate() {
                     unsafe { p.ctx.SetTransform(&times(shift(col as f32 * SIDE, row as f32 * SIDE), base)) };
-                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0 });
+                    draw(&p.ctx, &kit, *look, pose, &Moment { time: 1.3 + col as f32 * 0.37, gaze: (0.2, 0.0), blink: 1.0, turn: if col == 13 { 140.0 } else { 0.0 } });
                 }
             }
             unsafe { p.ctx.SetTransform(&base) };
@@ -479,7 +513,7 @@ mod tests {
         for look in LOOKS {
             for (n, pose) in moods().iter().enumerate() {
                 for step in 0..12 {
-                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0 };
+                    let m = Moment { time: step as f32 * 0.53, gaze: (1.0, 1.0), blink: 1.0, turn: if n == 13 { step as f32 * 30.0 } else { 0.0 } };
                     let px = shot::drawn(&dev, (side, side), 1.0, (0, 0), Rgba(0, 0, 0, 0), |p| draw(&p.ctx, &kit, look, pose, &m));
                     let alpha = |x: u32, y: u32| px[((y * side + x) * 4 + 3) as usize];
                     let edge = (0..side).flat_map(|i| [(i, 0), (i, side - 1), (0, i), (side - 1, i)]).map(|(x, y)| alpha(x, y)).max().unwrap();

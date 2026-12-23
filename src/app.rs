@@ -576,8 +576,8 @@ impl App {
             mutex,
         };
         app.resize_content()?;
-        taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         crate::pet::sync(&app.cfg.current, &app.dev, &app.tx);
+        taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         app.update_foreground_watch();
         app.presence = app.compute_presence();
         app.place(app.rest_size(), false)?;
@@ -1805,8 +1805,9 @@ impl App {
         crate::music::session::set_player(&self.cfg.current.music.player);
         self.tray.set_visible(tray_visible(&self.cfg.current));
         let cfg = &self.cfg.current;
-        taskbar::sync(cfg, &self.dev, &self.tx);
+        // First: the dock and the Quick Controls show whether it is on.
         crate::pet::sync(cfg, &self.dev, &self.tx);
+        taskbar::sync(cfg, &self.dev, &self.tx);
         let new_order = panel_ids(cfg);
         let old_order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         if new_order != old_order {
@@ -2034,7 +2035,21 @@ impl App {
             TrayCommand::Restart => self.restart(),
             TrayCommand::Quit => self.quit(),
             TrayCommand::Update => self.install_update(),
-            TrayCommand::TogglePet => crate::pet::toggle(),
+            TrayCommand::TogglePet => {
+                let value = if crate::pet::is_on() { "false" } else { "true" };
+                match crate::settings::edit::save_key("pet", "enabled", value) {
+                    // At once, as with the taskbar below; the buttons show it.
+                    Ok(cfg) => {
+                        crate::pet::sync(&cfg, &self.dev, &self.tx);
+                        taskbar::sync(&cfg, &self.dev, &self.tx);
+                        self.redraw();
+                    }
+                    Err(e) => {
+                        log::debug(&format!("pet switch failed: {e}"));
+                        self.push_popup(PopupKind::Error(e.to_string()));
+                    }
+                }
+            }
             TrayCommand::ShowWindowsTaskbar | TrayCommand::UseAsterDockTaskbar => {
                 let enabled = cmd == TrayCommand::UseAsterDockTaskbar;
                 let value = if enabled { "true" } else { "false" };
