@@ -429,6 +429,16 @@ fn flat(full: bool, gap: f32) -> (f32, f32) {
     if full { (0.0, 0.0) } else { (gap, DOCK_RADIUS) }
 }
 
+/// `area` along the screen's edge, cut off where `dock` ends inwards.
+fn up_to(area: RectI, dock: RectI, side: Side) -> RectI {
+    match side {
+        Side::Bottom => RectI { top: dock.top, ..area },
+        Side::Top => RectI { bottom: dock.bottom, ..area },
+        Side::Left => RectI { right: dock.right, ..area },
+        Side::Right => RectI { left: dock.left, ..area },
+    }
+}
+
 /// `dock` in the window's own coordinates, for the window's region: the
 /// pointer beside the dock goes to what is under it.
 fn region_in(dock: RectI, window: RectI) -> RectI {
@@ -514,6 +524,12 @@ impl Bar {
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
         geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.top)
+    }
+
+    /// The edge's space beside the dock at rest: as far in as the dock itself
+    /// reaches, not the gap kept free before it.
+    pub fn beside(&self) -> RectI {
+        up_to(self.area, self.dock_for(0.0, rest_swell()), self.side)
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -1391,6 +1407,15 @@ mod tests {
     fn a_full_width_dock_lies_flat_on_the_edge_with_square_corners() {
         assert_eq!(flat(true, 8.0), (0.0, 0.0), "like Windows' own taskbar (#37)");
         assert_eq!(flat(false, 8.0), (8.0, DOCK_RADIUS));
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        for side in [Side::Bottom, Side::Top, Side::Left, Side::Right] {
+            let area = geometry::reserve_rect(screen, 1.25, 64.0, 6.0, side);
+            let dock = geometry::dock_rect(area, 1.25, 64.0, 6.0, 500.0, side, false);
+            let glass = up_to(area, dock, side);
+            let (g, d, a) = if side.is_vertical() { (glass.width(), dock.width(), area.width()) } else { (glass.height(), dock.height(), area.height()) };
+            assert!(contains(area, glass) && contains(glass, dock), "{side:?}");
+            assert!(((g - d) - (a - g)).abs() <= 1, "{side:?}: only the gap at the edge is added to the dock: {g} {d} {a}");
+        }
     }
 
     #[test]

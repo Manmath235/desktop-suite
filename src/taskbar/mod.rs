@@ -746,7 +746,7 @@ impl Host {
             return;
         }
         let stays = self.cfg.keeps_room();
-        let glass = strip::wanted(self.cfg.strip, stays, self.bars.iter().map(|b| (b.area, b.full)));
+        let glass = strip::wanted(self.cfg.strip, stays, self.bars.iter().map(|b| (b.beside(), b.full)));
         strip::sync(&mut self.strips, &glass, &self.dev);
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
