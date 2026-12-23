@@ -30,4 +30,4 @@ Claude plan quotas need a supported provider integration, full active-app menu e
 
 ## Google Drive regression tests (0.4.1)
 Read GOOGLE-DRIVE.md. Use a non-production test Google account first; never request the user's password or move OAuth client JSON or tokens to the project. Test mount access, Google consent in system browser, denied/cancelled/expired state, refresh, account switching, disconnect/revocation, named search containing apostrophes, folder browsing, result bounds, pinned links, quick-create browser account selection, protected token storage and corporate policy errors. Confirm no token or client secret appears in UI, logs, ZIP or metadata output. No Google connection has been executed in this build environment.
-Confirm all native and companion windows contain generic task labels and no product wordmark/custom badge logo; the executable and data filenames remain stable for recovery.
+Confirm all native and companion windows contain generic task labels and no product wordmark (the logo is only the icon of the program, the tray and the Settings window); the executable and data filenames remain stable for recovery.

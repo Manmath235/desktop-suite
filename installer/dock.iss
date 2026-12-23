@@ -9,6 +9,8 @@
 AppId={{E5E4A01E-39D4-4452-99A9-030730978A33}
 OutputBaseFilename=AsterDock-Complete-Setup
 LicenseFile=..\LICENSE
+SetupIconFile=..\res\asterdock.ico
+UninstallDisplayIcon={app}\AsterDock.exe
 
 [Messages]
 WelcomeLabel2=This installs the complete dock, with Santa.%n%nWhile it runs, the dock takes the place of the Windows taskbar. Quit it and the taskbar comes back.
@@ -22,8 +24,8 @@ Source: "..\dist\AsterDock\*"; DestDir: "{app}"; Excludes: "\data"; Flags: recur
 Source: "dock.toml"; DestDir: "{app}\data"; DestName: "config.toml"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
-Name: "{autoprograms}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"; IconFilename: "{sys}\imageres.dll"; IconIndex: 109
-Name: "{autodesktop}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"; IconFilename: "{sys}\imageres.dll"; IconIndex: 109; Tasks: desktopicon
+Name: "{autoprograms}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 Name: "{userstartup}\AsterDock"; Filename: "{app}\AsterDock.exe"; Parameters: "--startup"; WorkingDir: "{app}"; Tasks: startup
 
 [Run]

@@ -122,5 +122,5 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Reduced motion | Partially implemented | Follows Windows' animation setting in some places |
 | Battery-saving mode | Missing | |
 | Low use of the processor | Implemented | Measured: about 3% of one core while the pet roams, about 1% while it naps |
-| No product name or logo | Partially implemented | Gone from the app; remains in the installer |
+| No product name in the dock and island | Partially implemented | The logo is on the program, shortcuts, installer, tray and Settings window |
 | Installer, certificate, signing | Missing | An installer exists in `setup/` but is switched off |
