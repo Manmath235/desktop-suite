@@ -11,7 +11,7 @@ A grey tabby kitten and a brown corgi puppy that live on the desktop together.
 - Movement must be natural. Nothing may break: no gap between leg and body.
 
 ## Done
-- `art/`: the rig and the animation frames, 378 per pet.
+- `art/`: the rig and the animation frames, 385 per pet.
   Every frame is checked for loose pieces and holes (`check.py`).
 
       pip install numpy opencv-python
@@ -20,14 +20,19 @@ A grey tabby kitten and a brown corgi puppy that live on the desktop together.
   This writes `cat.npz`, `dog.npz` (frames, 224x224 BGRA, foot at 110,204),
   the clip lists as JSON, and an overview sheet of each.
 
+- `src/world.rs`: how they move and the games they play together. No Windows
+  code, so `cargo test --release` checks it anywhere: never stuck, never off
+  the screen, no sliding feet.
+- A film of the games, made from that same code:
+
+      cargo run --release --example record greet chase ball > rec.txt
+      python3 art/film.py rec.txt preview.mp4
+
 ## Not done yet
-1. Animated preview of the two playing, for approval.
-2. The Windows app. Plan: a separate crate here, so it does not touch
-   `src/pet`. Behaviour in a plain module that can be tested anywhere;
-   one small see-through window each for cat, dog and ball.
-3. Play: chase, ball, play bow and paw swats, leaping over each other,
-   nuzzling, high five, napping side by side.
-4. Installer, built by a GitHub workflow, and a test on a real PC.
+1. The owner's approval of the film.
+2. The Windows app: a small see-through window each for cat, dog and ball,
+   picking them up and petting them with the mouse, a tray menu.
+3. Installer, built by a GitHub workflow, and a test on a real PC.
 
 ## Notes
 - Walk: one cycle moves 23.7 px (frame pixels) so the feet do not slide.

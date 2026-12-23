@@ -27,8 +27,10 @@ def clips(A,B):
         g=(1-cs(t))/2      # gathered 1, stretched 0
         return dict(nh=(44*g,4*g,-8*g),fh=(26*g,0,0),nf=(-30*g,-6*g,6*g),ff=(-26*g,20*g,16*g),dy=-14*(1-g)+4,front=-9*(1-g)+8*g,rear=7*(1-g)-6*g,tilt=-3+6*g,hy=3*sn(t-.1),tail=8*sn(t)+(-10 if cat else 0),curl=12*sn(t-.2),ear=.7*(1-g))
     put('run',8,16,run,post='run')
-    put('leap',1,1,lambda t,i:dict(front=-10,rear=6,tilt=-6,ear=.5,mouth=1,tail=-12),post='run')
-    put('tuck',1,1,lambda t,i:dict(nh=(30,-8,-8),fh=(16,-6,0),nf=(-14,-14,8),ff=(-16,4,10),tilt=6,ear=.8,mouth=1),post='run')
+    def air(t,i):       # up with the front, gathered at the top, down with the front paws reaching
+        g=math.sin(math.pi*t)
+        return dict(rot=-15+27*ease(t),nh=(34*g,-4*g,-6*g),fh=(20*g,-4*g,0),nf=(-12*g+14*t,-10*g,8*g),ff=(-10*g,8*g,8*g),front=-5+5*t,ear=.4+.5*g,mouth=1,tail=-10+18*t,curl=10*sn(t))
+    put('air',9,16,air,False,'run')
     put('land',5,18,lambda t,i:dict(rear=(1-t)*16,front=(1-t)*24,hy=(1-t)*8,hs=.03*(1-t)),False)
     put('crouch',12,14,lambda t,i:dict(rear=16,front=34,nf=(12,0,0),ff=(10,0,0),hy=14,hx=6+2*sn(t*2),sway=5*sn(t*2),dx=2*sn(t*2),tail=12*sn(t*2),curl=14*sn(t*2-.2),mouth=0),post='crouch')
     put('bow',16,15,lambda t,i:dict(rear=-14+2*sn(t*2),front=42,nf=(30,0,0),ff=(26,0,0),hy=10+2*sn(t*2),hx=9,tilt=4*sn(t),mouth=1,eyes='smile' if .5<t<.8 else 'open',sway=3*sn(t*2),tail=(18 if cat else 0)+16*sn(t*(2 if cat else 4)),curl=12*sn(t*(2 if cat else 4)-.2)),post='bow')
@@ -59,11 +61,11 @@ def hearts():
        'z':["11110","00010","00100","01000","11110"],'note':["001110","001010","001010","001000","011000","111000","011000"],'bang':["11","11","11","00","11"],'spark':["00100","00100","11111","00100","00100"]}
     pal={'heart':[(110,20,50),(255,92,130)],'z':[(96,112,190)]*2,'note':[(70,90,190)]*2,'bang':[(230,90,40)]*2,'spark':[(255,205,70)]*2};o={}
     for k,r in X.items():
-        a=np.zeros((len(r),len(r[0]),4),np.float32)
+        a=np.zeros((len(r),len(r[0]),4),np.float32)  # small signs
         for y,l in enumerate(r):
             for x,c in enumerate(l):
                 if c!='0':a[y,x]=[*pal[k][int(c)-1][::-1],255]
-        o[k]=cv2.resize(a,None,fx=3,fy=3,interpolation=cv2.INTER_NEAREST)
+        o[k]=cv2.resize(a,None,fx=4,fy=4,interpolation=cv2.INTER_NEAREST)
     n=13;b=np.zeros((n,n,4),np.float32)
     for f in range(8):
         for y in range(n):
@@ -81,13 +83,16 @@ if __name__=='__main__':
     from multiprocessing import Pool
     which=sys.argv[1];A,B=Rig(which+'S'),Rig(which+'W');A.borrow(B);C=clips(A,B)
     def one(j):
-        n,i=j;r=B if C[n]['post']=='run' else A;x=r.draw(C[n]['q'][i],(672,672),(330,612));return n,i,small(x,3),faults(x)
+        n,i=j;r=B if C[n]['post']=='run' else A;x=r.draw(C[n]['q'][i],(672,672),(330,612));ro=C[n]['q'][i].get('rot',0)
+        if ro:x=cv2.warpAffine(x,cv2.getRotationMatrix2D((330,440),-ro,1),(672,672),flags=cv2.INTER_LINEAR)
+        return n,i,small(x,3),faults(x)
     jobs=[(n,i) for n in C for i in range(C[n]['n'])]
     with Pool(2) as p:R=p.map(one,jobs,8)
     bad=[(n,i,f) for n,i,_,f in R if f[0] or f[1]];print(which,len(R),'frames; faults:',len(bad),bad[:12])
     F={}
     for n,i,x,_ in R:F.setdefault(n,[]).append(x)
     np.savez_compressed(which+'.npz',**{n:np.array(np.clip(np.round(v),0,255),np.uint8) for n,v in F.items()})
+    if which=='cat':open('../src/clips.rs','w').write('// Written by art/anim.py.\nuse crate::world::{Clip, Post};\n#[rustfmt::skip]\npub const CLIPS: &[Clip] = &[\n'+''.join('    Clip { name: "%s", n: %d, fps: %d., looped: %s, post: Post::%s },\n'%(n,c['n'],c['fps'],str(c['loop']).lower(),c['post'].capitalize()) for n,c in C.items())+'];\n')
     json.dump({n:{k:c[k] for k in('n','fps','loop','post')} for n,c in C.items()},open(which+'.json','w'))
     rows=[]
     for n in F:

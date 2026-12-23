@@ -1,0 +1,31 @@
+// Written by art/anim.py.
+use crate::world::{Clip, Post};
+#[rustfmt::skip]
+pub const CLIPS: &[Clip] = &[
+    Clip { name: "idle", n: 28, fps: 11., looped: true, post: Post::Stand },
+    Clip { name: "look", n: 24, fps: 11., looped: true, post: Post::Stand },
+    Clip { name: "walk", n: 16, fps: 16., looped: true, post: Post::Stand },
+    Clip { name: "run", n: 8, fps: 16., looped: true, post: Post::Run },
+    Clip { name: "air", n: 9, fps: 16., looped: false, post: Post::Run },
+    Clip { name: "land", n: 5, fps: 18., looped: false, post: Post::Stand },
+    Clip { name: "crouch", n: 12, fps: 14., looped: true, post: Post::Crouch },
+    Clip { name: "bow", n: 16, fps: 15., looped: true, post: Post::Bow },
+    Clip { name: "stretch", n: 22, fps: 11., looped: false, post: Post::Stand },
+    Clip { name: "happy", n: 12, fps: 16., looped: true, post: Post::Stand },
+    Clip { name: "nuzzle", n: 20, fps: 12., looped: true, post: Post::Stand },
+    Clip { name: "boop", n: 10, fps: 14., looped: false, post: Post::Stand },
+    Clip { name: "held", n: 12, fps: 14., looped: true, post: Post::Stand },
+    Clip { name: "crouchdown", n: 4, fps: 18., looped: false, post: Post::Crouch },
+    Clip { name: "bowdown", n: 5, fps: 18., looped: false, post: Post::Bow },
+    Clip { name: "doze", n: 7, fps: 9., looped: false, post: Post::Sleep },
+    Clip { name: "sitdown", n: 6, fps: 16., looped: false, post: Post::Sit },
+    Clip { name: "sit", n: 28, fps: 11., looped: true, post: Post::Sit },
+    Clip { name: "sitlook", n: 24, fps: 11., looped: true, post: Post::Sit },
+    Clip { name: "yawn", n: 18, fps: 10., looped: false, post: Post::Sit },
+    Clip { name: "sithappy", n: 12, fps: 14., looped: true, post: Post::Sit },
+    Clip { name: "paw", n: 18, fps: 14., looped: false, post: Post::Sit },
+    Clip { name: "swat", n: 10, fps: 18., looped: false, post: Post::Stand },
+    Clip { name: "liedown", n: 7, fps: 14., looped: false, post: Post::Lie },
+    Clip { name: "lie", n: 28, fps: 10., looped: true, post: Post::Lie },
+    Clip { name: "sleep", n: 24, fps: 7., looped: true, post: Post::Sleep },
+];

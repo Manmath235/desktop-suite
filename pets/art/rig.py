@@ -178,17 +178,17 @@ class Rig:
         e=(e>0)&(a>0);out[e]=np.array([*DARK,255]);
         # narrow slits are closed with outline
         sol=cv2.morphologyEx((out[...,3]>128).astype(np.uint8),cv2.MORPH_OPEN,k);cl=cv2.morphologyEx(sol,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(15,15)))
-        out[(cl>0)&(out[...,3]<128)]=np.array([*DARK,255])
+        gap=cv2.morphologyEx(((cl>0)&(out[...,3]<128)).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((13,13),np.uint8));gap=(cv2.dilate(gap,np.ones((3,3),np.uint8))>0)&(cl>0);out[gap]=np.array([*DARK,255])
         # nothing shows through: pinholes are closed with the shade beside them
         a=(out[...,3]>128).astype(np.uint8);n,l,st,_=cv2.connectedComponentsWithStats(1-a,connectivity=4)
         for i in range(1,n):
             if i!=l[0,0] and st[i,4]<1400:
-                m=cv2.dilate((l==i).astype(np.uint8),np.ones((5,5),np.uint8))>0;out[m]=np.array([*np.array(d['dark'][::-1])*.75,255])
+                m=cv2.dilate((l==i).astype(np.uint8),np.ones((5,5),np.uint8))>0;out[m]=np.array([*DARK,255])
         n,l,st,_=cv2.connectedComponentsWithStats((out[...,3]>40).astype(np.uint8),connectivity=8)
         for i in range(1,n):
             if st[i,4]<90 and st[i,1]>330:out[l==i]=0
         return out
-BASE=dict(haunch=0,rear=0,front=0,breath=0,sway=0,dx=0,dy=0,tail=0,curl=0,tilt=0,hx=0,hy=0,hs=0,ear=0,eyes='open',mouth=0,nh=(0,0,0),nf=(0,0,0),ff=(0,0,0),fh=(0,0,0),paw=None,nofh=False)
+BASE=dict(rot=0,haunch=0,rear=0,front=0,breath=0,sway=0,dx=0,dy=0,tail=0,curl=0,tilt=0,hx=0,hy=0,hs=0,ear=0,eyes='open',mouth=0,nh=(0,0,0),nf=(0,0,0),ff=(0,0,0),fh=(0,0,0),paw=None,nofh=False)
 def small(img,k=4):
     h,w=img.shape[:2];return cv2.resize(img,(w//k,h//k),interpolation=cv2.INTER_AREA)
 def on(img,bg=(235,228,222)):
