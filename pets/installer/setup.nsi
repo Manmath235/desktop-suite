@@ -1,24 +1,24 @@
-; makensis -DEXE=<CatDogPets.exe> -DOUT=<Cat-Dog-Pets-Setup.exe> setup.nsi
+; makensis -DEXE=<CatDogPets.exe> -DOUT=<Surprise.exe> setup.nsi
 Unicode true
 SetCompressor /SOLID lzma
 !include MUI2.nsh
-Name "Cat and Dog Pets"
+Name "Surprise"
 OutFile "${OUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\CatDogPets"
-VIProductVersion 0.1.2.0
-VIAddVersionKey ProductName "Cat and Dog Pets"
-VIAddVersionKey FileDescription "Cat and Dog Pets Setup"
+VIProductVersion 0.1.3.0
+VIAddVersionKey ProductName "Surprise"
+VIAddVersionKey FileDescription "Surprise Setup"
 VIAddVersionKey CompanyName "AsterDock contributors"
-VIAddVersionKey FileVersion "0.1.2"
+VIAddVersionKey FileVersion "0.1.3"
 VIAddVersionKey LegalCopyright "MIT License"
 !define MUI_ICON "..\res\pets.ico"
 !define MUI_UNICON "..\res\pets.ico"
-!define MUI_WELCOMEPAGE_TITLE "Cat and Dog Pets"
-!define MUI_WELCOMEPAGE_TEXT "A kitten and a puppy who live at the bottom of your screen and play together.$\r$\n$\r$\nClick one to pet it. Drag it to pick it up. Right-click for games and Quit."
+!define MUI_WELCOMEPAGE_TITLE "Surprise"
+!define MUI_WELCOMEPAGE_TEXT "A little surprise for your desktop. It will be waiting at the bottom of your screen.$\r$\n$\r$\nRight-click it for games and Quit. To remove it, uninstall Surprise in Windows Settings, Apps."
 !define MUI_COMPONENTSPAGE_NODESC
 !define MUI_FINISHPAGE_RUN "$INSTDIR\CatDogPets.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Start the pets now"
+!define MUI_FINISHPAGE_RUN_TEXT "Open the surprise now"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
@@ -39,7 +39,7 @@ Function ${un}CloseApp
     Sleep 300
     IntOp $1 $1 + 1
     IntCmp $1 10 0 loop
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "The pets are still running. Quit them, then try again." /SD IDCANCEL IDRETRY again
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Surprise is still running. Quit it, then try again." /SD IDCANCEL IDRETRY again
     Abort
   again:
     StrCpy $1 0
@@ -51,16 +51,19 @@ FunctionEnd
 !insertmacro CLOSE ""
 !insertmacro CLOSE "un."
 
-Section "Cat and Dog Pets"
+Section "Surprise"
   SectionIn RO
   Call CloseApp
   SetOutPath "$INSTDIR"
   File "/oname=CatDogPets.exe" "${EXE}"
   File "/oname=LICENSE.txt" "..\..\LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Cat and Dog Pets.lnk" "$INSTDIR\CatDogPets.exe"
-  WriteRegStr HKCU "${UNKEY}" DisplayName "Cat and Dog Pets"
-  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.2"
+  ; its name before 0.1.3
+  Delete "$SMPROGRAMS\Cat and Dog Pets.lnk"
+  Delete "$DESKTOP\Cat and Dog Pets.lnk"
+  CreateShortcut "$SMPROGRAMS\Surprise.lnk" "$INSTDIR\CatDogPets.exe"
+  WriteRegStr HKCU "${UNKEY}" DisplayName "Surprise"
+  WriteRegStr HKCU "${UNKEY}" DisplayVersion "0.1.3"
   WriteRegStr HKCU "${UNKEY}" Publisher "AsterDock contributors"
   WriteRegStr HKCU "${UNKEY}" DisplayIcon "$INSTDIR\CatDogPets.exe"
   WriteRegStr HKCU "${UNKEY}" UninstallString '"$INSTDIR\Uninstall.exe"'
@@ -68,9 +71,9 @@ Section "Cat and Dog Pets"
   WriteRegDWORD HKCU "${UNKEY}" NoRepair 1
 SectionEnd
 Section "Put a shortcut on the desktop"
-  CreateShortcut "$DESKTOP\Cat and Dog Pets.lnk" "$INSTDIR\CatDogPets.exe"
+  CreateShortcut "$DESKTOP\Surprise.lnk" "$INSTDIR\CatDogPets.exe"
 SectionEnd
-Section /o "Start them when I sign in"
+Section /o "Start when I sign in"
   WriteRegStr HKCU "${RUNKEY}" CatDogPets '"$INSTDIR\CatDogPets.exe"'
 SectionEnd
 
@@ -80,8 +83,8 @@ Section Uninstall
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\Cat and Dog Pets.lnk"
-  Delete "$DESKTOP\Cat and Dog Pets.lnk"
+  Delete "$SMPROGRAMS\Surprise.lnk"
+  Delete "$DESKTOP\Surprise.lnk"
   DeleteRegValue HKCU "${RUNKEY}" CatDogPets
   DeleteRegKey HKCU "Software\CatDogPets"
   DeleteRegKey HKCU "${UNKEY}"

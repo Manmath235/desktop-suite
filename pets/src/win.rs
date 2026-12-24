@@ -139,10 +139,10 @@ impl App {
             n.uID = 1;
             n.uFlags = NIF_INFO;
             n.dwInfoFlags = NIIF_USER | NIIF_NOSOUND;
-            for (a, b) in n.szInfoTitle.iter_mut().zip("Your cat and dog are here".encode_utf16()) {
+            for (a, b) in n.szInfoTitle.iter_mut().zip("Surprise!".encode_utf16()) {
                 *a = b;
             }
-            for (a, b) in n.szInfo.iter_mut().zip("They live at the bottom of your main screen. Right-click one for games and Quit.".encode_utf16()) {
+            for (a, b) in n.szInfo.iter_mut().zip("Look at the bottom of your main screen. Right-click one for games and Quit.".encode_utf16()) {
                 *a = b;
             }
             Shell_NotifyIconW(NIM_MODIFY, &n);
@@ -222,7 +222,7 @@ impl App {
             n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
             n.uCallbackMessage = TRAY;
             n.hIcon = LoadImageW(GetModuleHandleW(null()), 1 as *const u16, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED) as HICON;
-            for (a, b) in n.szTip.iter_mut().zip("Cat and Dog".encode_utf16()) {
+            for (a, b) in n.szTip.iter_mut().zip("Surprise".encode_utf16()) {
                 *a = b;
             }
             Shell_NotifyIconW(what, &n);
@@ -490,7 +490,7 @@ pub fn run() {
         c.lpfnWndProc = Some(pet_proc);
         c.lpszClassName = w!("CatDogPetsPet");
         RegisterClassW(&c);
-        let host = CreateWindowExW(WS_EX_TOOLWINDOW, w!("CatDogPetsHost"), w!("Cat and Dog"), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), me, null());
+        let host = CreateWindowExW(WS_EX_TOOLWINDOW, w!("CatDogPetsHost"), w!("Surprise"), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), me, null());
         if host.is_null() {
             return;
         }

@@ -37,9 +37,10 @@ Build on Linux (needs `gcc-mingw-w64-x86-64` and `nsis`):
 
     rustup target add x86_64-pc-windows-gnu
     cargo build --release --target x86_64-pc-windows-gnu
-    cd installer && makensis -DEXE=<full path of CatDogPets.exe> -DOUT=<full path of Cat-Dog-Pets-Setup.exe> setup.nsi
+    cd installer && makensis -DEXE=<full path of CatDogPets.exe> -DOUT=<full path of Surprise.exe> setup.nsi
 
 ## Notes
+- What people see is named "Surprise" (since 0.1.3); the files and registry keys keep `CatDogPets`, so it installs over older versions.
 - Walk: one cycle moves 23.7 px (frame pixels) so the feet do not slide.
 - Run: a trot, all four legs swinging, 79.4 px a cycle for the same reason.
 - One size only, 31.5 % of the frames: 30 % below the first version's Small.

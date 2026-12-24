@@ -35,10 +35,15 @@ function Must($ok, $what) { if (!$ok) { Shot 'failed'; throw "FAILED: $what" }; 
 function Body($h) { $r = Rect $h; $w = $r.Rt - $r.L; $t = $r.B - $r.T; ,@([int]($r.L + $w * .5), [int]($r.T + $t * .74)) }
 
 $app = "$env:LOCALAPPDATA\Programs\CatDogPets"
-$setup = "$PWD\dist\Cat-Dog-Pets-Setup.exe"
+$setup = "$PWD\dist\Surprise.exe"
+$desk = [Environment]::GetFolderPath('Desktop'); $menu = [Environment]::GetFolderPath('Programs')
+# as an older version left them
+'' | Set-Content "$desk\Cat and Dog Pets.lnk"; '' | Set-Content "$menu\Cat and Dog Pets.lnk"
 Start-Process $setup /S -Wait
 Must (Test-Path "$app\CatDogPets.exe") 'installed'
-Must (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Cat and Dog Pets.lnk") 'shortcut on the desktop'
+Must ((Test-Path "$desk\Surprise.lnk") -and (Test-Path "$menu\Surprise.lnk")) 'shortcuts named Surprise'
+Must (!(Test-Path "$desk\Cat and Dog Pets.lnk") -and !(Test-Path "$menu\Cat and Dog Pets.lnk")) 'shortcuts with the old name are gone'
+Must ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CatDogPets).DisplayName -eq 'Surprise') 'Surprise in the list of apps'
 Must (!(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name CatDogPets -ErrorAction Ignore)) 'does not start at sign in unless asked'
 
 $p = Start-Process "$app\CatDogPets.exe" -PassThru
@@ -108,3 +113,4 @@ Start-Process "$app\Uninstall.exe" /S -Wait
 for ($i = 0; $i -lt 20 -and (Test-Path $app); $i++) { Start-Sleep 1 }
 Must $p.HasExited 'the uninstaller closes it'
 Must (!(Test-Path $app)) 'nothing left behind'
+Must (!(Test-Path "$desk\Surprise.lnk") -and !(Test-Path "$menu\Surprise.lnk")) 'no shortcuts left behind'

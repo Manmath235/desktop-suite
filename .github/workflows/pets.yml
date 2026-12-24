@@ -26,7 +26,7 @@ jobs:
           $n = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $n)) { choco install nsis -y --no-progress | Out-Null }
           New-Item -ItemType Directory -Force dist | Out-Null
-          & $n /V2 "/DEXE=$PWD\target\release\CatDogPets.exe" "/DOUT=$PWD\dist\Cat-Dog-Pets-Setup.exe" installer\setup.nsi
+          & $n /V2 "/DEXE=$PWD\target\release\CatDogPets.exe" "/DOUT=$PWD\dist\Surprise.exe" installer\setup.nsi
           if ($LASTEXITCODE) { throw "makensis failed" }
       - name: Install, use and uninstall
         run: ./installer/try.ps1
@@ -36,7 +36,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Cat-Dog-Pets
-          path: |
-            pets/dist
-            pets/shots
+          name: shots
+          path: pets/shots
+      # as it is, not in a zip
+      - uses: actions/upload-artifact@v7
+        with:
+          path: pets/dist/Surprise.exe
+          archive: false
