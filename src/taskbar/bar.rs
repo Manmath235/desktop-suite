@@ -429,6 +429,12 @@ fn flat(full: bool, gap: f32) -> (f32, f32) {
     if full { (0.0, 0.0) } else { (gap, DOCK_RADIUS) }
 }
 
+/// What windows leave free of `area`: just the glass `beside` the dock, if it
+/// has one, or bare wallpaper would show between it and them.
+fn room(area: RectI, beside: RectI, glass: bool) -> RectI {
+    if glass { beside } else { area }
+}
+
 /// `area` along the screen's edge, cut off where `dock` ends inwards.
 fn up_to(area: RectI, dock: RectI, side: Side) -> RectI {
     match side {
@@ -530,6 +536,12 @@ impl Bar {
     /// reaches, not the gap kept free before it.
     pub fn beside(&self) -> RectI {
         up_to(self.area, self.dock_for(0.0, rest_swell()), self.side)
+    }
+
+    /// The room windows leave a dock that stays: up to the `glass` beside it,
+    /// so no wallpaper shows between them; without it, its gap before it too.
+    pub fn room(&self, glass: bool) -> RectI {
+        room(self.area, self.beside(), glass && !self.full)
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -1415,6 +1427,8 @@ mod tests {
             let (g, d, a) = if side.is_vertical() { (glass.width(), dock.width(), area.width()) } else { (glass.height(), dock.height(), area.height()) };
             assert!(contains(area, glass) && contains(glass, dock), "{side:?}");
             assert!(((g - d) - (a - g)).abs() <= 1, "{side:?}: only the gap at the edge is added to the dock: {g} {d} {a}");
+            assert_eq!(room(area, glass, true), glass, "{side:?}: windows end where the glass begins");
+            assert_eq!(room(area, glass, false), area, "{side:?}: without glass the dock floats free of them");
         }
     }
 

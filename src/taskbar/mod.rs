@@ -748,13 +748,14 @@ impl Host {
         let stays = self.cfg.keeps_room();
         let glass = strip::wanted(self.cfg.strip, stays, self.bars.iter().map(|b| (b.beside(), b.full)));
         strip::sync(&mut self.strips, &glass, &self.dev);
+        let strip = self.cfg.strip;
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
         for b in &mut self.bars {
-            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, stays.then_some(b.area));
+            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, stays.then_some(b.room(strip)));
         }
         let ours: Vec<RectI> = self.bars.iter().filter_map(|b| b.appbar).collect();
-        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none()).map(|b| b.area).collect();
+        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none()).map(|b| b.room(strip)).collect();
         let mut gone = explorer::hidden_tray_rects();
         gone.append(&mut self.held);
         let now = buttons::now_ms();
