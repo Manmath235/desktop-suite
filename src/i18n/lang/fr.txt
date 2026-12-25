@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	L'îlot fermé re
 Song title on the closed island	Titre du morceau sur l'île fermée
 Wider while music plays, with the title and artist beside the cover	Plus large pendant la musique, avec le titre et l'artiste à côté de la pochette
 Windows go under the dock	Les fenêtres passent sous le dock
+Glass beside the dock	Verre à côté du dock
+With Auto-hide off: the rest of its edge is glass too	Masquage auto désactivé : le reste du bord est aussi en verre
 With Auto-hide off: maximised windows fill the screen	Masquage auto désactivé : les fenêtres agrandies occupent tout l'écran
 Line on Show desktop	Ligne sur Afficher le Bureau
 Without it, the strip lights up only under the pointer	Sans elle, la bande ne s'allume que sous le pointeur
@@ -774,6 +776,8 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	Renard
+Santa	Père Noël
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
@@ -820,3 +824,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	Rejoindre

@@ -5,6 +5,7 @@
 //! `mind` decides what it does, `draw` paints it, this module moves the
 //! window and brings in what happens on the PC. Lives on the UI thread.
 
+pub mod alone;
 mod draw;
 mod mind;
 
@@ -34,7 +35,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, Interface, PCWSTR, Result, w};
 
 use crate::agents::{Session, State};
-use crate::config::{Config, PetCfg, Theme};
+use crate::config::{Config, PetCfg, PetLook, Theme};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::tr;
 use crate::layout::RectI;
@@ -70,6 +71,10 @@ const AWAY_MS: u32 = 3 * 60_000;
 /// At or under this much battery it is tired; it recovers a little above.
 const LOW: u8 = 20;
 const LOW_OVER: u8 = 25;
+/// Between frames while the fox goes faster than a pixel or two in each of the
+/// usual ones (px/s): about 60 a second.
+const FOX_MS: u32 = 15;
+const FOX_QUICK: f32 = 60.0;
 /// Moving the mouse this far (px) while pressed picks it up.
 const DRAG_PX: i32 = 5;
 /// How large it is at 100%, next to the drawing's own units.
@@ -79,6 +84,12 @@ const SMALL: f32 = 0.5;
 const WALK: f32 = 95.0;
 const CHASE: f32 = 210.0;
 const HURRY: f32 = 250.0;
+/// The same for the fox, in its drawing's units: its legs set the pace, so a
+/// larger one goes faster.
+const FOX_WALK: f32 = 50.0;
+const FOX_TROT: f32 = 120.0;
+/// Santa takes his time; when he hurries he is as fast as the fox.
+const SANTA_WALK: f32 = 38.0;
 /// It leans and looks ahead as much as it can at this speed (DIP/s).
 const FAST: f32 = 170.0;
 /// How it falls when it is let go of in the air (DIP/s²).
@@ -92,6 +103,8 @@ thread_local! {
     static PET: RefCell<Option<Pet>> = const { RefCell::new(None) };
     /// Whether it is switched on.
     static ON: Cell<bool> = const { Cell::new(false) };
+    /// It is all there is of the app (see `alone`).
+    static ALONE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Where it rests, kept between runs: its screen, and where in that
@@ -166,6 +179,22 @@ fn looks_alike(d: &Drawn, p: &Pose, m: &draw::Moment) -> bool {
         && [(q.sparkle, p.sparkle), (q.bolt, p.bolt), (q.alert, p.alert), (q.sweat, p.sweat), (q.hearts, p.hearts), (q.notes, p.notes)].iter().all(|(a, b)| near(*a, *b))
 }
 
+/// Puts `hwnd` right in front of the windows of `class` that cover it, and of
+/// nothing else: menus and tips stay in front of it.
+fn in_front_of(hwnd: HWND, class: &str) {
+    use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetClassNameW, GetWindow, HWND_TOPMOST, SWP_NOMOVE};
+    let above = |h: HWND| unsafe { GetWindow(h, GW_HWNDPREV) }.ok().filter(|h| !h.is_invalid());
+    let is_one = |h: HWND| {
+        let mut name = [0u16; 64];
+        let n = unsafe { GetClassNameW(h, &mut name) } as usize;
+        String::from_utf16_lossy(&name[..n]) == class
+    };
+    // The order may change meanwhile, so this ends somewhere.
+    let Some(front) = std::iter::successors(above(hwnd), |h| above(*h)).take(1000).filter(|h| is_one(*h)).last() else { return };
+    let after = above(front).unwrap_or(HWND_TOPMOST);
+    let _ = unsafe { SetWindowPos(hwnd, Some(after), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+}
+
 struct Drawn {
     pose: Pose,
     m: draw::Moment,
@@ -181,6 +210,11 @@ struct Drag {
 
 struct Pet {
     hwnd: HWND,
+    gait: draw::Gait,
+    /// How far it has stood up, 0..=1, at an even pace.
+    stood: f32,
+    /// Whether it has somewhere to go.
+    going: bool,
     cfg: PetCfg,
     dark: bool,
     dev: RenderDevice,
@@ -229,7 +263,7 @@ struct Pet {
 }
 
 fn habits(cfg: &PetCfg, still: bool) -> Habits {
-    Habits { roam: cfg.roam && !still, reactions: cfg.reactions, pace: cfg.pace }
+    Habits { roam: cfg.roam && !still, reactions: cfg.reactions, pace: cfg.pace, upright: cfg.look.upright() }
 }
 
 fn screen_for(id: &str) -> Option<MonitorInfo> {
@@ -305,6 +339,9 @@ impl Pet {
         let theme = cfg.active_theme().clone();
         let mut pet = Pet {
             hwnd,
+            gait: draw::Gait::default(),
+            stood: 0.0,
+            going: false,
             cfg: cfg.pet.clone(),
             dark: wants_dark_menu(&theme),
             dev: dev.clone(),
@@ -438,6 +475,14 @@ impl Pet {
         let busy = unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE);
         let show = !busy && !screen_state(&app_windows(self.screen.rect), self.screen.rect).0;
         self.show(show);
+        self.before_dock();
+    }
+
+    /// The dock doesn't cover it.
+    fn before_dock(&self) {
+        if self.visible {
+            in_front_of(self.hwnd, crate::taskbar::BAR_CLASS);
+        }
     }
 
     fn show(&mut self, on: bool) {
@@ -474,6 +519,7 @@ impl Pet {
         let ms = match (self.drag.is_some(), self.still) {
             (true, _) => 15,
             (_, true) => STILL_MS,
+            _ if self.walks() && self.speed.0.abs() > FOX_QUICK && !self.saving => FOX_MS,
             _ => (if self.moving { mind::MOVING_MS } else { self.mind.frame_ms() }) * if self.saving { 2 } else { 1 },
         };
         if ms != self.frame_ms {
@@ -515,10 +561,43 @@ impl Pet {
         }
     }
 
+    /// Whether it has legs to walk with; the others waddle.
+    fn walks(&self) -> bool {
+        matches!(self.cfg.look, PetLook::Fox | PetLook::Santa)
+    }
+
+    /// Its walking pace, in its drawing's units a second.
+    fn walk(&self) -> f32 {
+        if self.cfg.look == PetLook::Santa { SANTA_WALK } else { FOX_WALK }
+    }
+
+    /// The fox (and Santa) stands up and turns round before it goes, and sits down when it
+    /// is there. How much of its speed it may have now, 0..=1.
+    fn ready(&mut self, way: Option<f32>, dt: f32) -> f32 {
+        let (dip, unit) = (self.screen.scale, self.unit());
+        let start = if self.going || self.mind.act == Act::Roam { 3.0 } else { 10.0 };
+        self.going = way.is_some_and(|w| w.abs() > start * dip);
+        let to = if self.going { 1.0 } else { 0.0 };
+        self.stood += (to - self.stood).clamp(-dt / 0.45, dt / 0.35);
+        self.gait.up = self.stood * self.stood * (3.0 - 2.0 * self.stood);
+        let ahead = way.filter(|_| self.going).map_or(self.gait.facing, f32::signum);
+        let wanted = ahead;
+        // It never stops half way round, and slows down before it turns.
+        let ahead = if self.going && self.speed.0 * ahead > -8.0 * unit { ahead } else if self.gait.facing < 0.0 { -1.0 } else { 1.0 };
+        self.gait.facing = (self.gait.facing + (ahead - self.gait.facing).clamp(-dt / 0.2, dt / 0.2)).clamp(-1.0, 1.0);
+        let fast = self.speed.0.abs() / unit;
+        let run = ((fast - 60.0) / 40.0).clamp(0.0, 1.0);
+        self.gait.run += (run - self.gait.run) * (1.0 - (-6.0 * dt).exp());
+        // As many steps as the way takes: its paws don't slide.
+        self.gait.phase = (self.gait.phase + fast * dt / self.gait.round(self.cfg.look)).fract();
+        if self.going { self.gait.up * (self.gait.facing * wanted).max(0.0) } else { 1.0 }
+    }
+
     /// Moves it for `dt` seconds.
     fn travel(&mut self, cursor: Option<(f32, f32)>, now: f64, dt: f32) {
         if self.drag.is_some() {
             (self.speed, self.moving) = ((0.0, 0.0), false);
+            self.ready(None, dt);
             return;
         }
         if self.still {
@@ -536,12 +615,18 @@ impl Pet {
                 self.speed.1 = 0.0;
             }
             self.moving = true;
+            self.ready(None, dt);
             return;
         }
         let aim = self.aim(cursor);
         // Only ever along the ground.
         let way = (aim.map_or(0.0, |(to, _)| to.0 - self.at.0), 0.0f32);
         let far = way.0.abs();
+        let ready = if self.walks() { self.ready(aim.map(|_| way.0), dt) } else { 1.0 };
+        let aim = aim.map(|(to, pace)| match self.walks() {
+            true => (to, if pace == WALK { self.walk() } else { FOX_TROT } * self.unit() / dip * ready),
+            false => (to, pace),
+        });
         if aim.is_some() && far < 0.7 && self.speed.0.hypot(self.speed.1) < 12.0 * dip {
             self.at = (self.at.0 + way.0, self.at.1 + way.1);
             self.speed = (0.0, 0.0);
@@ -553,7 +638,9 @@ impl Pet {
             let f = self.field();
             self.at = ((self.at.0 + self.speed.0 * dt).clamp(f.0, f.2), (self.at.1 + self.speed.1 * dt).clamp(f.1, f.3));
         }
-        self.moving = self.speed.0.hypot(self.speed.1) > 2.0 * dip;
+        // Standing up, sitting down and turning are movements too.
+        let shifts = self.walks() && (self.stood > 0.0 || self.gait.facing.abs() < 1.0);
+        self.moving = shifts || self.speed.0.hypot(self.speed.1) > 2.0 * dip;
         if self.mind.act == Act::Roam {
             let back = self.mind.leg().1;
             if far < if back { 1.5 } else { PASSING } * dip {
@@ -592,8 +679,14 @@ impl Pet {
         let mut pose = self.mind.pose(now, self.still);
         let part = |v: f32| (v / (FAST * self.screen.scale)).clamp(-1.0, 1.0);
         let (stride, rise) = (part(self.speed.0), part(self.speed.1));
-        pose.lean += 5.0 * stride;
-        if self.moving && !matches!(self.mind.act, Act::Roam | Act::Chase) {
+        let stride = if self.walks() { (self.speed.0 / (self.walk() * self.unit())).clamp(-0.8, 0.8) } else { stride };
+        if !self.walks() {
+            pose.lean += if self.cfg.look.upright() { 1.5 } else { 5.0 } * stride;
+        } else if matches!(self.mind.act, Act::Roam | Act::Chase) {
+            // Its legs carry it; it doesn't waddle.
+            (pose.lean, pose.lift, pose.steps) = (0.0, 0.0, 0.0);
+        }
+        if self.moving && !self.walks() && !matches!(self.mind.act, Act::Roam | Act::Chase) {
             pose.steps = 1.0;
         }
         self.peek = self.hiding(now);
@@ -628,14 +721,16 @@ impl Pet {
     fn paint(&mut self, pose: Pose, now: f64) -> Result<()> {
         self.move_window()?;
         let m = match self.still {
-            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 },
+            true => draw::Moment { time: 0.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, gait: draw::Gait { up: 0.0, ..self.gait } },
             // A time that starts over now and then stays exact in an f32.
-            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now), turn: self.mind.turn(now) },
+            false => draw::Moment { time: (now % 3600.0) as f32, gaze: self.gaze, blink: mind::blink(now), turn: self.mind.turn(now), gait: self.gait },
         };
         if let Some(d) = &self.drawn {
             let same = match self.still {
                 true => d.pose == pose,
                 false if self.drag.is_some() => false,
+                // Every frame of its steps, or they stutter.
+                false if self.walks() && self.moving => false,
                 false if self.mind.act.rests() && !self.moving => now - d.at < REDRAW && looks_alike(d, &pose, &m),
                 false => {
                     let turning = (m.turn - d.m.turn).abs() > 0.02;
@@ -806,9 +901,18 @@ pub fn shutdown() {
 }
 
 pub fn on_event(e: &AppEvent) {
+    if matches!(e, AppEvent::WorkArea) {
+        // The dock came, went or moved: it stands above that at once.
+        with(Pet::look);
+    }
     if let AppEvent::AgentActivity(all) = e {
         with(|p| p.agents(all));
     }
+}
+
+/// The dock has just come in front of other windows.
+pub fn dock_raised() {
+    with(|p| p.before_dock());
 }
 
 /// The timer in the Widgets tab ran to its end.
@@ -831,8 +935,10 @@ fn show_menu(hwnd: HWND) {
     // Nothing of the pet is borrowed here: it goes on while the menu is open.
     let chosen = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
-        let _ = AppendMenuW(menu, MF_STRING, HIDE, &HSTRING::from(tr("Hide pet")));
-        let _ = AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(tr("Settings")));
+        let _ = AppendMenuW(menu, MF_STRING, HIDE, &HSTRING::from(if ALONE.get() { tr("Quit") } else { tr("Hide pet") }));
+        if !ALONE.get() {
+            let _ = AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(tr("Settings")));
+        }
         let mut p = POINT::default();
         let _ = GetCursorPos(&mut p);
         // Else the menu stays when something else is clicked.
@@ -893,6 +999,20 @@ mod tests {
 
     fn session(id: &str, state: State) -> Session {
         Session { id: id.into(), agent: Agent::Claude, project: "p".into(), state, activity: String::new(), at: 0 }
+    }
+
+    #[test]
+    fn the_dock_doesnt_cover_it() {
+        use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow};
+        let make = || unsafe { CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, w!("Static"), w!(""), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap() };
+        let covers = |top: HWND, under: HWND| std::iter::successors(Some(under), |h| unsafe { GetWindow(*h, GW_HWNDPREV) }.ok()).take(1000).any(|h| h == top);
+        let (pet, dock) = (make(), make());
+        assert!(covers(dock, pet), "the later one is in front");
+        in_front_of(pet, "Static");
+        assert!(covers(pet, dock));
+        for h in [pet, dock] {
+            unsafe { DestroyWindow(h).unwrap() };
+        }
     }
 
     #[test]
@@ -1037,12 +1157,12 @@ mod tests {
             }
             println!("{name}: {:.2} ms of processor a frame, {:.1} s in all", (cpu() - before) / 200.0, wall.elapsed().as_secs_f32());
         };
-        let pose = Mind::new(1, 0.0, Habits { roam: false, reactions: true, pace: Default::default() }).pose(1.0, false);
+        let pose = Mind::new(1, 0.0, Habits { roam: false, reactions: true, pace: Default::default(), upright: false }).pose(1.0, false);
         time("nothing", &|_| {});
         time("an empty drawing", &|_| draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |_| {}).unwrap());
         let kit = draw::Kit::default();
         time("the pet", &|i| {
-            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
+            let m = draw::Moment { time: i as f32 * 0.045, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, ..Default::default() };
             draw_on(&surface, &dev.dwrite, &text, &theme, 1.25, |p| draw::draw(&p.ctx, &kit, Default::default(), &pose, &m)).unwrap()
         });
         let hwnd = create_window().unwrap();
@@ -1149,7 +1269,7 @@ mod tests {
 
     #[test]
     fn a_new_face_is_drawn_and_breathing_is_not() {
-        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0 };
+        let m = draw::Moment { time: 1.0, gaze: (0.0, 0.0), blink: 1.0, turn: 0.0, ..Default::default() };
         let pose = Pose { eyes: 1.0, lift: 5.0, ..Pose::default() };
         let d = Drawn { pose, m, at: 0.0 };
         assert!(looks_alike(&d, &Pose { lift: 7.0, stretch: 0.02, lean: 1.0, ..pose }, &m));

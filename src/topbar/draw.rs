@@ -7,7 +7,7 @@ use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::panels::PanelId;
 use crate::taskbar::bar::{Net, net_look};
-use crate::ui::painter::{Painter, TextStyle};
+use crate::ui::painter::{Align, Painter, TextStyle};
 use crate::widgets::sky;
 use crate::widgets::weather::{Trouble, degrees_unit, fahrenheit};
 
@@ -40,6 +40,8 @@ const GLYPH_CALENDAR: char = '\u{E787}';
 pub enum Hit {
     Tab(PanelId),
     Controls,
+    /// The meeting of the event shown.
+    Join,
 }
 
 /// A drawn pill.
@@ -231,15 +233,32 @@ fn v(x: f32, y: f32) -> windows::Foundation::Numerics::Vector2 {
     windows::Foundation::Numerics::Vector2 { x, y }
 }
 
+/// The least room for the words' part beside a button to join.
+const JOIN_LEAST: f32 = 120.0;
+const JOIN_H: f32 = 28.0;
+
+fn join_style() -> TextStyle {
+    TextStyle { size: 12.5, weight: 600, align: Align::Center, ..TextStyle::default() }
+}
+
 /// A picture and two lines beside it.
 fn info(p: &mut Painter, title: &str, words: &str, colour: Rgba, most: f32, hit: Hit, picture: impl FnOnce(&mut Painter, RectF)) -> Drawn {
+    info_with(p, title, words, colour, most, hit, 0.0, picture)
+}
+
+/// The same with a button to join, `chip` wide, at its end; 0: without.
+#[allow(clippy::too_many_arguments)]
+fn info_with(p: &mut Painter, title: &str, words: &str, colour: Rgba, most: f32, hit: Hit, chip: f32, picture: impl FnOnce(&mut Painter, RectF)) -> Drawn {
     const PICTURE: f32 = 28.0;
     const LEFT: f32 = 14.0;
     const BETWEEN: f32 = 11.0;
     let head = TextStyle { size: 13.0, weight: 600, color: p.theme.text, ..TextStyle::default() };
     let small = TextStyle { size: 11.5, color: colour, ..TextStyle::default() };
     let want = (p.text_width(title, &head).max(p.text_width(words, &small)).ceil() + 1.0).min(EVENT_TEXT_MOST);
-    let around = LEFT + PICTURE + BETWEEN + SIDE;
+    // The button sits as far from the end as from the top.
+    let inset = (INFO_H - JOIN_H) / 2.0;
+    let end = if chip > 0.0 { BETWEEN + chip + inset } else { SIDE };
+    let around = LEFT + PICTURE + BETWEEN + end;
     let tw = want.min((most - around).max(0.0));
     let w = around + tw;
     picture(p, RectF { x: LEFT, y: (INFO_H - PICTURE) / 2.0, w: PICTURE, h: PICTURE });
@@ -247,7 +266,15 @@ fn info(p: &mut Painter, title: &str, words: &str, colour: Rgba, most: f32, hit:
     p.text(title, RectF { x, y: 8.0, w: tw, h: 18.0 }, &head);
     p.text(words, RectF { x, y: 26.0, w: tw, h: 17.0 }, &small);
     edge(p, w, INFO_H, INFO_R);
-    Drawn { w, full: around + want, hits: vec![(RectF { x: 0.0, y: 0.0, w, h: INFO_H }, hit)] }
+    let mut hits = vec![(RectF { x: 0.0, y: 0.0, w, h: INFO_H }, hit)];
+    if chip > 0.0 {
+        let b = RectF { x: w - inset - chip, y: inset, w: chip, h: JOIN_H };
+        p.round_rect(b, JOIN_H / 2.0, GREEN);
+        p.text(tr("Join"), b, &TextStyle { color: Rgba(0x08, 0x24, 0x12, 0xFF), ..join_style() });
+        hits[0].0.w = b.x - BETWEEN / 2.0;
+        hits.push((b, Hit::Join));
+    }
+    Drawn { w, full: around + want, hits }
 }
 
 pub fn weather(p: &mut Painter, s: &Sky, units: TempUnit, most: f32) -> Drawn {
@@ -271,7 +298,15 @@ pub fn event(p: &mut Painter, n: Option<&Next>, most: f32) -> Drawn {
     let hit = Hit::Tab(PanelId::Calendar);
     let icon = |p: &mut Painter, r: RectF| p.icon(GLYPH_CALENDAR, r, 20.0, p.theme.text);
     match n {
-        Some(n) => info(p, &n.title, &n.when, if n.on { accent } else { soft }, most, hit, icon),
+        Some(n) => {
+            let colour = if n.on { accent } else { soft };
+            // Its room comes off the words' room, unless hardly any is left.
+            let chip = p.text_width(tr("Join"), &join_style()).ceil() + 26.0;
+            if n.link.is_none() || most < chip + JOIN_LEAST {
+                return info(p, &n.title, &n.when, colour, most, hit, icon);
+            }
+            info_with(p, &n.title, &n.when, colour, most, hit, chip, icon)
+        }
         None => info(p, tr("Nothing planned"), tr("In the next 7 days"), soft, most, hit, icon),
     }
 }
@@ -329,10 +364,23 @@ mod tests {
 
     #[test]
     fn a_long_title_is_cut_and_a_tight_place_cuts_more() {
-        let n = Next { title: "A very long planning meeting about absolutely everything at once".into(), when: "Today · 11:00 – 11:30".into(), on: false };
+        let n = Next { title: "A very long planning meeting about absolutely everything at once".into(), when: "Today · 11:00 – 11:30".into(), on: false, link: None };
         let d = drawn(600, |p| event(p, Some(&n), MOST_W));
         assert!(d.w <= EVENT_TEXT_MOST + 70.0);
         assert_eq!(drawn(600, |p| event(p, Some(&n), 150.0)).w, 150.0);
+    }
+
+    #[test]
+    fn a_meeting_has_a_button_to_join_apart_from_the_rest() {
+        let n = Next { title: "Team sync with a rather long name".into(), when: "Today · 11:00 – 11:30".into(), on: false, link: Some("https://zoom.us/j/1".into()) };
+        for most in [MOST_W, 220.0] {
+            let d = drawn(600, |p| event(p, Some(&n), most));
+            assert!(d.w <= most);
+            let [(rest, Hit::Tab(PanelId::Calendar)), (join, Hit::Join)] = d.hits[..] else { panic!("{:?}", d.hits) };
+            assert!(rest.x + rest.w <= join.x && join.x + join.w < d.w && rest.w > 60.0);
+        }
+        // No room: the event is still there to click.
+        assert_eq!(drawn(600, |p| event(p, Some(&n), 131.0)).hits.len(), 1);
     }
 
     #[test]
@@ -354,10 +402,11 @@ mod tests {
             put(p, 10.0, 60.0, &mut |p| status(p, &Status { battery: Some((94, true)), bluetooth: Some(false), date: None, ..full() }, MOST_W));
             put(p, 10.0, 110.0, &mut |p| status(p, &Status { battery: Some((12, false)), net: Some(Net::Offline), time: "10:24 PM".into(), ..full() }, 300.0));
             put(p, 10.0, 160.0, &mut |p| weather(p, &report(14.0, Picture::Partly, "Partly cloudy", true), TempUnit::Auto, MOST_W));
-            put(p, 200.0, 160.0, &mut |p| event(p, Some(&Next { title: "Team sync".into(), when: "Today · 11:00 – 11:30".into(), on: false }), MOST_W));
-            put(p, 420.0, 160.0, &mut |p| event(p, Some(&Next { title: "Design review with everyone".into(), when: "Now · until 11:30".into(), on: true }), 200.0));
+            put(p, 200.0, 160.0, &mut |p| event(p, Some(&Next { title: "Team sync".into(), when: "Today · 11:00 – 11:30".into(), on: false, link: None }), MOST_W));
+            put(p, 420.0, 160.0, &mut |p| event(p, Some(&Next { title: "Design review with everyone".into(), when: "Now · until 11:30".into(), on: true, link: None }), 200.0));
             put(p, 10.0, 220.0, &mut |p| weather(p, &Sky::Unknown(Trouble::NotLocated), TempUnit::Auto, MOST_W));
             put(p, 220.0, 220.0, &mut |p| event(p, None, MOST_W));
+            put(p, 400.0, 220.0, &mut |p| event(p, Some(&Next { title: "Team sync".into(), when: "Today · 11:00 – 11:30".into(), on: false, link: Some("https://zoom.us/j/1".into()) }), 236.0));
             put(p, 10.0, 280.0, &mut |p| weather(p, &Sky::Unknown(Trouble::Offline), TempUnit::Auto, MOST_W));
             put(p, 220.0, 280.0, &mut |p| weather(p, &report(-3.0, Picture::Snow, "Snow", false), TempUnit::Auto, MOST_W));
         });

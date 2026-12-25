@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	बंद आइ�
 Song title on the closed island	बंद आइलैंड पर गाने का नाम
 Wider while music plays, with the title and artist beside the cover	संगीत चलते समय चौड़ा, कवर के पास गाने का नाम और कलाकार के साथ
 Windows go under the dock	विंडो डॉक के नीचे तक जाएँ
+Glass beside the dock	डॉक के बगल में काँच
+With Auto-hide off: the rest of its edge is glass too	स्वतः छिपाएँ बंद होने पर: बाकी किनारा भी काँच का होता है
 With Auto-hide off: maximised windows fill the screen	स्वतः छिपाएँ बंद होने पर: अधिकतम विंडो पूरी स्क्रीन भरती हैं
 Line on Show desktop	डेस्कटॉप दिखाएँ पर लाइन
 Without it, the strip lights up only under the pointer	इसके बिना पट्टी सिर्फ़ पॉइंटर के नीचे चमकती है
@@ -774,6 +776,8 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	लोमड़ी
+Santa	सांता
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
@@ -820,3 +824,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	जुड़ें

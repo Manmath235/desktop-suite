@@ -25,7 +25,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TM
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
-    GetWindowLongPtrW, IDC_ARROW, IDI_APPLICATION, IsIconic, LoadCursorW, LoadIconW, MINMAXINFO,
+    GetWindowLongPtrW, IDC_ARROW, IsIconic, LoadCursorW, MINMAXINFO,
     RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
     WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
@@ -209,9 +209,8 @@ fn create(dev: &RenderDevice) -> Result<()> {
             lpfnWndProc: Some(wndproc),
             hInstance: instance.into(),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
-            // Generic Windows application icon: no custom product branding.
-            hIcon: LoadIconW(None, IDI_APPLICATION).unwrap_or_default(),
-            hIconSm: LoadIconW(None, IDI_APPLICATION).unwrap_or_default(),
+            hIcon: crate::window::app_icon(false),
+            hIconSm: crate::window::app_icon(true),
             lpszClassName: CLASS,
             ..Default::default()
         };

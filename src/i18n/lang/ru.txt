@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	Закрытый 
 Song title on the closed island	Название песни на закрытом острове
 Wider while music plays, with the title and artist beside the cover	Шире, пока играет музыка: название и исполнитель рядом с обложкой
 Windows go under the dock	Окна заходят под док
+Glass beside the dock	Стекло рядом с доком
+With Auto-hide off: the rest of its edge is glass too	При выключенном автоскрытии: остальная часть края тоже стеклянная
 With Auto-hide off: maximised windows fill the screen	При выключенном автоскрытии: развернутые окна занимают весь экран
 Line on Show desktop	Линия на «Показать рабочий стол»
 Without it, the strip lights up only under the pointer	Без неё полоса подсвечивается только под указателем
@@ -774,6 +776,8 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	Лиса
+Santa	Санта
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
@@ -820,3 +824,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	Войти

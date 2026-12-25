@@ -35,6 +35,7 @@ mod peekbar;
 mod quick;
 pub mod pins;
 mod relaunch;
+mod strip;
 pub mod tasks;
 mod tip;
 pub mod tray;
@@ -138,6 +139,9 @@ enum Mode {
     /// Drawn over Windows' taskbar for a look; changes nothing in Windows.
     Preview,
 }
+
+/// The window class of the docks, for what has to stay in front of them.
+pub const BAR_CLASS: &str = "AsterDockBar";
 
 /// `preview` wins over `enabled`, so a look never hides Windows' bar.
 /// Whether the dock will take Windows' taskbar's place: then a taskbar left
@@ -264,6 +268,8 @@ struct Host {
     tx: EventSender,
     text: TextCache,
     bars: Vec<Bar>,
+    /// The glass beside docks that stay (see `strip`).
+    strips: Vec<strip::Strip>,
     /// What to put back in Windows (Real mode, once Windows' bar is hidden).
     marker: Option<Marker>,
     /// Keeps Windows' taskbar hidden meanwhile.
@@ -567,7 +573,7 @@ impl Host {
             dev: dev.clone(),
             tx: tx.clone(),
             text: TextCache::default(),
-            bars: Vec::new(),
+            bars: Vec::new(), strips: Vec::new(),
             marker: None,
             keeper: None,
             watchdog: None,
@@ -740,6 +746,8 @@ impl Host {
             return;
         }
         let stays = self.cfg.keeps_room();
+        let glass = strip::wanted(self.cfg.strip, stays, self.bars.iter().map(|b| (b.beside(), b.full)));
+        strip::sync(&mut self.strips, &glass, &self.dev);
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
         for b in &mut self.bars {
@@ -1603,6 +1611,7 @@ impl Drop for Host {
             winwatch::stop(HWND(w as *mut _));
             SHELL_MSG.set(0);
         }
+        self.strips.clear();
         self.bars.clear();
         self.keeper = None;
         self.tx.send(AppEvent::WorkArea);

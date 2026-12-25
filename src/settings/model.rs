@@ -404,6 +404,7 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(k!("Windows go under the dock"), k!("With Auto-hide off: maximised windows fill the screen"), toggle("taskbar", "under", |c| c.taskbar.under)),
+                row(k!("Glass beside the dock"), k!("With Auto-hide off: the rest of its edge is glass too"), toggle("taskbar", "strip", |c| c.taskbar.strip)),
                 row(
                     k!("Screens"),
                     "",
@@ -543,7 +544,7 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "pet",
                         key: "look",
-                        options: &[("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
+                        options: &[("fox", k!("Fox")), ("santa", k!("Santa")), ("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
                         get: |c| PetLook::name(c.pet.look),
                     },
                 ),
@@ -795,7 +796,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "pet", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "strip", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "pet", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
         );
     }
 

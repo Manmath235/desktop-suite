@@ -45,7 +45,7 @@ use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 pub const CLASS: PCWSTR = w!("AsterDockBar");
 
 /// The dock's corner radius (DIP).
-const DOCK_RADIUS: f32 = 14.0;
+const DOCK_RADIUS: f32 = 20.0;
 /// A notch dock's curved shoulders where it meets the screen edge (DIP).
 const SHOULDER: f32 = 10.0;
 
@@ -415,14 +415,6 @@ fn rest_swell() -> f32 {
     Lens::full(0.0).swell()
 }
 
-/// How much more the dock grows under the pointer (DIP), fully in.
-const BUMP: f32 = 4.0;
-
-/// The dock's bump for `lens`, in step with its effect.
-fn bump(lens: &Lens) -> f32 {
-    BUMP * lens.swell() / Lens::full(0.0).swell()
-}
-
 /// Whether the dock, gone down to `dock`, stays in its `window`: moving a
 /// window and the glass's new place inside it reach the screen a frame
 /// apart, and the dock jumped.
@@ -435,6 +427,16 @@ fn settles_in(window: RectI, dock: RectI, place: Place) -> bool {
 /// taskbar (#37).
 fn flat(full: bool, gap: f32) -> (f32, f32) {
     if full { (0.0, 0.0) } else { (gap, DOCK_RADIUS) }
+}
+
+/// `area` along the screen's edge, cut off where `dock` ends inwards.
+fn up_to(area: RectI, dock: RectI, side: Side) -> RectI {
+    match side {
+        Side::Bottom => RectI { top: dock.top, ..area },
+        Side::Top => RectI { bottom: dock.bottom, ..area },
+        Side::Left => RectI { right: dock.right, ..area },
+        Side::Right => RectI { left: dock.left, ..area },
+    }
 }
 
 /// `dock` in the window's own coordinates, for the window's region: the
@@ -522,6 +524,12 @@ impl Bar {
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
         geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.top)
+    }
+
+    /// The edge's space beside the dock at rest: as far in as the dock itself
+    /// reaches, not the gap kept free before it.
+    pub fn beside(&self) -> RectI {
+        up_to(self.area, self.dock_for(0.0, rest_swell()), self.side)
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -618,6 +626,7 @@ impl Bar {
             unsafe {
                 let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             }
+            crate::pet::dock_raised();
         }
     }
 
@@ -780,7 +789,8 @@ impl Bar {
             desktop: scene.desktop,
             status_order: self.status_order,
         };
-        let swell = rest_swell() + bump(&self.lens);
+        // Under the pointer too, so the dock never moves with an icon.
+        let swell = rest_swell();
         let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len, swell);
@@ -805,7 +815,7 @@ impl Bar {
         if self.lens.at_rest() {
             return self.settle(dock);
         }
-        let window = self.dock_for(len, rest_swell() + BUMP);
+        let window = self.dock_for(len, rest_swell());
         self.dock = Some(dock);
         self.shrinking = false;
         if self.rect != window {
@@ -842,7 +852,7 @@ impl Bar {
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
         // It glides straight to the size its icon is growing to.
-        let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
+        let full = self.lens.on.then(|| self.thick + rest_swell());
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
                 Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
@@ -1035,7 +1045,8 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     // The glass catches the light on the side facing the middle of the
     // screen; the light follows the corners round and dies away there.
     let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
-    p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    // Its outer half is cut off by the dock's shape, which keeps it smooth.
+    p.fading_stroke(&rim_path(body, look.radius, 0.0, side), 2.0 * hair, RIM, lit, dark);
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
@@ -1396,6 +1407,15 @@ mod tests {
     fn a_full_width_dock_lies_flat_on_the_edge_with_square_corners() {
         assert_eq!(flat(true, 8.0), (0.0, 0.0), "like Windows' own taskbar (#37)");
         assert_eq!(flat(false, 8.0), (8.0, DOCK_RADIUS));
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        for side in [Side::Bottom, Side::Top, Side::Left, Side::Right] {
+            let area = geometry::reserve_rect(screen, 1.25, 64.0, 6.0, side);
+            let dock = geometry::dock_rect(area, 1.25, 64.0, 6.0, 500.0, side, false);
+            let glass = up_to(area, dock, side);
+            let (g, d, a) = if side.is_vertical() { (glass.width(), dock.width(), area.width()) } else { (glass.height(), dock.height(), area.height()) };
+            assert!(contains(area, glass) && contains(glass, dock), "{side:?}");
+            assert!(((g - d) - (a - g)).abs() <= 1, "{side:?}: only the gap at the edge is added to the dock: {g} {d} {a}");
+        }
     }
 
     #[test]

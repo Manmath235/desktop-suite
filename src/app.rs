@@ -523,6 +523,14 @@ fn app_of_popup(popup: Option<&PopupKind>) -> Option<(&str, &str)> {
     }
 }
 
+/// The meeting a click on `popup` joins.
+fn meeting_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
+    match popup {
+        Some(PopupKind::Reminder { link, .. }) => link.as_deref(),
+        _ => None,
+    }
+}
+
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
     // The dock's battery opens Windows' quick settings instead.
     let windows_quick = cfg.taskbar.enabled && cfg.taskbar.battery == crate::config::BatteryOpens::Windows;
@@ -1183,7 +1191,8 @@ impl App {
         } else if !allow_region {
             true
         } else if self.size.is_popup() {
-            app_of_popup(self.popups.current(Self::now_ms())).is_none()
+            let popup = self.popups.current(Self::now_ms());
+            app_of_popup(popup).is_none() && meeting_of_popup(popup).is_none()
         } else {
             closed_click_through(self.cfg.current.island.open_on, false, self.idle_hidden()) && !self.has_buttons()
         };
@@ -2823,9 +2832,18 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
-                if let Some((id, name)) = app_of_popup(self.popups.current(Self::now_ms())) {
+                let popup = self.popups.current(Self::now_ms());
+                let opened = if let Some((id, name)) = app_of_popup(popup) {
                     // Checked and opened as a shell item, never as a command line.
                     crate::search::running::go_to(id, name);
+                    true
+                } else if let Some(link) = meeting_of_popup(popup) {
+                    crate::calendar::meeting::join(link);
+                    true
+                } else {
+                    false
+                };
+                if opened {
                     self.waiting.extend(self.popups.clear());
                     unsafe {
                         let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
@@ -3445,6 +3463,14 @@ mod tests {
         assert_eq!(app_of_popup(Some(&notice(""))), None, "nothing known to open");
         assert_eq!(app_of_popup(Some(&PopupKind::Error("x".into()))), None);
         assert_eq!(app_of_popup(None), None);
+    }
+
+    #[test]
+    fn a_click_on_the_note_before_a_meeting_joins_it() {
+        let note = |link: Option<&str>| PopupKind::Reminder { what: "Sync".into(), when: "10:00".into(), link: link.map(Into::into) };
+        assert_eq!(meeting_of_popup(Some(&note(Some("https://zoom.us/j/1")))), Some("https://zoom.us/j/1"));
+        assert_eq!(meeting_of_popup(Some(&note(None))), None);
+        assert_eq!(meeting_of_popup(Some(&notice("a.b"))), None);
     }
 
     #[test]

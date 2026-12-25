@@ -195,7 +195,7 @@ fn run(tx: &EventSender, woken: &Receiver<()>) {
             let events: Vec<Event> = state().events.iter().filter(|(_, e)| e.start >= today && e.start - today <= NOTE_BEFORE).map(|(_, e)| e.clone()).collect();
             for e in due(&events, remind::now(), &noted) {
                 noted.insert((e.start, e.title.clone()));
-                tx.send(AppEvent::EventSoon { what: e.title.chars().take(200).collect(), at: e.start });
+                tx.send(AppEvent::EventSoon { what: e.title.chars().take(200).collect(), at: e.start, link: e.link.as_deref().map(String::from) });
             }
         }
         // Without a calendar there is nothing to look for until one is added.
@@ -477,7 +477,7 @@ mod tests {
     }
 
     fn ev(start: i64, all_day: bool) -> Event {
-        Event { title: format!("e{start}").into(), start, end: start + 30, all_day }
+        Event { title: format!("e{start}").into(), start, end: start + 30, all_day, link: None }
     }
 
     #[test]

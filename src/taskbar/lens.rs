@@ -7,8 +7,8 @@ const REACH: f32 = 2.0;
 /// One frame, and how much the effect comes or goes in it.
 pub const FRAME_MS: u32 = 15;
 const STEP: f32 = 0.125;
-/// How much thicker the dock gets with the effect fully in (DIP), so the
-/// largest icon keeps its room.
+/// How much thicker than its set size the dock always is (DIP), so the
+/// largest icon keeps its room and the dock itself never moves.
 const SWELL: f32 = 10.0;
 
 /// The effect on one dock: the pointer's place along it (DIP), and how far
@@ -36,7 +36,7 @@ impl Lens {
         self.strength * self.strength * (3.0 - 2.0 * self.strength)
     }
 
-    /// How much thicker the dock is now (DIP).
+    /// The room the effect takes now (DIP).
     pub fn swell(&self) -> f32 {
         SWELL * self.eased()
     }

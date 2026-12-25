@@ -201,6 +201,7 @@ Force end
 Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
+Fox
 Frequent
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
@@ -218,6 +219,7 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Glass beside the dock
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Group Policy
@@ -277,6 +279,7 @@ Items to keep
 Its level; a click opens the volume, the wheel over it turns it
 Its settings and history are gone too.
 Its settings are kept for the next time.
+Join
 Keep on the shelf
 Keep password copies
 Keep pill
@@ -518,6 +521,7 @@ Roam the screen
 Rose
 Run the optional hook setup, then start a coding session.
 Same as Windows
+Santa
 Saved as {}
 Saved. Anyone who has the file can read the notes in it.
 Say Yes when Windows asks
@@ -763,6 +767,7 @@ Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired
 With Auto-hide off: maximised windows fill the screen
+With Auto-hide off: the rest of its edge is glass too
 With Auto-hide on
 With more than one screen
 Without it, right-click the island for Settings and Quit

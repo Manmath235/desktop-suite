@@ -677,6 +677,8 @@ pub struct TaskbarCfg {
     /// With `autohide` off: maximised windows fill the screen, and the dock
     /// floats over them.
     pub under: bool,
+    /// With `autohide` off: the rest of the dock's edge is glass too.
+    pub strip: bool,
     /// When it hides, with `autohide` on.
     pub hide: BarHide,
     pub apps: BarApps,
@@ -753,6 +755,7 @@ impl Default for TaskbarCfg {
             edge: BarEdge::Auto,
             autohide: true,
             under: false,
+            strip: false,
             hide: BarHide::Maximized,
             apps: BarApps::All,
             tray: BarMonitors::Primary,
@@ -879,6 +882,8 @@ impl WallpapersCfg {
 #[serde(rename_all = "lowercase")]
 pub enum PetLook {
     #[default]
+    Fox,
+    Santa,
     Planet,
     Comet,
     Cat,
@@ -888,11 +893,19 @@ pub enum PetLook {
 impl PetLook {
     pub fn name(self) -> &'static str {
         match self {
+            PetLook::Fox => "fox",
+            PetLook::Santa => "santa",
             PetLook::Planet => "planet",
             PetLook::Comet => "comet",
             PetLook::Cat => "cat",
             PetLook::Sprout => "sprout",
         }
+    }
+
+    /// A person or an animal: it stays on its feet, where the made-up ones
+    /// roll over and swing from side to side.
+    pub fn upright(self) -> bool {
+        matches!(self, PetLook::Fox | PetLook::Santa | PetLook::Cat)
     }
 }
 

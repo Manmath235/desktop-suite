@@ -596,6 +596,8 @@ Windows didn't take the picture	Windows không nhận ảnh
 Windows didn't turn {} on	Windows không bật {}
 Windows features	Tính năng Windows
 Windows go under the dock	Cửa sổ nằm dưới dock
+Glass beside the dock	Kính bên cạnh dock
+With Auto-hide off: the rest of its edge is glass too	Khi tắt Tự động ẩn: phần còn lại của cạnh cũng là kính
 Windows has no support for this file's format	Windows không hỗ trợ định dạng của tệp này
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows chưa tìm thấy thiết bị Bluetooth của bạn. Nếu trang Bluetooth của Windows cũng cứ tìm mãi, Windows có thể dò tìm sự cố.
 Windows kept {} on	Windows vẫn giữ {} đang bật
@@ -774,6 +776,8 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	Cáo
+Santa	Ông già Noel
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
@@ -820,3 +824,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	Tham gia

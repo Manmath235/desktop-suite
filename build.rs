@@ -1,8 +1,10 @@
-// Embeds the Windows manifest (per-monitor DPI v2, long paths). No product icon.
+// Embeds the Windows manifest (per-monitor DPI v2, long paths) and
+// the app's icon.
 fn main() {
     pack_languages();
     println!("cargo:rerun-if-changed=res/app.rc");
     println!("cargo:rerun-if-changed=res/app.manifest");
+    println!("cargo:rerun-if-changed=res/asterdock.ico");
     // Its DLLs come from System32 only: the setup runs in the downloads
     // folder, where anyone's DLL may lie, and asks for an administrator.
     println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
@@ -26,7 +28,8 @@ fn other_resources(store: bool, arm: bool) -> std::path::PathBuf {
     let text = if arm { text.replace(x64, arm64) } else { text };
     std::fs::write(out.join("other.manifest"), text).expect("other.manifest");
     let path = |p: std::path::PathBuf| p.display().to_string().replace('\\', "/");
-    let rc = format!("1 24 \"{}\"\n", path(out.join("other.manifest")));
+    let icon = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("res/asterdock.ico");
+    let rc = format!("1 24 \"{}\"\n1 ICON \"{}\"\n", path(out.join("other.manifest")), path(icon));
     std::fs::write(out.join("other.rc"), rc).expect("other.rc");
     out.join("other.rc")
 }

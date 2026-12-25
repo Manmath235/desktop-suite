@@ -117,6 +117,8 @@ pub struct Next {
     pub when: String,
     /// It goes on now.
     pub on: bool,
+    /// Joins its meeting.
+    pub link: Option<std::sync::Arc<str>>,
 }
 
 /// How far ahead the event pill looks (minutes).
@@ -130,13 +132,14 @@ struct Found<'a> {
     /// `None`: a reminder, which has no end.
     end: Option<i64>,
     all_day: bool,
+    link: Option<&'a std::sync::Arc<str>>,
 }
 
 /// The next event or reminder at `now` (local minutes): what is about to
 /// begin or has just begun, else what goes on, else the next one.
 pub fn next(now: i64, events: &[Event], reminders: &[Reminder]) -> Option<Next> {
-    let events = events.iter().filter(|e| e.end.max(e.start + 1) > now).map(|e| Found { title: &e.title, start: e.start, end: Some(e.end), all_day: e.all_day });
-    let reminders = reminders.iter().filter(|r| r.at >= now).map(|r| Found { title: &r.what, start: r.at, end: None, all_day: false });
+    let events = events.iter().filter(|e| e.end.max(e.start + 1) > now).map(|e| Found { title: &e.title, start: e.start, end: Some(e.end), all_day: e.all_day, link: e.link.as_ref() });
+    let reminders = reminders.iter().filter(|r| r.at >= now).map(|r| Found { title: &r.what, start: r.at, end: None, all_day: false, link: None });
     let mut all: Vec<Found> = events.chain(reminders).filter(|f| f.start < now + AHEAD).collect();
     let today = now.div_euclid(DAY_MIN);
     all.sort_by_key(|f| {
@@ -168,7 +171,7 @@ fn say(f: &Found, now: i64) -> Next {
         Some(e) if e > f.start && e - f.start < DAY_MIN => format!("{day} · {} – {}", minute(f.start), minute(e)),
         _ => format!("{day} · {}", minute(f.start)),
     };
-    Next { title: f.title.trim().to_string(), when, on }
+    Next { title: f.title.trim().to_string(), when, on, link: f.link.cloned() }
 }
 
 const MINUTE: u64 = 60_000;
@@ -250,12 +253,12 @@ mod tests {
     const NOW: i64 = 20_810 * DAY_MIN + 10 * 60;
 
     fn event(title: &str, from: i64, to: i64) -> Event {
-        Event { title: title.into(), start: NOW + from, end: NOW + to, all_day: false }
+        Event { title: title.into(), start: NOW + from, end: NOW + to, all_day: false, link: None }
     }
 
     fn all_day(title: &str) -> Event {
         let day = NOW.div_euclid(DAY_MIN) * DAY_MIN;
-        Event { title: title.into(), start: day, end: day + DAY_MIN, all_day: true }
+        Event { title: title.into(), start: day, end: day + DAY_MIN, all_day: true, link: None }
     }
 
     fn title(events: &[Event], reminders: &[Reminder]) -> Option<String> {
@@ -271,6 +274,14 @@ mod tests {
         assert_eq!(title(&[long, event("Dentist", 24 * 60, 25 * 60)], &[]).as_deref(), Some("Workshop"), "today comes before tomorrow");
         assert_eq!(title(&[event("Over", -60, -1)], &[]), None);
         assert_eq!(title(&[event("Far off", AHEAD + 1, AHEAD + 30)], &[]), None);
+    }
+
+    #[test]
+    fn the_next_meeting_brings_its_own_link() {
+        let with = |title: &str, from, link: &str| Event { link: Some(link.into()), ..event(title, from, from + 30) };
+        let (a, b) = (with("A", 60, "https://zoom.us/j/1"), with("B", 120, "https://zoom.us/j/2"));
+        assert_eq!(next(NOW, &[b, a], &[]).unwrap().link.as_deref(), Some("https://zoom.us/j/1"));
+        assert_eq!(next(NOW, &[event("C", 5, 10)], &[]).unwrap().link, None);
     }
 
     #[test]

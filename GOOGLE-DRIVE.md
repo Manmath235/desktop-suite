@@ -31,6 +31,6 @@ Direct access provides file name search, recently viewed files, starred files, S
 
 ## UI scope and remaining work
 
-The app displays generic section names, time, status, file labels, and functional icons. No product name or custom application logo is embedded/displayed in the native or companion UI; generic Windows icons are retained for controls, taskbar and tray recovery. Internal executable/package IDs and file paths preserve compatibility. Google may show the registered OAuth client's name in its own browser consent page; configure it appropriately rather than attempting to hide the consent identity.
+The app displays generic section names, time, status, file labels, and functional icons. No product name is displayed in the native or companion UI; the application logo is only on the program, its shortcuts, the installer, the tray and the Settings window. Internal executable/package IDs and file paths preserve compatibility. Google may show the registered OAuth client's name in its own browser consent page; configure it appropriately rather than attempting to hide the consent identity.
 
 Drive lives in the companion tab, not the native Rust island search yet. Pinned shortcuts live in the Drive panel, not the native Windows dock. Multiple accounts are separate slots, not a full account manager. Full-text search, custom sync progress, native Drive previews, direct API creation/editing/writes and automation of work data are deliberately deferred.

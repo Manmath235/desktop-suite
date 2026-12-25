@@ -87,16 +87,15 @@ function Poll-Usage {
 . (Join-Path $PSScriptRoot 'Drive.ps1')
 function Show-Pet {
  Close-Win $script:pet;$script:pet=$null;if(!$cfg.Pet){return}
- $script:pet=New-Window 116 118;$script:pet.Topmost=$false;$script:pet.ShowActivated=$false
+ $script:pet=New-Window 116 136;$script:pet.Topmost=$false;$script:pet.ShowActivated=$false
  $pet.Content.Padding='8'
  $stack=New-Object Windows.Controls.StackPanel;$stack.HorizontalAlignment='Center'
- $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=75
- # Original small celestial companion; vector shapes, no copied mascot assets.
- $script:petOrb=New-Object Windows.Shapes.Ellipse;$petOrb.Width=54;$petOrb.Height=54;$petOrb.Fill=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($petOrb,15);[Windows.Controls.Canvas]::SetTop($petOrb,12);[void]$canvas.Children.Add($petOrb)
- foreach($x in @(31,49)){$eye=New-Object Windows.Shapes.Ellipse;$eye.Width=5;$eye.Height=7;$eye.Fill=Brush (Palette).Base;[Windows.Controls.Canvas]::SetLeft($eye,$x);[Windows.Controls.Canvas]::SetTop($eye,34);[void]$canvas.Children.Add($eye)}
- $smile=New-Label '· ·' 11;$smile.Foreground=Brush (Palette).Base;[Windows.Controls.Canvas]::SetLeft($smile,36);[Windows.Controls.Canvas]::SetTop($smile,42);[void]$canvas.Children.Add($smile)
- $star=New-Label '+' 19;$star.Foreground=Brush (Palette).Accent;[Windows.Controls.Canvas]::SetLeft($star,65);[Windows.Controls.Canvas]::SetTop($star,0);[void]$canvas.Children.Add($star)
- $script:petMood=New-Label 'Orbit · idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack
+ $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=93
+ # The fox has its own colors, not the palette's: it stays visible on every theme.
+ $fox=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet.xaml')))
+ $fox.RenderTransform=New-Object Windows.Media.MatrixTransform 0.9,0,0,0.9,38,88
+ [void]$canvas.Children.Add($fox)
+ $script:petMood=New-Label 'Orbit | idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack
  $pet.Add_MouseLeftButtonDown({try{$script:pet.DragMove()}catch{}})
  if($cfg.Motion -ne 'Reduced'){
   $transform=New-Object Windows.Media.TranslateTransform;$canvas.RenderTransform=$transform

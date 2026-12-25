@@ -649,6 +649,8 @@ The closed island stays a thin line; hover it to see the music	收起的灵动�
 Song title on the closed island	收起的灵动岛上显示歌名
 Wider while music plays, with the title and artist beside the cover	播放音乐时变宽，在封面旁显示歌名和歌手
 Windows go under the dock	窗口延伸到程序坞下方
+Glass beside the dock	程序坞旁的玻璃
+With Auto-hide off: the rest of its edge is glass too	关闭自动隐藏时：其余边缘也显示为玻璃
 With Auto-hide off: maximised windows fill the screen	关闭自动隐藏时：最大化的窗口占满整个屏幕
 Line on Show desktop	显示桌面上的线条
 Without it, the strip lights up only under the pointer	关闭后，该区域仅在指针经过时亮起
@@ -774,6 +776,8 @@ Charger, low battery, coding agents and a finished timer	Charger, low battery, c
 Click through it	Click through it
 Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
 Comet	Comet
+Fox	狐狸
+Santa	圣诞老人
 Desktop pet	Desktop pet
 Hide pet	Hide pet
 How often it finds something to do	How often it finds something to do
@@ -820,3 +824,4 @@ Location is off in Windows: type your town	Location is off in Windows: type your
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
+Join	加入
