@@ -62,7 +62,7 @@ Set-Content one.txt 'one'
 Start-Process notepad.exe one.txt; Start-Sleep 2; $note = [W]::GetForegroundWindow()
 Start-Process explorer.exe 'C:\Windows'; Start-Sleep 3
 Start-Process $chrome ($flags + @('--new-window', $a, $b)); Start-Sleep 7
-Start-Process $chrome ($flags + @('--new-window', $c)); Start-Sleep 5
+Start-Process $chrome ($flags + @('--new-window', $c, (Page d 'Budget' '#7A3FA0'))); Start-Sleep 5
 [void][V]::ShowWindow($note, 6); Start-Sleep 1
 Start-Process (Join-Path $PWD 'app/AsterDock.exe') -WorkingDirectory (Join-Path $PWD 'app')
 foreach ($i in 1..60) { if ([W]::FindWindow('AsterDockOverlay', [IntPtr]::Zero) -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 250 }
