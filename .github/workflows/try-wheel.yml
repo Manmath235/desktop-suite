@@ -1,0 +1,29 @@
+# Temporary: tries the Alt+Tab wheel on a Windows desktop. Not for main.
+name: Try the wheel
+on:
+  push:
+    branches: [claude/alt-tab-wheel]
+    paths: ['.github/workflows/try-wheel.yml', 'scripts/try-wheel.ps1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AsterDock-Windows-x64
+          path: app
+          run-id: 52788929257
+          github-token: ${{ github.token }}
+      - name: Try it
+        shell: powershell
+        run: ./scripts/try-wheel.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wheel-pictures
+          path: shots/
