@@ -6,18 +6,22 @@ use std::f32::consts::TAU;
 
 use windows::Foundation::Numerics::Vector2;
 
+use crate::layout::RectF;
 use crate::taskbar::tasks::{TaskWindow, window_key};
 
 /// The wheel's size (DIP) with up to `ROOMY` apps; more make it grow.
-const SIZE: f32 = 400.0;
-const ROOMY: usize = 12;
-const GROW: f32 = 14.0;
-const LARGEST: f32 = 560.0;
-const SMALLEST: f32 = 260.0;
+const SIZE: f32 = 500.0;
+const ROOMY: usize = 16;
+const GROW: f32 = 12.0;
+const LARGEST: f32 = 600.0;
+const SMALLEST: f32 = 320.0;
 /// Space kept between the wheel and the screen's edges.
 const MARGIN: f32 = 24.0;
-/// The centre's part of the radius.
-const CENTRE: f32 = 0.42;
+/// The centre's part of the radius: a window's picture has to be made out.
+const CENTRE: f32 = 0.56;
+/// The picture in it, as parts of the centre's radius: half its width, and
+/// its top and bottom from the middle.
+const PICTURE: (f32, f32, f32) = (0.74, -0.54, 0.36);
 /// An icon's size, and how much of its slice it takes at the most.
 const ICON: f32 = 44.0;
 const ICON_LEAST: f32 = 16.0;
@@ -161,6 +165,18 @@ impl Ring {
 
     pub fn outer(&self) -> f32 {
         self.size / 2.0
+    }
+
+    /// Where the chosen window's picture goes, inside the centre.
+    pub fn picture(&self) -> RectF {
+        let (c, r, (half, top, bottom)) = (self.outer(), self.inner, PICTURE);
+        RectF { x: c - half * r, y: c + top * r, w: 2.0 * half * r, h: (bottom - top) * r }
+    }
+
+    /// How wide the centre is `y` from the wheel's top.
+    pub fn width_at(&self, y: f32) -> f32 {
+        let d = y - self.outer();
+        2.0 * (self.inner * self.inner - d * d).max(0.0).sqrt()
     }
 
     /// The radius the icons are at.
@@ -399,6 +415,19 @@ mod tests {
             // Icon and count stay between the centre and the edge.
             assert!(r.outer() - r.inner > r.icon + 24.0, "{n}");
         }
+    }
+
+    #[test]
+    fn the_picture_is_inside_the_centre_and_leaves_room_for_the_title() {
+        for room in [300.0, 720.0, 1080.0] {
+            let r = Ring::new(5, room);
+            let p = r.picture();
+            for (x, y) in [(p.x, p.y), (p.x + p.w, p.y), (p.x, p.y + p.h), (p.x + p.w, p.y + p.h)] {
+                assert_eq!(r.place(x, y), Place::Centre, "{room}");
+            }
+            assert!(r.outer() + r.inner - (p.y + p.h) > 34.0, "{room}");
+        }
+        assert!(Ring::new(5, 1080.0).picture().w >= 200.0);
     }
 
     #[test]
