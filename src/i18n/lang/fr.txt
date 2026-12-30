@@ -5,14 +5,10 @@
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
 # Don't translate AsterDock, Windows, or names of other products.
-+{} background	+{} en arrière-plan
 +{} more	+{} autres
-0 min	0 min
 1 event	1 événement
-7 days	7 jours
 A note before events	Une alerte avant les événements
 A thin strip at the end of the dock	Une fine bande au bout du dock
-AI	IA
 About this PC	Informations système
 Accent colour	Couleur d'accentuation
 Accessibility	Accessibilité
@@ -27,10 +23,8 @@ Alt+`	Alt+`
 Alt+Space	Alt+Espace
 Always	Toujours
 Animation speed	Vitesse d'animation
-Anime	Anime
 App	Application
 Appearance	Apparence
-Apps listed in the Task Manager tab	Applications de l'onglet Gestionnaire des tâches
 Apps on each screen	Applications sur chaque écran
 Apps, Windows settings and your files, by name	Applications, paramètres Windows et vos fichiers, par nom
 Area	Zone
@@ -74,15 +68,12 @@ Cancel	Annuler
 Caps Lock	Verr. Maj
 Cast	Caster
 Change	Modifier
-Changing…	Modification…
 Checking the link…	Vérification du lien…
 Choose files	Choisir des fichiers
-City	Ville
 Clear	Effacer
 Clear all	Tout effacer
 Clear all?	Tout effacer ?
 Clear unpinned?	Effacer les éléments non épinglés ?
-Clear?	Effacer ?
 Clicking an item also pastes it where you were typing	Cliquer sur un élément le colle aussi là où vous écriviez
 Clipboard	Presse-papiers
 Clipboard history	Historique du Presse-papiers
@@ -98,7 +89,6 @@ Closed corners	Coins (fermé)
 Closed height	Hauteur (fermé)
 Clock size	Taille de l'horloge
 Closed width	Largeur (fermé)
-Closing…	Fermeture…
 Cloudy	Nuageux
 Color filters	Filtres de couleur
 Colors	Couleurs
@@ -109,7 +99,6 @@ Connected, secured	Connecté, sécurisé
 Convert	Convertir
 Convert files	Convertir des fichiers
 Converted	Converti
-Copied, and kept in the Tools tab	Copié et conservé dans l'onglet Outils
 Copy	Copier
 Copy screenshots	Copier les captures
 Copy text, links, pictures or files and they show up here	Copiez du texte, des liens, des images ou des fichiers : ils apparaîtront ici
@@ -117,15 +106,10 @@ Copy the ICS link, then press Paste link.	Copiez le lien ICS, puis appuyez sur C
 Copy the link, then press Paste link.	Copiez le lien, puis appuyez sur Coller le lien.
 Copy “Secret address in iCal format”, then press Paste link.	Copiez « Adresse secrète au format iCal », puis appuyez sur Coller le lien.
 Couldn't be opened	Impossible d'ouvrir
-Couldn't keep a copy of your own wallpaper, so nothing was changed	Impossible de conserver une copie de votre fond d'écran : rien n'a été modifié
-Couldn't save the picture	Impossible d'enregistrer l'image
-Couldn't save the picture: {}	Impossible d'enregistrer l'image : {}
 Counts an app's new notifications on its icon	Affiche le nombre de nouvelles notifications sur l'icône de l'application
 Ctrl+Print Screen	Ctrl+Impr. écran
 Ctrl+Shift+S	Ctrl+Maj+S
 Ctrl+Space	Ctrl+Espace
-DISK	DISQUE
-Daily	Quotidien
 Data & about	Données et infos
 Data folder	Dossier de données
 Data usage	Utilisation des données
@@ -146,13 +130,11 @@ Drop pictures, videos or documents here	Déposez des images, vidéos ou document
 Duplicate	Dupliquer
 Dynamic Island and dock	Dynamic Island et dock
 Empty pill	Pilule vide
-End	Terminer
 Energy saver	Économiseur d'énergie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrée ouvre  ·  Ctrl+Entrée affiche le dossier  ·  Échap ferme
 Events from the calendars you use	Événements de vos calendriers
 Every screen	Tous les écrans
 Extend	Étendre
-Fetched from LRCLIB using only the song title and artist	Récupérées sur LRCLIB à partir du titre et de l'artiste uniquement
 File shelf	Étagère à fichiers
 Files	Fichiers
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	Trouvez « Calendar Subscription URL » (ou « Project calendar feed » pour un projet).
@@ -166,20 +148,15 @@ Folder with {} items	Dossier contenant {} éléments
 Follow mouse	Suivre la souris
 Fonts	Polices
 For the weather in the Widgets tab	Pour la météo de l'onglet Widgets
-Force end	Forcer l'arrêt
 Forest	Forêt
 Found 1 event in {} ✓	1 événement trouvé dans {} ✓
 Found {} events in {} ✓	{} événements trouvés dans {} ✓
-From the section you switch "Daily" on for in the Wallpapers tab	De la section où vous activez « Quotidien » dans l'onglet Fonds d'écran
-GPU	GPU
 Game Mode	Mode Jeu
 Games and videos get the whole screen	Les jeux et vidéos occupent tout l'écran
 Gap from edge	Écart du bord
 Gap from top	Écart du haut
 General	Général
 Get LibreOffice	Obtenir LibreOffice
-Getting today's pictures…	Récupération des images du jour…
-Ghibli	Ghibli
 GitHub couldn't be asked	Impossible de contacter GitHub
 Glass	Verre
 Google Calendar, Outlook or Todoist, by their secret link	Google Agenda, Outlook ou Todoist, via leur lien secret
@@ -211,18 +188,15 @@ Install	Installer
 Install and restart	Installer et redémarrer
 Install update	Installer la mise à jour
 Installed apps	Applications installées
-Installing. Windows asks for your permission for notifications…	Installation. Windows vous demande l'autorisation pour les notifications…
 Installing…	Installation…
 Into Word it needs Office or LibreOffice	Pour Word, Office ou LibreOffice est nécessaire
 Into another format	Vers un autre format
 Island	Îlot
-Island in the music's colour	Îlot aux couleurs de la musique
 It couldn't be put in that folder: {}	Impossible de le placer dans ce dossier : {}
 It couldn't be saved	Impossible d’enregistrer la capture
 It couldn't be started: {}	Impossible de le démarrer : {}
 It is in {}	Il se trouve dans {}
 It starts with Windows, for this account only.	Il démarre avec Windows, pour ce compte uniquement.
-It stays on your PC. Off in Settings, Tabs.	Données stockées sur ce PC. Désactivez le suivi dans Paramètres › Onglets.
 Items to keep	Éléments à conserver
 Its settings and history are gone too.	Ses paramètres et son historique ont aussi été supprimés.
 Its settings are kept for the next time.	Ses paramètres sont conservés pour la prochaine fois.
@@ -230,11 +204,8 @@ Keep on the shelf	Garder sur l'étagère
 Keep password copies	Conserver les mots de passe copiés
 Keep pill	Garder la pilule
 Keep what you copy	Conserver ce que vous copiez
-Kept in the Tools tab	Conservé dans l'onglet Outils
 Language	Langue
 Language and region	Langue et région
-Last: {}	Dernier : {}
-Last: {} · {}	Dernier : {} · {}
 Left	Gauche
 LibreOffice couldn't convert that file	LibreOffice n'a pas pu convertir ce fichier
 LibreOffice isn't there any more	LibreOffice n'est plus installé
@@ -249,19 +220,15 @@ Looking outside…	Coup d'œil dehors…
 Looking…	Recherche…
 Looking… Windows may ask for your location first	Recherche… Windows peut d'abord demander votre position
 Lower shows more of what is behind the island and the dock	Plus bas, on voit mieux ce qui est derrière l'îlot et le dock
-Lyrics and colours while something plays	Paroles et couleurs pendant la lecture
 Magnifier	Loupe
 Main screen	Écran principal
 Make it…	Convertir en…
 Make them… (one PDF for all)	Convertir en… (un seul PDF)
-Measuring…	Mesure…
-Memory	Mémoire
 Microphone	Microphone
 Microphone in use	Microphone utilisé
 Microphone is muted	Microphone coupé
 Microphone mute	Micro coupé
 Microphone on the dock	Microphone sur le dock
-Minimal	Minimaliste
 Mirror Windows notifications in the island	Reproduire les notifications Windows dans l'îlot
 Mobile hotspot	Point d'accès mobile
 Mobile hotspot isn't available on this connection	Point d'accès mobile indisponible sur cette connexion
@@ -276,26 +243,20 @@ Mostly clear	Plutôt dégagé
 Mouse	Souris
 Move	Déplacer
 Multitasking	Multitâche
-Music	Musique
 Muted	Muet
 Muted apps	Applications en sourdine
-NET	RÉSEAU
-NPU	NPU
 Narrator	Narrateur
-Nature	Nature
 Nearby sharing	Partage de proximité
 Needs Office or LibreOffice (free)	Nécessite Office ou LibreOffice (gratuit)
 Needs a password: opening Windows' Wi-Fi list	Mot de passe requis : ouverture de la liste Wi-Fi de Windows
 Network and internet	Réseau et Internet
 New notifications drop down from the island	Les nouvelles notifications descendent de l'îlot
 New notifications from your apps show up here	Les nouvelles notifications de vos applications s'affichent ici
-New wallpaper every day	Nouveau fond d'écran chaque jour
 Next to the original, which is unchanged	À côté de l'original, qui reste intact
 Next: {}	Prochain : {}
 Night light	Éclairage nocturne
 Night light can't be changed on this Windows build	Impossible de modifier l'éclairage nocturne sur cette build de Windows
 No Wi-Fi adapter	Aucune carte Wi-Fi
-No lyrics for this track	Pas de paroles pour ce titre
 No matches	Aucun résultat
 No networks found	Aucun réseau trouvé
 No output device	Aucun périphérique de sortie
@@ -313,7 +274,6 @@ Not converted	Non converti
 Not converted: {}	Non converti : {}
 Not converted: {} and {} more	Non convertis : {} et {} autres
 Not read yet	Pas encore lu
-Not set up	Non configuré
 Not saved. Cannot write to the data folder: {}	Not saved. Cannot write to the data folder: {}
 Not saved. There is a mistake in config.toml.	Non enregistré. Il y a une erreur dans config.toml.
 Not supported on this Windows build	Non pris en charge sur cette build de Windows
@@ -321,20 +281,12 @@ Not there now	Introuvable
 Notch	Encoche
 Nothing came out of that file	La conversion n’a produit aucun fichier
 Nothing copied yet	Rien n'a encore été copié
-Nothing counted here yet	Aucun temps d’écran enregistré
 Nothing on this day	Rien ce jour-là
-Nothing playing	Aucune lecture
 Notification access is off	L'accès aux notifications est désactivé
 Notifications	Notifications
-Notifications aren't set up: {}. You can do it later in the Notifications tab.	Notifications non configurées : {}. Vous pourrez le faire plus tard dans l'onglet Notifications.
-Notifications couldn't be set up: {}	Impossible de configurer les notifications : {}
-Notifications in the island	Notifications dans l'îlot
-Notifications: not set up yet: see the Notifications tab	Notifications : pas encore configurées, voir l'onglet Notifications
-Notifications: set up	Notifications : configurées
 Ocean	Océan
 Of the words in the island, the dock and Settings	Des textes de l'îlot, du dock et des Paramètres
 Off	Désactivé
-Off: nothing is counted. It never leaves your PC.	Désactiver cet onglet arrête le suivi du temps d’écran. Les données restent sur votre PC.
 Office couldn't be started	Impossible de démarrer Office
 Office couldn't convert that file	Office n'a pas pu convertir ce fichier
 Office took too long	Office a mis trop de temps
@@ -342,7 +294,6 @@ On	Activé
 On the island, 10 minutes before each one starts	Sur l'îlot, 10 minutes avant chaque début
 On the left, under “Settings for my calendars”, pick a calendar.	À gauche, sous « Paramètres de mes agendas », choisissez un agenda.
 One moment	Un instant
-Only icons on the buttons	Uniquement les icônes sur les boutons
 Only open apps	Ouvertes seulement
 Read-only: your calendar will not be changed.	Read-only: your calendar will not be changed.
 Only that screen's	Celles de cet écran
@@ -369,8 +320,6 @@ Paste link	Coller le lien
 Paste on click	Coller au clic
 Pause notch	Suspendre l'encoche
 Paused	En pause
-Permission wasn't given	Autorisation refusée
-Photos	Photos
 Pick an area or a window, from any app	Choisissez une zone ou une fenêtre, depuis n'importe quelle application
 Pin to taskbar	Épingler à la barre des tâches
 Pinned items are always kept	Les éléments épinglés sont toujours conservés
@@ -412,9 +361,7 @@ Right	Droite
 Rose	Rose
 Same as Windows	Comme Windows
 Saved as {}	Enregistré sous {}
-Say Yes when Windows asks	Répondez Oui quand Windows le demande
 Screen	Écran
-Screen time	Temps d'écran
 Screens	Écrans
 Screenshot	Capture d'écran
 Screenshot key	Touche de capture
@@ -425,7 +372,6 @@ Search on the dock	Recherche sur le dock
 Search the web for “{}”	Rechercher « {} » sur le web
 Second screen only	Deuxième écran uniquement
 Secured	Sécurisé
-Setting up	Configuration
 Settings	Paramètres
 Settings and clipboard history live here	Les paramètres et l'historique du Presse-papiers sont stockés ici
 Settings error	Erreur de paramètres
@@ -451,7 +397,6 @@ Some files are still in use: {}	Certains fichiers sont encore utilisés : {}
 Sound	Son
 Sound devices	Périphériques audio
 Sound output	Sortie audio
-Space	Espace
 Space between an island dock and the screen edge	Espace entre un dock îlot et le bord de l'écran
 Speakers	Haut-parleurs
 Start	Démarrer
@@ -463,12 +408,9 @@ Sticky keys aren't available	Touches rémanentes indisponibles
 Stopped; the rest wasn't converted	Arrêté ; le reste n'a pas été converti
 Storage	Stockage
 Sunset	Crépuscule
-Synced lyrics	Paroles synchronisées
 System properties	Propriétés système
 Tabs	Onglets
 Task Manager	Gestionnaire des tâches
-Task Manager order	Ordre du Gestionnaire des tâches
-Task Manager rows	Lignes du Gestionnaire des tâches
 Taskbar	Barre des tâches
 Taskbar settings	Paramètres de la barre des tâches
 Tasks	Tâches
@@ -492,7 +434,6 @@ The dock sits in the middle of this edge	Le dock se place au milieu de ce bord
 The last ones show here	Vos captures récentes s’affichent ici
 The link didn't answer: check the internet connection, or copy it again.	Le lien ne répond pas : vérifiez la connexion Internet ou copiez-le à nouveau.
 The notch already shows the time when nothing is playing	L'encoche affiche déjà l'heure quand rien n'est en lecture
-The picture service didn't answer	Le service d'images ne répond pas
 The shelf is full	L'étagère est pleine
 The update couldn't be put in place. Nothing has changed.	Impossible d'installer la mise à jour. Rien n'a changé.
 The weather service didn't answer	Le service météo ne répond pas
@@ -504,7 +445,6 @@ Themes without an accent of their own use it, and follow when it changes	Les th�
 Then go to another folder or app and drag them out again	Puis allez dans un autre dossier ou une autre application et faites-les glisser à nouveau
 There is no room for the pictures	Pas assez de place pour les images
 There is no room to work in	Impossible de créer le dossier temporaire
-There is no wallpaper of your own to go back to	Aucun fond d'écran personnel à restaurer
 These never pop up	Les notifications de ces applications ne surgissent pas dans l’îlot
 Thin line	Ligne fine
 Thin line thickness	Épaisseur de la ligne fine
@@ -521,14 +461,12 @@ To drag out again anywhere	Pour les faire glisser à nouveau n'importe où
 To {}  ·  {}%	Vers {}  ·  {} %
 Today	Aujourd'hui
 Today {} to {}	Aujourd'hui de {} à {}
-Today's	Du jour
 Tomorrow	Demain
 Tools	Outils
 Top	Haut
 Touchpad	Pavé tactile
 Town or city	Ville ou commune
 Troubleshoot	Résolution des problèmes
-Try again	Réessayer
 Try another word, or another tab	Essayez un autre mot ou un autre onglet
 Turn auto-hide off	Désactiver le masquage auto
 Turn auto-hide on	Activer le masquage auto
@@ -537,8 +475,6 @@ Turn on the color filter shortcut in Settings once	Activez une fois le raccourci
 Type your town to see it here	Saisissez votre ville pour l'afficher ici
 Typing	Saisie
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	Sous « Publier un calendrier », choisissez un calendrier et « Peut afficher tous les détails », puis Publier.
-Under the record: the apps' icons, without their names	Sous le disque : les icônes des applis, sans leurs noms
-Unknown title	Titre inconnu
 Unpin from taskbar	Détacher de la barre des tâches
 Unread badges	Badges non lus
 Until {}	Jusqu'à {}
@@ -558,18 +494,15 @@ Volume	Volume
 Volume mixer	Mélangeur de volume
 Wait for this one first	Attendez d'abord la fin de celui-ci
 Wallpaper	Fond d'écran
-Wallpapers	Fonds d'écran
 Weather	Météo
 What drops down from the island	Ce qui descend de l'îlot
 What the closed island shows	Ce qu'affiche l'îlot fermé
 What you copy, kept for later	Ce que vous copiez, gardé pour plus tard
-Whatever you start shows up here	Tout ce que vous lancez apparaît ici
 When nothing is playing	Quand rien n'est en lecture
 Choose installation folder	Choose installation folder
 Where things are kept, and the version	Emplacement des données et version
 Which monitor shows the island	Écran qui affiche l'îlot
 Which tabs the open island has, and their keys	Onglets de l'îlot ouvert et leurs raccourcis
-While something plays	Pendant la lecture
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi désactivé
 Widgets	Widgets
@@ -577,15 +510,12 @@ Windows	Windows
 Windows Security	Sécurité Windows
 Windows Update	Windows Update
 Windows accent colour	Couleur d'accentuation de Windows
-Windows asks for your permission once	Windows vous demande l'autorisation une seule fois
-Windows behind don't show through; music colours still do	Les fenêtres derrière ne transparaissent pas ; les couleurs de la musique, si
 Windows can't read that picture	Windows ne peut pas lire cette image
 Windows couldn't join {}	Windows n'a pas pu se connecter à {}
 Windows couldn't list Wi-Fi networks	Windows n'a pas pu lister les réseaux Wi-Fi
 Windows couldn't switch the display mode	Windows n'a pas pu changer le mode d'affichage
 Windows didn't allow it just now	Windows ne l'a pas autorisé pour l'instant
 Windows didn't change the mobile hotspot	Windows n'a pas modifié le point d'accès mobile
-Windows didn't take the picture	Windows n'a pas accepté l'image
 Windows didn't turn {} on	Windows n'a pas activé {}
 Windows features	Fonctionnalités de Windows
 Windows has no support for this file's format	Windows ne prend pas en charge le format de ce fichier
@@ -607,28 +537,20 @@ You're all caught up	Vous êtes à jour
 Your calendars	Vos calendriers
 Your info	Vos informations
 Your {} minute timer	Votre minuteur de {} minutes
-Yours	Le vôtre
-admin	admin
 min	min
 not on this PC yet	pas encore sur ce PC
 now	à l'instant
-permission wasn't given	autorisation refusée
 there is no app to update	aucune application à mettre à jour
-under 1 min	moins d'1 min
 {} PDFs	{} PDF
-{} a day	{} par jour
 {} bytes	{} octets
 {} days ago	il y a {} jours
 {} documents	{} documents
 {} events	{} événements
 {} files saved	{} fichiers enregistrés
 {} free	{} libres
-{} h	{} h
-{} h {} min	{} h {} min
 {} is out of range	{} est hors de portée
 {} is ready	{} est prêt
 {} is taken by another app. Pick other keys in Settings.	{} est utilisé par une autre application. Choisissez d'autres touches dans Paramètres.
-{} min	{} min
 {} more, scroll here	{} de plus, faites défiler ici
 {} on the shelf	{} sur l'étagère
 {} pictures	{} images
@@ -644,10 +566,6 @@ under 1 min	moins d'1 min
 {}m	{} min
 Open network	Réseau ouvert
 Clear sky	Ciel dégagé
-Thin line while music plays	Ligne fine pendant la musique
-The closed island stays a thin line; hover it to see the music	L'îlot fermé reste une ligne fine ; survolez-le pour voir la musique
-Song title on the closed island	Titre du morceau sur l'île fermée
-Wider while music plays, with the title and artist beside the cover	Plus large pendant la musique, avec le titre et l'artiste à côté de la pochette
 Windows go under the dock	Les fenêtres passent sous le dock
 Glass beside the dock	Verre à côté du dock
 With Auto-hide off: the rest of its edge is glass too	Masquage auto désactivé : le reste du bord est aussi en verre
@@ -686,43 +604,27 @@ Never	Jamais
 Add a reminder, e.g. Meeting 15:30	Ajouter un rappel, ex. Réunion 15:30
 Volume, Wi-Fi and more in one click	Volume, Wi-Fi et plus en un clic
 Desktop PCs only	PC de bureau uniquement
-Find an app	Trouver une app
-No app matches	Aucune app ne correspond
 Apps not kept	Applications exclues
 Their copies stay out of the history	Le contenu copié depuis ces applications ne figure pas dans l’historique.
 None. Use the button on a clipboard item to skip its app.	Aucune. Pour exclure une application, utilisez le bouton de l’un de ses éléments dans le presse-papiers.
 Ready to paste; each one is saved in your Screenshots folder too	Prêtes à coller ; chacune est aussi enregistrée dans votre dossier Captures d'écran
 Without it, right-click the island for Settings and Quit	Sans elle, clic droit sur l'île pour Paramètres et Quitter
-AI apps on this PC, a website, or any program	Apps d'IA sur ce PC, un site web ou n'importe quel programme
 Add a task, e.g. Pay rent friday	Ajouter une tâche, ex. Payer le loyer 18:00
 Add your own	Ajouter les vôtres
-Apps show up here once they play something.	Les apps apparaissent ici dès qu'elles lisent quelque chose.
-Assistants	Assistants
-Automatic	Automatique
-Click one to show or hide it in the AI tab	Cliquez sur un assistant pour l’afficher ou le masquer dans l’onglet IA
 Click to add	Cliquer pour ajouter
-It is in the AI tab already.	Cet assistant figure déjà dans l’onglet IA.
 Looking for apps on this PC…	Recherche des apps sur ce PC…
-No AI apps found on this PC.	Aucune app d'IA trouvée sur ce PC.
 Nothing to do	Rien à faire
 Or copy a website's link or a program's path, then press Paste link.	Ou copiez le lien d'un site web ou le chemin d'un programme, puis appuyez sur Coller le lien.
 Other screen	Autre écran
-Player to follow	Lecteur préféré
-The AI tab is full: hide one to add another.	L’onglet IA est plein. Masquez un assistant pour en ajouter un autre.
 The clipboard has no link or program path.	Le presse-papiers ne contient ni lien ni chemin de programme.
-The one playing	Lecteur actif
 Website	Site web
 Weekday	Jour
-When several apps have music, the island shows this one	Si plusieurs applications diffusent de la musique, l’îlot affiche le lecteur choisi
-Which assistants the AI tab shows	Les assistants que montre l'onglet IA
 Pop up when Windows' banners are off	Afficher les alertes même sans bannière Windows
 Turn off an app's banners in Windows to see it only here	Désactivez les bannières de l’application dans Windows pour voir ses alertes uniquement dans l’îlot
 Start on the dock	Démarrer sur le dock
 Off: the Windows key still opens Start	Désactivé : la touche Windows ouvre toujours Démarrer
 Todo	Tâches
 {} done	{} terminées
-Clock while music plays	Horloge pendant la musique
-On the closed island, between the cover and the bars	Sur l'île fermée, entre la pochette et les barres
 Disconnected	Déconnecté
 When a network connects or disconnects	Quand un réseau se connecte ou se déconnecte
 Bluetooth devices disconnecting	Appareils Bluetooth qui se déconnectent
@@ -734,9 +636,6 @@ Centred	Centré
 From the top	En haut
 Icons on a side dock	Icônes sur un dock latéral
 Start at the top and add below, or centred along the side	Commencer en haut et ajouter en dessous, ou centrer le long du côté
-Player doesn't report progress	Le lecteur ne transmet pas la progression
-Lyrics on closed island	Paroles sur l'îlot fermé
-Show the current line on the closed island while playing	Afficher la ligne actuelle sur l'îlot fermé pendant la lecture
 Always show clock in fullscreen	Toujours afficher l'horloge en plein écran
 Keeps the clock pill visible even when a fullscreen app is open	Garde la pilule d'horloge visible même en plein écran
 IME mode	Mode IME
@@ -766,33 +665,8 @@ Local activity · Review permissions in desktop dialog or terminal	Local activit
 Review in desktop dialog or coding tool	Review in desktop dialog or coding tool
 Run the optional hook setup, then start a coding session.	Run the optional hook setup, then start a coding session.
 Startup and where the island shows	Startup and where the island shows
-Windows banners remain available; a signed package is needed.	Windows banners remain available; a signed package is needed.
-Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working
 {} working · {} waiting	{} working · {} waiting
-A small companion that lives on the desktop	A small companion that lives on the desktop
-Cat	Cat
-Charger, low battery, coding agents and a finished timer	Charger, low battery, coding agents and a finished timer
-Click through it	Click through it
-Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
-Comet	Comet
-Fox	Renard
-Santa	Père Noël
-Desktop pet	Desktop pet
-Hide pet	Hide pet
-How often it finds something to do	How often it finds something to do
-Liveliness	Liveliness
-Lively	Lively
-Planet	Planet
-React to what happens	React to what happens
-Show pet	Show pet
-Show the pet	Show the pet
-Sprout	Sprout
-Also on the dock and in Quick Controls. It hides while something is full screen.	Also on the dock and in Quick Controls. It hides while something is full screen.
-Off: it stays at the side you drag it to	Off: it stays at the side you drag it to
-Pet button	Pet button
-Roam the screen	Roam the screen
-Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
@@ -816,12 +690,118 @@ Unavailable	Unavailable
 Add	Add
 At the left, beside the desktop's icons	At the left, beside the desktop's icons
 It is here already	It is here already
-Paste or type a link	Paste or type a link
 Status panel	Status panel
-That isn't a link	That isn't a link
 Leave it empty for where you are	Leave it empty for where you are
 Location is off in Windows: type your town	Location is off in Windows: type your town
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
 Join	Rejoindre
+1 event today, at {}.	1 événement aujourd’hui, à {}.
+1 new mail	1 nouvel e-mail
+1 other message	1 autre message
+1 reminder	1 rappel
+1 to-do is due today.	1 tâche est à faire aujourd’hui.
+1 to-do is open	1 tâche à faire
+1 to-do is open.	1 tâche est à faire.
+All quiet	Tout est calme
+Any app on this PC, or a website	N’importe quelle application de ce PC, ou un site web
+Apps and websites a click away	Applications et sites web à portée de clic
+Apps it gets up for	Applications pour lesquelles il se lève
+Apps show up here once they have sent a notification	Les applications apparaissent ici dès qu’elles ont envoyé une notification
+At the start	Au début
+Back to work, then.	Allez, au travail.
+Battery is at {}%	Batterie à {} %
+Click one to show or hide it, or × to remove your own	Cliquez pour afficher ou masquer, ou sur × pour retirer les vôtres
+Copied, and kept in the Screenshots tab	Copiée et conservée dans l’onglet Captures
+Get yourself some water, too.	Prenez aussi un verre d’eau.
+Gets up when something needs you	Se lève quand quelque chose a besoin de vous
+Give it a name	Donnez-lui un nom
+Glad to hear it	Ravi de l’entendre
+Good	Bien
+Good afternoon	Bon après-midi
+Good evening	Bonsoir
+Good morning	Bonjour
+Hide robot	Masquer le robot
+How is it going?	Comment ça va ?
+How large the robot is	La taille du robot
+I'll keep an eye on your messages.	Je surveille vos messages.
+I'll tell you when something needs you.	Je vous préviendrai quand quelque chose aura besoin de vous.
+I'm having a coffee	Je prends un café
+In the Tools tab	Dans l’onglet Outils
+Is due now	À faire maintenant
+Is starting now	Commence maintenant
+It is getting late	Il se fait tard
+It is in the Tools tab already.	Déjà dans l’onglet Outils.
+It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Il annonce vos réunions, e-mails, agents de code et tâches. Faites-le glisser le long du bas de l’écran.
+It types, has a coffee, goes for a walk and sleeps when you are away	Il tape, prend un café, se promène et dort en votre absence
+Just checking in on you.	Je viens juste aux nouvelles.
+Keep it up!	Continuez comme ça !
+Kept in the Screenshots tab	Conservée dans l’onglet Captures
+Later	Plus tard
+Moves about	Bouge
+Much better!	Bien mieux !
+No apps found on this PC.	Aucune application trouvée sur ce PC.
+No such app or link	Aucune application ni lien de ce nom
+Nothing happened while you were away.	Rien ne s’est passé en votre absence.
+Now and then it asks how you are, or reminds you of a break	De temps en temps, il demande comment vous allez ou rappelle de faire une pause
+OK	OK
+Quiet for 1 hour	Silence pendant 1 heure
+Review	Examiner
+Robot	Robot
+Save	Enregistrer
+Screenshots	Captures
+Shall we get it done?	On s’en occupe ?
+Shall we look at them?	On y jette un œil ?
+Show the robot	Afficher le robot
+Show {} more	Afficher {} de plus
+Skip	Ignorer
+Speak again	Parler à nouveau
+Starts in a minute	Commence dans une minute
+Starts in {} minutes	Commence dans {} minutes
+Stretch	M’étirer
+Take five minutes	Prenez cinq minutes
+Talks to you	Vous parle
+The Tools tab is full: hide one to add another.	L’onglet Outils est plein : masquez un élément pour en ajouter un autre.
+The latest: {}	Le dernier : {}
+The others are only counted: the number on its desk	Les autres sont seulement comptées : le nombre sur son bureau
+The rest can wait until tomorrow.	Le reste peut attendre demain.
+They started {} minutes ago	A commencé il y a {} minutes
+Time for a break?	Une petite pause ?
+Tired	Fatigue
+Turn on the Notifications tab: that is how it hears from your apps	Activez l’onglet Notifications : c’est ainsi qu’il entend vos applications
+Type an app's name, or paste a link	Tapez le nom d’une application ou collez un lien
+Welcome back	Bon retour
+Windows behind don't show through	Les fenêtres derrière ne transparaissent pas
+You have been working for {} minutes. Stretch with me.	Vous travaillez depuis {} minutes. Étirez-vous avec moi.
+Your meeting is in {} minutes. Plug in.	Votre réunion est dans {} minutes. Branchez le chargeur.
+Your next event is at {}.	Votre prochain événement est à {}.
+{} events today, the first at {}.	{} événements aujourd’hui, le premier à {}.
+{} is done	{} a terminé
+{} is waiting for you	{} vous attend
+{} mailed you	{} vous a écrit
+{} needs your OK	{} attend votre accord
+{} new mails	{} nouveaux e-mails
+{} other messages	{} autres messages
+{} reminders	{} rappels
+{} to-dos are due today.	{} tâches sont à faire aujourd’hui.
+{} to-dos are open	{} tâches à faire
+{} to-dos are open.	{} tâches sont à faire.
+Allow	Autoriser
+Allow and Deny	Autoriser et refuser
+Answer Claude Code on the robot's message. Adds an entry to Claude Code's settings.	Répondez à Claude Code sur le message du robot. Ajoute une entrée aux réglages de Claude Code.
+Claude Code's next question comes with Allow and Deny.	La prochaine question de Claude Code aura Autoriser et Refuser.
+Claude Code's questions are answered in Claude again.	On répond de nouveau à Claude Code dans Claude.
+Claude Code's settings couldn't be changed.	Impossible de modifier les réglages de Claude Code.
+Deny	Refuser
+Ready	C’est prêt
+Switched off	Désactivé
+There is more to it. Look at it in Claude first.	Ce n’est pas tout. Regardez d’abord dans Claude.
+{} wants to change this file	{} veut modifier ce fichier
+{} wants to open this page	{} veut ouvrir cette page
+{} wants to read this file	{} veut lire ce fichier
+{} wants to run this	{} veut exécuter ceci
+{} wants to search the web	{} veut chercher sur le Web
+{} wants to use {}	{} veut utiliser {}
+{} wants to write this file	{} veut écrire ce fichier
+Hides Windows' taskbar while it runs	Masque la barre des tâches de Windows tant qu’il est ouvert

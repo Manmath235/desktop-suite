@@ -1,7 +1,7 @@
 # AsterDock : Midnight Glass. Optional capabilities can be turned on in Settings.
 theme = "midnight"
-panels = ["music", "agents", "search", "ai", "calendar", "todo", "widgets", "shelf", "clipboard", "controls", "taskmgr", "tools"]
-panels_version = 2
+panels = ["search", "tools", "agents", "calendar", "todo", "notifications", "clipboard", "screenshots", "shelf", "widgets", "controls"]
+panels_version = 3
 
 [themes.midnight]
 backdrop = "glass"
@@ -32,9 +32,9 @@ subtext = "#D9B9B0"
 accent = "#FFC497"
 
 [general]
-start_with_windows = false
+start_with_windows = true
 updates = false
-show_tray_icon = true
+show_tray_icon = false
 
 [island]
 shape = "floating"
@@ -47,12 +47,14 @@ radius_expanded = 27
 top_offset = 9
 dodge = "slim"
 idle = "clock"
-music_title = true
 
-[music]
-clock = true
-tint = false
-lyrics = false
+[robot]
+enabled = true
+size = 100
+lively = true
+chats = true
+# Allow and Deny on its message: the switch in Settings > Robot turns it on.
+answers = false
 
 [taskbar]
 enabled = false
@@ -81,13 +83,10 @@ enabled = false
 capture_private = false
 paste_on_click = false
 
+# The robot says what matters; the rest is in its list.
 [notifications]
-enabled = false
+enabled = true
 without_banners = false
 
 [popups]
 notifications = false
-
-[pet]
-look = "santa"
-size = 80

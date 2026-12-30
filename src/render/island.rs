@@ -23,7 +23,7 @@ use windows::Foundation::{IReference, TimeSpan, TypedEventHandler};
 use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
-    AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
+    CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
     CompositionLinearGradientBrush, CompositionStretch, Compositor, ContainerVisual, ShapeVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
@@ -49,29 +49,6 @@ pub struct CapShape {
     pub radius: f32,
     /// How far down the island's own body begins below the content's corner.
     pub lead: f32,
-}
-
-/// The equaliser bars: where, how tall and how many.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bars {
-    /// From the island's corner (physical px).
-    pub x: f32,
-    pub y: f32,
-    pub h: f32,
-    pub scale: f32,
-    pub count: usize,
-    pub color: Rgba,
-}
-
-/// One bar's width, and the gap to the next (DIP).
-const BAR_W: f32 = 3.0;
-const BAR_GAP: f32 = 2.5;
-
-impl Bars {
-    /// How wide `count` of them are (DIP).
-    pub const fn width(count: usize) -> f32 {
-        count as f32 * (BAR_W + BAR_GAP) - BAR_GAP
-    }
 }
 
 /// What makes a pane look like glass: light from above on it, and a bright
@@ -223,11 +200,6 @@ pub struct IslandVisual {
     /// Whether the island is drawn (see `set_seen`).
     seen: bool,
     surface: CompositionDrawingSurface,
-    /// Equaliser bars shown on the closed island while music plays; animated
-    /// by the compositor so the app does no per-frame work.
-    bars: ContainerVisual,
-    bar_sprites: Vec<SpriteVisual>,
-    bars_on: bool,
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
     shoulders: Shoulders,
@@ -364,9 +336,6 @@ impl IslandVisual {
         kids.InsertAtTop(&shine.sheen)?;
         kids.InsertAtTop(&hl_layer)?;
         kids.InsertAtTop(&content)?;
-        let bars = c.CreateContainerVisual()?;
-        bars.SetIsVisible(false)?;
-        kids.InsertAtTop(&bars)?;
         // The scrollbar lies over the content, in the content's frame.
         let bar_layer = c.CreateContainerVisual()?;
         let bar = c.CreateSpriteVisual()?;
@@ -417,9 +386,6 @@ impl IslandVisual {
             bar_geo,
             seen: true,
             surface,
-            bars,
-            bar_sprites: Vec::new(),
-            bars_on: false,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
             shoulders,
@@ -784,49 +750,6 @@ impl IslandVisual {
         self.contents().try_for_each(|content| content.StartAnimation(&HSTRING::from("Opacity"), &a))
     }
 
-    /// Shows animated equaliser bars; `None` hides and stops them.
-    pub fn set_bars(&mut self, place: Option<Bars>) -> Result<()> {
-        const DURATIONS_MS: [i64; 7] = [820, 640, 960, 720, 880, 600, 780];
-        let Some(Bars { x, y, h, scale, count, color: col }) = place else {
-            if self.bars_on {
-                for b in &self.bar_sprites {
-                    b.StopAnimation(&HSTRING::from("Scale.Y"))?;
-                }
-                self.bars.SetIsVisible(false)?;
-                self.bars_on = false;
-            }
-            return Ok(());
-        };
-        let c = &self.dev_compositor;
-        let moving = if self.bars_on { self.bar_sprites.len() } else { 0 };
-        while self.bar_sprites.len() < count {
-            let b = c.CreateSpriteVisual()?;
-            self.bars.Children()?.InsertAtTop(&b)?;
-            self.bar_sprites.push(b);
-        }
-        let (w, gap) = (BAR_W * scale, BAR_GAP * scale);
-        self.bars.SetOffset(Vector3 { x, y, z: 0.0 })?;
-        for (i, b) in self.bar_sprites.iter().enumerate() {
-            b.SetIsVisible(i < count)?;
-            b.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
-            b.SetSize(Vector2 { x: w, y: h })?;
-            b.SetOffset(Vector3 { x: i as f32 * (w + gap), y: 0.0, z: 0.0 })?;
-            b.SetCenterPoint(Vector3 { x: w / 2.0, y: h / 2.0, z: 0.0 })?;
-            if i >= moving {
-                let a = c.CreateScalarKeyFrameAnimation()?;
-                a.InsertKeyFrame(0.0, 0.3)?;
-                a.InsertKeyFrame(0.5, 1.0)?;
-                a.InsertKeyFrame(1.0, 0.3)?;
-                a.SetDuration(TimeSpan { duration: DURATIONS_MS[i % DURATIONS_MS.len()] * 10_000 })?;
-                a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
-                b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
-            }
-        }
-        self.bars.SetIsVisible(true)?;
-        self.bars_on = true;
-        Ok(())
-    }
-
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
     pub fn resize_content(&mut self, dev: &RenderDevice, w: f32, h: f32) -> Result<()> {
         self.surface = dev.create_surface(w, h)?;
@@ -872,7 +795,7 @@ mod tests {
 
     /// The box around everything red in the window.
     fn red(at: RectI) -> Option<(i32, i32, i32, i32)> {
-        let shot = crate::tools::capture::grab(at).unwrap();
+        let shot = crate::screenshots::capture::grab(at).unwrap();
         let mut b: Option<(i32, i32, i32, i32)> = None;
         for (k, p) in shot.px.chunks_exact(4).enumerate() {
             if p[2] > 200 && p[1] < 60 && p[0] < 60 {
@@ -1098,7 +1021,7 @@ mod tests {
         let at = RectI { left: r.left - 40, top: r.top, right: r.right + 40, bottom: r.top + 70 };
         // The island against the wallpaper: brighter than black.
         let edges = || {
-            let shot = crate::tools::capture::grab(at).unwrap();
+            let shot = crate::screenshots::capture::grab(at).unwrap();
             let w = at.width() as usize;
             let mut cols = (0..w).filter(|x| (0..70usize).any(|y| {
                 let p = &shot.px[(y * w + x) * 4..][..4];

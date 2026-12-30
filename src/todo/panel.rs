@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use super::{MOST, Todo, ordered, overdue, parse};
 use crate::calendar::remind::{self, when_text};
 use crate::clipboard::panel::now_unix_ms;
-use crate::config::{Rgba, data_dir};
+use crate::config::Rgba;
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
 use crate::kept;
@@ -80,6 +80,7 @@ impl TodoPanel {
         if let Err(e) = kept::save(file, &self.items) {
             log::debug(&format!("keeping the tasks failed: {e}"));
         }
+        crate::robot::todos_changed();
     }
 
     /// False when nothing was typed, or no more fit.
@@ -209,7 +210,7 @@ impl Panel for TodoPanel {
 
     fn on_open(&mut self, _ctx: &mut Ctx) {
         if self.file.is_none() {
-            self.load(data_dir().join("todos.json"));
+            self.load(super::file());
         }
     }
 
@@ -237,8 +238,15 @@ impl Panel for TodoPanel {
         true
     }
 
-    fn on_event(&mut self, _e: &AppEvent, _ctx: &mut Ctx) -> bool {
-        false
+    fn on_event(&mut self, e: &AppEvent, _ctx: &mut Ctx) -> bool {
+        // Read already: read again.
+        match self.file.clone().filter(|_| matches!(e, AppEvent::TodosChanged)) {
+            Some(file) => {
+                self.load(file);
+                true
+            }
+            None => false,
+        }
     }
 
     fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {

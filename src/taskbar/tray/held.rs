@@ -29,7 +29,7 @@ use super::settings::{self, IconSetting, read_look};
 use super::wide_handle;
 use crate::events::WM_APP_TRAY;
 use crate::log;
-use crate::taskmgr::sys;
+use crate::sys;
 use windows::core::{Result, w};
 
 /// How long Explorer gets to answer each question.
@@ -133,7 +133,7 @@ impl Finder {
     fn windows(&mut self) -> Vec<Owner> {
         let found = window_pids();
         if found.iter().any(|(_, pid)| !self.names.contains_key(pid)) {
-            self.names = sys::ProcReader::default().read().into_iter().map(|p| (p.id.pid, p.image)).collect();
+            self.names = sys::ProcReader::default().read().into_iter().map(|p| (p.pid, p.image)).collect();
         }
         // A process that has gone gives its number back: forgotten here.
         self.names.retain(|pid, _| found.iter().any(|(_, p)| p == pid));

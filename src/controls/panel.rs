@@ -33,8 +33,6 @@ pub enum TileId {
     Airplane,
     Accessibility,
     EnergySaver,
-    /// The desktop pet, on or off.
-    Pet,
     LiveCaptions,
     NightLight,
     Hotspot,
@@ -42,6 +40,8 @@ pub enum TileId {
     Cast,
     Project,
     Mic,
+    /// The robot on the desktop, there or not.
+    Robot,
     /// This app's own settings, and Windows'.
     Desktop,
     Windows,
@@ -396,7 +396,6 @@ pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
         t(TileId::Airplane, '\u{E709}', tr("Airplane mode"), switch(st.airplane), TileKind::Switch),
         t(TileId::Accessibility, '\u{E776}', tr("Accessibility"), TileState::Off, TileKind::Open),
         t(TileId::EnergySaver, '\u{EC0A}', tr("Energy saver"), switch(st.energy_saver), TileKind::Switch),
-        t(TileId::Pet, '\u{E76E}', tr("Desktop pet"), switch(Some(crate::pet::is_on())), TileKind::Switch),
         t(TileId::LiveCaptions, '\u{ED1E}', tr("Live captions"), switch(Some(st.live_captions)), TileKind::Switch),
         t(TileId::NightLight, '\u{E708}', tr("Night light"), switch(st.night_light), TileKind::Switch),
         t(TileId::Hotspot, '\u{E704}', tr("Mobile hotspot"), switch(st.hotspot), TileKind::Switch),
@@ -404,6 +403,7 @@ pub fn tiles(st: &ControlsState) -> Vec<TileSpec> {
         t(TileId::Cast, '\u{EC15}', tr("Cast"), TileState::Off, TileKind::Open),
         t(TileId::Project, '\u{EBC6}', tr("Project"), TileState::Off, TileKind::Open),
         t(TileId::Mic, if st.mic_muted == Some(true) { '\u{EC54}' } else { '\u{E720}' }, tr("Microphone"), mic, TileKind::Switch),
+        t(TileId::Robot, '\u{E99A}', tr("Robot"), switch(Some(crate::robot::is_on())), TileKind::Switch),
         t(TileId::Desktop, '\u{E771}', tr("Desktop settings"), TileState::Off, TileKind::Open),
         t(TileId::Windows, '\u{E713}', tr("Windows settings"), TileState::Off, TileKind::Open),
     ]
@@ -436,7 +436,7 @@ fn flip(st: &mut ControlsState, id: TileId) -> Option<ControlAction> {
             st.live_captions = !st.live_captions;
             ControlAction::LiveCaptions(st.live_captions)
         }
-        TileId::Accessibility | TileId::Pet | TileId::Cast | TileId::Project | TileId::Desktop | TileId::Windows => return None,
+        TileId::Accessibility | TileId::Robot | TileId::Cast | TileId::Project | TileId::Desktop | TileId::Windows => return None,
     })
 }
 
@@ -1163,8 +1163,8 @@ impl Panel for ControlsPanel {
                 true
             }
             // Not something of Windows': the app does it, and draws again.
-            CtlAction::Toggle(TileId::Pet) => {
-                ctx.tx.send(AppEvent::Run(crate::window::tray::TrayCommand::TogglePet));
+            CtlAction::Toggle(TileId::Robot) => {
+                ctx.tx.send(AppEvent::Run(crate::window::tray::TrayCommand::ToggleRobot));
                 false
             }
             CtlAction::Toggle(id) => {
@@ -1370,7 +1370,6 @@ mod tests {
                 TileId::Airplane,
                 TileId::Accessibility,
                 TileId::EnergySaver,
-                TileId::Pet,
                 TileId::LiveCaptions,
                 TileId::NightLight,
                 TileId::Hotspot,
@@ -1378,6 +1377,7 @@ mod tests {
                 TileId::Cast,
                 TileId::Project,
                 TileId::Mic,
+                TileId::Robot,
                 TileId::Desktop,
                 TileId::Windows,
             ]
@@ -1520,7 +1520,7 @@ mod tests {
         // What there is fills the first places.
         let order = present_first(tiles(c.state.as_ref().unwrap()));
         let ids: Vec<TileId> = order.iter().take(5).map(|t| t.id).collect();
-        assert_eq!(ids, [TileId::Accessibility, TileId::Pet, TileId::LiveCaptions, TileId::Cast, TileId::Project]);
+        assert_eq!(ids, [TileId::Accessibility, TileId::LiveCaptions, TileId::Cast, TileId::Project, TileId::Robot]);
     }
 
     #[test]

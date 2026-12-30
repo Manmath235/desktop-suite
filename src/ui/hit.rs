@@ -9,39 +9,29 @@ pub enum Action {
     SelectTab(PanelId),
     /// Put the fetched update in place.
     Update,
-    Music(crate::music::MusicAction),
-    /// While dragging a seek bar: the fraction under the pointer.
-    SeekPreview(f32),
-    Task(crate::taskmgr::panel::TaskAction),
     Clip(crate::clipboard::panel::ClipAction),
     Notif(crate::notifications::panel::NotifAction),
     Ctl(crate::controls::panel::CtlAction),
     Cal(crate::calendar::panel::CalAction),
     Todo(crate::todo::panel::TodoAction),
     Widget(crate::widgets::panel::WidgetAction),
-    Wall(crate::wallpaper::panel::WallAction),
     Search(crate::search::panel::SearchAction),
-    Tool(crate::tools::panel::ToolAction),
+    Tool(crate::screenshots::panel::ToolAction),
     Shelf(crate::shelf::panel::ShelfAction),
-    Time(crate::screentime::panel::TimeAction),
-    /// Opens an assistant from the AI tab.
+    /// Opens something from the Tools tab.
     Ai(usize),
-    /// A link of the user's own for the AI tab: show or put away its field.
+    /// Something of the user's own for the Tools tab: show or put away its field.
     AiAdd,
     /// Type in it.
     AiWrite,
     /// Keep what is typed there.
     AiKeep,
+    /// Add app number `n` of those found.
+    AiPick(usize),
     /// Take tile number `n` away.
     AiRemove(usize),
-    /// One of the places the empty Music tab offers.
-    Listen(usize),
-    /// The music panel's volume bar (a drag region).
-    VolumeBar,
-    /// Set the speaker volume (0..=1), from the volume bar.
-    SetVolume(f32),
-    /// Mute or unmute the speakers, from the volume bar's icon.
-    ToggleMute,
+    /// Gives one of the user's own tiles another name.
+    AiName(usize),
 }
 
 /// A clickable rectangle (DIPs, relative to the island content) and what it does.
@@ -54,14 +44,12 @@ pub struct HitRegion {
 }
 
 /// What a drag on a `drag` region reports at fraction `f` across it;
-/// `done` on release. A seek bar previews while moving and seeks on release.
-pub fn drag_action(base: &Action, f: f32, done: bool) -> Action {
+/// `done` on release. None: that region doesn't slide.
+pub fn drag_action(base: &Action, f: f32, done: bool) -> Option<Action> {
     use crate::controls::panel::CtlAction;
     match base {
-        Action::VolumeBar => Action::SetVolume(f),
-        Action::Ctl(CtlAction::Slider(s)) => Action::Ctl(CtlAction::Slide(*s, f, done)),
-        _ if done => Action::Music(crate::music::MusicAction::Seek(f)),
-        _ => Action::SeekPreview(f),
+        Action::Ctl(CtlAction::Slider(s)) => Some(Action::Ctl(CtlAction::Slide(*s, f, done))),
+        _ => None,
     }
 }
 
@@ -89,32 +77,24 @@ mod tests {
     use crate::layout::RectF;
     use crate::panels::PanelId;
 
-    #[test]
-    fn dragging_the_music_volume_bar_sets_the_volume_not_a_seek() {
-        assert_eq!(drag_action(&Action::VolumeBar, 0.4, false), Action::SetVolume(0.4));
-        assert_eq!(drag_action(&Action::VolumeBar, 0.7, true), Action::SetVolume(0.7));
-    }
-
     fn region(x: f32, id: PanelId) -> HitRegion {
         HitRegion { rect: RectF { x, y: 0.0, w: 10.0, h: 10.0 }, action: Action::SelectTab(id), drag: false }
     }
 
     #[test]
     fn hit_test_last_drawn_wins_and_misses_return_none() {
-        let regions = [region(0.0, PanelId::Music), region(5.0, PanelId::Clipboard)];
+        let regions = [region(0.0, PanelId::Search), region(5.0, PanelId::Clipboard)];
         assert_eq!(hit_test(&regions, 7.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Clipboard));
-        assert_eq!(hit_test(&regions, 2.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Music));
+        assert_eq!(hit_test(&regions, 2.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Search));
         assert!(hit_test(&regions, 50.0, 5.0).is_none());
     }
 
     #[test]
-    fn dragging_a_control_slider_reports_that_slider_not_a_seek() {
+    fn dragging_a_control_slider_reports_that_slider() {
         use crate::controls::panel::{CtlAction, Slider};
         let vol = Action::Ctl(CtlAction::Slider(Slider::Volume));
-        assert_eq!(drag_action(&vol, 0.4, false), Action::Ctl(CtlAction::Slide(Slider::Volume, 0.4, false)));
-        assert_eq!(drag_action(&vol, 0.7, true), Action::Ctl(CtlAction::Slide(Slider::Volume, 0.7, true)));
-        let seek = Action::Music(crate::music::MusicAction::Seek(0.0));
-        assert_eq!(drag_action(&seek, 0.3, false), Action::SeekPreview(0.3));
-        assert_eq!(drag_action(&seek, 0.3, true), Action::Music(crate::music::MusicAction::Seek(0.3)));
+        assert_eq!(drag_action(&vol, 0.4, false), Some(Action::Ctl(CtlAction::Slide(Slider::Volume, 0.4, false))));
+        assert_eq!(drag_action(&vol, 0.7, true), Some(Action::Ctl(CtlAction::Slide(Slider::Volume, 0.7, true))));
+        assert_eq!(drag_action(&Action::AiAdd, 0.3, true), None);
     }
 }

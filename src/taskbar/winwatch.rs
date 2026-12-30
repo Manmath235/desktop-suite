@@ -25,7 +25,7 @@ use windows::core::{BOOL, PWSTR, w};
 use super::tasks::{TaskWindow, WinFacts, counts_as_task};
 use crate::events::WM_APP_TASKS;
 use crate::layout::RectI;
-use crate::taskmgr::sys::exe_path;
+use crate::sys::exe_path;
 
 /// `PKEY_AppUserModel_ID` (propkey.h), the app a window belongs to.
 pub(super) const PKEY_APP_USER_MODEL_ID: PROPERTYKEY =

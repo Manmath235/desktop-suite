@@ -624,6 +624,12 @@ impl Bar {
         self.tx.send(match hit {
             Hit::Tab(id) => AppEvent::OpenTab(id),
             Hit::Controls => AppEvent::OpenControls,
+            Hit::TaskManager => {
+                if let Some(path) = crate::controls::system::system32("taskmgr.exe") {
+                    crate::controls::system::open(&path);
+                }
+                return;
+            }
             Hit::Join => {
                 if let Some(link) = &self.join {
                     crate::calendar::meeting::join(link);
@@ -817,7 +823,8 @@ mod tests {
         assert_eq!(pills.len(), 3);
         let scale = with(|b| b.screen.scale).unwrap();
         for (hwnd, _, _, hits) in &pills {
-            for (r, hit) in hits {
+            // That one opens a program.
+            for (r, hit) in hits.iter().filter(|h| h.1 != Hit::TaskManager) {
                 let (x, y) = (((r.x + r.w / 2.0) * scale) as u16, ((r.y + r.h / 2.0) * scale) as u16);
                 let _ = events.try_iter().count();
                 let lp = LPARAM((isize::from(y as i16) << 16) | isize::from(x as i16));
@@ -828,7 +835,7 @@ mod tests {
                 let said = events.try_iter().any(|e| match hit {
                     Hit::Tab(id) => matches!(e, AppEvent::OpenTab(i) if i == *id),
                     Hit::Controls => matches!(e, AppEvent::OpenControls),
-                    Hit::Join => false,
+                    Hit::Join | Hit::TaskManager => false,
                 });
                 assert!(said, "{hit:?}");
             }

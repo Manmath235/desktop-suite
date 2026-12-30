@@ -17,10 +17,10 @@ use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
 use crate::search::shell::show_in_folder;
-use crate::tools::panel::fitted;
+use crate::screenshots::panel::fitted;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
-use crate::{kept, log, tools};
+use crate::{kept, log, screenshots};
 
 const HEAD: f32 = 26.0;
 const TILE_H: f32 = 81.0;
@@ -356,7 +356,7 @@ impl Panel for ShelfPanel {
             News::Dropped { files, convert, .. } => {
                 self.dragged = None;
                 if self.for_tools(*convert) {
-                    ctx.tx.send(AppEvent::Tool(tools::News::Files(files.clone())));
+                    ctx.tx.send(AppEvent::Tool(screenshots::News::Files(files.clone())));
                     return true;
                 }
                 self.load(data_dir().join("shelf.json"));

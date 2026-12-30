@@ -26,7 +26,7 @@ thread_local! {
 }
 
 /// Where Windows keeps the picture of the app `aumid`; a `shell:` entry or
-/// a program's full path (the AI tab's apps) is that place already.
+/// a program's full path (the Tools tab's apps) is that place already.
 pub fn icon_source(aumid: &str) -> Option<String> {
     let b = aumid.as_bytes();
     let path = b.len() > 3 && b[0].is_ascii_alphabetic() && &aumid[1..3] == ":\\";
@@ -71,6 +71,14 @@ pub fn get(aumid: &str) -> Option<ID2D1Bitmap1> {
     })
 }
 
+/// Lets go of the pictures, when the program ends: left to Windows, they are
+/// freed after every other thread is gone, and a graphics driver that still
+/// waits for one of its own then never comes back (seen with Intel's).
+pub fn forget() {
+    ICONS.with_borrow_mut(HashMap::clear);
+    ASK.with_borrow_mut(Option::take);
+}
+
 /// A picture read on the thread, made ready to draw.
 pub fn add(dev: &RenderDevice, aumid: String, size: (u32, u32), pixels: &[u8]) {
     match upload_pbgra(dev, size.0, size.1, pixels) {
@@ -91,7 +99,7 @@ mod tests {
         assert_eq!(icon_source("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App").as_deref(), Some("shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"));
         assert_eq!(icon_source(""), None);
         assert_eq!(icon_source(" padded "), None);
-        // The AI tab's own apps name their place in full.
+        // The Tools tab's own apps name their place in full.
         assert_eq!(icon_source(r"C:\Apps\Jan.exe").as_deref(), Some(r"C:\Apps\Jan.exe"));
         assert_eq!(icon_source(r"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude").as_deref(), Some(r"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude"));
     }

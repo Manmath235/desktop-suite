@@ -13,20 +13,33 @@ SetupIconFile=..\res\asterdock.ico
 UninstallDisplayIcon={app}\AsterDock.exe
 
 [Messages]
-WelcomeLabel2=This installs the complete dock, with Santa.%n%nWhile it runs, the dock takes the place of the Windows taskbar. Quit it and the taskbar comes back.
+WelcomeLabel2=This installs the dock.%n%nWhile it runs, the dock takes the place of the Windows taskbar. Quit it and the taskbar comes back.%n%nIt starts when you sign in; Settings can turn that off.
 
 [Tasks]
 Name: desktopicon; Description: "Put a shortcut on the desktop"
-Name: startup; Description: "Start it when I sign in"; Flags: unchecked
 
 [Files]
 Source: "..\dist\AsterDock\*"; DestDir: "{app}"; Excludes: "\data"; Flags: recursesubdirs ignoreversion
 Source: "dock.toml"; DestDir: "{app}\data"; DestName: "config.toml"; Flags: onlyifdoesntexist uninsneveruninstall
 
+; Earlier versions started from here; now the program itself keeps the Run entry
+; (Settings > General > Start with Windows).
+[InstallDelete]
+Type: files; Name: "{userstartup}\AsterDock.lnk"
+
 [Icons]
 Name: "{autoprograms}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\AsterDock"; Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{userstartup}\AsterDock"; Filename: "{app}\AsterDock.exe"; Parameters: "--startup"; WorkingDir: "{app}"; Tasks: startup
 
 [Run]
 Filename: "{app}\AsterDock.exe"; WorkingDir: "{app}"; Description: "Start AsterDock now"; Flags: postinstall nowait skipifsilent
+
+[UninstallRun]
+Filename: "{app}\AsterDock.exe"; Parameters: "--forget-claude"; RunOnceId: "ForgetClaude"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'AsterDock');
+end;

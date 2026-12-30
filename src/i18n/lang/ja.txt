@@ -5,14 +5,10 @@
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
 # Don't translate AsterDock, Windows, or names of other products.
-+{} background	+{} バックグラウンド
 +{} more	+{} 件
-0 min	0 分
 1 event	1 件の予定
-7 days	7 日間
 A note before events	予定の前に通知
 A thin strip at the end of the dock	ドックの端にある細いバー
-AI	AI
 About this PC	バージョン情報
 Accent colour	アクセントカラー
 Accessibility	アクセシビリティ
@@ -27,10 +23,8 @@ Alt+`	Alt+`
 Alt+Space	Alt+Space
 Always	常に
 Animation speed	アニメーションの速度
-Anime	アニメ
 App	アプリ
 Appearance	外観
-Apps listed in the Task Manager tab	タスク マネージャー タブに表示するアプリの数
 Apps on each screen	各画面のアプリ
 Apps, Windows settings and your files, by name	アプリ、Windows の設定、ファイルを名前で検索
 Area	範囲
@@ -74,15 +68,12 @@ Cancel	キャンセル
 Caps Lock	Caps Lock
 Cast	キャスト
 Change	変更
-Changing…	変更中…
 Checking the link…	リンクを確認中…
 Choose files	ファイルを選択
-City	都市
 Clear	クリア
 Clear all	すべてクリア
 Clear all?	すべてクリア？
 Clear unpinned?	固定以外をクリア？
-Clear?	クリア？
 Clicking an item also pastes it where you were typing	項目をクリックすると、入力中の場所にも貼り付けます
 Clipboard	クリップボード
 Clipboard history	クリップボードの履歴
@@ -98,7 +89,6 @@ Closed corners	閉じたときの角
 Closed height	閉じたときの高さ
 Clock size	時計のサイズ
 Closed width	閉じたときの幅
-Closing…	閉じています…
 Cloudy	くもり
 Color filters	カラー フィルター
 Colors	色
@@ -109,7 +99,6 @@ Connected, secured	接続済み、セキュリティ保護あり
 Convert	変換
 Convert files	ファイルを変換
 Converted	変換しました
-Copied, and kept in the Tools tab	コピーしました。ツール タブにも保存されています
 Copy	コピー
 Copy screenshots	スクリーンショットをコピー
 Copy text, links, pictures or files and they show up here	テキスト、リンク、画像、ファイルをコピーするとここに表示されます
@@ -117,15 +106,10 @@ Copy the ICS link, then press Paste link.	ICS リンクをコピーして、[リ
 Copy the link, then press Paste link.	リンクをコピーして、[リンクを貼り付け] を押します。
 Copy “Secret address in iCal format”, then press Paste link.	「iCal 形式の非公開 URL」をコピーして、[リンクを貼り付け] を押します。
 Couldn't be opened	開けませんでした
-Couldn't keep a copy of your own wallpaper, so nothing was changed	元の壁紙のコピーを保存できなかったため、何も変更していません
-Couldn't save the picture	画像を保存できませんでした
-Couldn't save the picture: {}	画像を保存できませんでした：{}
 Counts an app's new notifications on its icon	アプリのアイコンに新しい通知の数を表示
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
 Ctrl+Space	Ctrl+Space
-DISK	ディスク
-Daily	毎日
 Data & about	データと情報
 Data folder	データ フォルダー
 Data usage	データ使用状況
@@ -146,13 +130,11 @@ Drop pictures, videos or documents here	ここに画像、動画、ドキュメ�
 Duplicate	複製
 Dynamic Island and dock	Dynamic Island とドック
 Empty pill	空のピル
-End	終了
 Energy saver	省エネ機能
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter で開く  ·  Ctrl+Enter でフォルダーを表示  ·  Esc で閉じる
 Events from the calendars you use	使っているカレンダーの予定
 Every screen	すべての画面
 Extend	拡張
-Fetched from LRCLIB using only the song title and artist	曲名とアーティスト名だけで LRCLIB から取得
 File shelf	ファイル シェルフ
 Files	ファイル
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	「カレンダー購読 URL」（またはプロジェクトの「プロジェクト カレンダー フィード」）を探します。
@@ -166,20 +148,15 @@ Folder with {} items	フォルダー（{} 個の項目）
 Follow mouse	マウスに追従
 Fonts	フォント
 For the weather in the Widgets tab	ウィジェット タブの天気用
-Force end	強制終了
 Forest	フォレスト
 Found 1 event in {} ✓	{} で 1 件の予定が見つかりました ✓
 Found {} events in {} ✓	{1} で {0} 件の予定が見つかりました ✓
-From the section you switch "Daily" on for in the Wallpapers tab	壁紙タブで「毎日」をオンにしたカテゴリから
-GPU	GPU
 Game Mode	ゲーム モード
 Games and videos get the whole screen	ゲームや動画は画面全体に表示
 Gap from edge	端からの間隔
 Gap from top	上端からの間隔
 General	全般
 Get LibreOffice	LibreOffice を入手
-Getting today's pictures…	今日の画像を取得中…
-Ghibli	ジブリ
 GitHub couldn't be asked	GitHub に問い合わせできませんでした
 Glass	ガラス
 Google Calendar, Outlook or Todoist, by their secret link	Google カレンダー、Outlook、Todoist を非公開リンクで追加
@@ -211,18 +188,15 @@ Install	インストール
 Install and restart	インストールして再起動
 Install update	更新をインストール
 Installed apps	インストールされているアプリ
-Installing. Windows asks for your permission for notifications…	インストール中です。Windows から通知の許可を求められます…
 Installing…	インストール中…
 Into Word it needs Office or LibreOffice	Word への変換には Office か LibreOffice が必要です
 Into another format	別の形式に
 Island	アイランド
-Island in the music's colour	アイランドを音楽の色に
 It couldn't be put in that folder: {}	そのフォルダーに配置できませんでした：{}
 It couldn't be saved	スクリーンショットを保存できませんでした
 It couldn't be started: {}	起動できませんでした：{}
 It is in {}	場所：{}
 It starts with Windows, for this account only.	このアカウントでのみ、Windows と一緒に起動します。
-It stays on your PC. Off in Settings, Tabs.	データはこの PC にのみ保存されます。記録は [設定] › [タブ] でオフにできます。
 Items to keep	保持する項目数
 Its settings and history are gone too.	設定と履歴も削除されました。
 Its settings are kept for the next time.	設定は次回のために残してあります。
@@ -230,11 +204,8 @@ Keep on the shelf	シェルフに置く
 Keep password copies	コピーしたパスワードを保持
 Keep pill	ピルのまま
 Keep what you copy	コピーした内容を保持
-Kept in the Tools tab	ツール タブに保存しました
 Language	言語
 Language and region	言語と地域
-Last: {}	前回：{}
-Last: {} · {}	前回：{} · {}
 Left	左
 LibreOffice couldn't convert that file	LibreOffice でそのファイルを変換できませんでした
 LibreOffice isn't there any more	LibreOffice が見つからなくなりました
@@ -249,19 +220,15 @@ Looking outside…	天気を取得中…
 Looking…	検索中…
 Looking… Windows may ask for your location first	検索中… 先に Windows から位置情報を求められる場合があります
 Lower shows more of what is behind the island and the dock	下げるほど、アイランドとドックの後ろがよく見えます
-Lyrics and colours while something plays	再生中の歌詞と色
 Magnifier	拡大鏡
 Main screen	メイン画面
 Make it…	変換先…
 Make them… (one PDF for all)	変換先…（PDF は 1 つにまとめます）
-Measuring…	測定中…
-Memory	メモリ
 Microphone	マイク
 Microphone in use	マイク使用中
 Microphone is muted	マイクはミュート中
 Microphone mute	マイクのミュート
 Microphone on the dock	ドックのマイク
-Minimal	ミニマル
 Mirror Windows notifications in the island	Windows の通知をアイランドにも表示
 Mobile hotspot	モバイル ホットスポット
 Mobile hotspot isn't available on this connection	この接続ではモバイル ホットスポットを使用できません
@@ -276,26 +243,20 @@ Mostly clear	おおむね晴れ
 Mouse	マウス
 Move	移動
 Multitasking	マルチタスク
-Music	音楽
 Muted	ミュート
 Muted apps	ミュートしたアプリ
-NET	ネット
-NPU	NPU
 Narrator	ナレーター
-Nature	自然
 Nearby sharing	近距離共有
 Needs Office or LibreOffice (free)	Office または LibreOffice（無料）が必要です
 Needs a password: opening Windows' Wi-Fi list	パスワードが必要です：Windows の Wi-Fi 一覧を開きます
 Network and internet	ネットワークとインターネット
 New notifications drop down from the island	新しい通知がアイランドから表示されます
 New notifications from your apps show up here	アプリからの新しい通知がここに表示されます
-New wallpaper every day	毎日新しい壁紙
 Next to the original, which is unchanged	元のファイルの隣に保存（元のファイルはそのまま）
 Next: {}	次：{}
 Night light	夜間モード
 Night light can't be changed on this Windows build	この Windows ビルドでは夜間モードを変更できません
 No Wi-Fi adapter	Wi-Fi アダプターがありません
-No lyrics for this track	この曲の歌詞はありません
 No matches	一致する項目はありません
 No networks found	ネットワークが見つかりません
 No output device	出力デバイスがありません
@@ -313,7 +274,6 @@ Not converted	変換できませんでした
 Not converted: {}	変換できませんでした：{}
 Not converted: {} and {} more	変換できませんでした：{} ほか {} 件
 Not read yet	まだ読み込まれていません
-Not set up	未設定
 Not saved. Cannot write to the data folder: {}	Not saved. Cannot write to the data folder: {}
 Not saved. There is a mistake in config.toml.	保存できませんでした。config.toml に誤りがあります。
 Not supported on this Windows build	この Windows ビルドではサポートされていません
@@ -321,20 +281,12 @@ Not there now	元の場所にありません
 Notch	ノッチ
 Nothing came out of that file	変換後のファイルが生成されませんでした
 Nothing copied yet	まだ何もコピーしていません
-Nothing counted here yet	スクリーン タイムはまだ記録されていません
 Nothing on this day	この日の予定はありません
-Nothing playing	再生していません
 Notification access is off	通知へのアクセスはオフです
 Notifications	通知
-Notifications aren't set up: {}. You can do it later in the Notifications tab.	通知は設定されていません：{}。後で通知タブから設定できます。
-Notifications couldn't be set up: {}	通知を設定できませんでした：{}
-Notifications in the island	アイランドの通知
-Notifications: not set up yet: see the Notifications tab	通知：未設定です。通知タブを確認してください
-Notifications: set up	通知：設定済み
 Ocean	オーシャン
 Of the words in the island, the dock and Settings	アイランド、ドック、設定の表示言語
 Off	オフ
-Off: nothing is counted. It never leaves your PC.	オフにするとスクリーン タイムの記録が停止します。データは PC 内にのみ保存されます。
 Office couldn't be started	Office を起動できませんでした
 Office couldn't convert that file	Office でそのファイルを変換できませんでした
 Office took too long	Office の処理に時間がかかりすぎました
@@ -342,7 +294,6 @@ On	オン
 On the island, 10 minutes before each one starts	各予定の 10 分前にアイランドに表示
 On the left, under “Settings for my calendars”, pick a calendar.	左側の「マイカレンダーの設定」でカレンダーを選びます。
 One moment	お待ちください
-Only icons on the buttons	ボタンにはアイコンのみ
 Only open apps	開いているアプリのみ
 Read-only: your calendar will not be changed.	Read-only: your calendar will not be changed.
 Only that screen's	その画面のアプリのみ
@@ -369,8 +320,6 @@ Paste link	リンクを貼り付け
 Paste on click	クリックで貼り付け
 Pause notch	ノッチを一時停止
 Paused	一時停止中
-Permission wasn't given	許可されませんでした
-Photos	写真
 Pick an area or a window, from any app	どのアプリからでも範囲やウィンドウを選択
 Pin to taskbar	タスクバーにピン留めする
 Pinned items are always kept	ピン留めした項目は常に保持されます
@@ -412,9 +361,7 @@ Right	右
 Rose	ローズ
 Same as Windows	Windows と同じ
 Saved as {}	{} として保存しました
-Say Yes when Windows asks	Windows から確認されたら [はい] を選んでください
 Screen	画面
-Screen time	スクリーン タイム
 Screens	複数の画面
 Screenshot	スクリーンショット
 Screenshot key	スクリーンショットのキー
@@ -425,7 +372,6 @@ Search on the dock	ドックの検索
 Search the web for “{}”	「{}」を Web で検索
 Second screen only	セカンド スクリーンのみ
 Secured	セキュリティ保護あり
-Setting up	設定中
 Settings	設定
 Settings and clipboard history live here	設定とクリップボードの履歴がここに保存されます
 Settings error	設定エラー
@@ -451,7 +397,6 @@ Some files are still in use: {}	一部のファイルはまだ使用中です：
 Sound	サウンド
 Sound devices	サウンド デバイス
 Sound output	サウンド出力
-Space	宇宙
 Space between an island dock and the screen edge	アイランド型ドックと画面端の間隔
 Speakers	スピーカー
 Start	スタート
@@ -463,12 +408,9 @@ Sticky keys aren't available	固定キーは利用できません
 Stopped; the rest wasn't converted	停止しました。残りは変換されていません
 Storage	ストレージ
 Sunset	サンセット
-Synced lyrics	同期歌詞
 System properties	システムのプロパティ
 Tabs	タブ
 Task Manager	タスク マネージャー
-Task Manager order	タスク マネージャーの並び順
-Task Manager rows	タスク マネージャーの行数
 Taskbar	タスクバー
 Taskbar settings	タスクバーの設定
 Tasks	タスク
@@ -492,7 +434,6 @@ The dock sits in the middle of this edge	ドックはこの端の中央に配置
 The last ones show here	最近のスクリーンショットがここに表示されます
 The link didn't answer: check the internet connection, or copy it again.	リンクから応答がありません。インターネット接続を確認するか、もう一度コピーしてください。
 The notch already shows the time when nothing is playing	何も再生していないときは、ノッチに時刻が表示されます
-The picture service didn't answer	画像サービスから応答がありません
 The shelf is full	シェルフがいっぱいです
 The update couldn't be put in place. Nothing has changed.	更新を適用できませんでした。何も変更されていません。
 The weather service didn't answer	天気サービスから応答がありません
@@ -504,7 +445,6 @@ Themes without an accent of their own use it, and follow when it changes	独自�
 Then go to another folder or app and drag them out again	その後、別のフォルダーやアプリにドラッグして取り出します
 There is no room for the pictures	画像を保存する空き容量がありません
 There is no room to work in	一時フォルダーを作成できませんでした
-There is no wallpaper of your own to go back to	戻せる元の壁紙がありません
 These never pop up	これらのアプリの通知はアイランドにポップアップしません
 Thin line	細い線
 Thin line thickness	細い線の太さ
@@ -521,14 +461,12 @@ To drag out again anywhere	どこにでもドラッグして取り出せます
 To {}  ·  {}%	{} に変換  ·  {}%
 Today	今日
 Today {} to {}	今日 {}～{}
-Today's	今日の
 Tomorrow	明日
 Tools	ツール
 Top	上
 Touchpad	タッチパッド
 Town or city	市区町村
 Troubleshoot	トラブルシューティング
-Try again	再試行
 Try another word, or another tab	別の言葉か、別のタブで試してください
 Turn auto-hide off	自動的に隠すをオフ
 Turn auto-hide on	自動的に隠すをオン
@@ -537,8 +475,6 @@ Turn on the color filter shortcut in Settings once	設定でカラー フィル�
 Type your town to see it here	市区町村を入力するとここに表示されます
 Typing	入力
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	「予定表を公開する」で予定表と「すべての詳細を閲覧可能」を選び、[公開] を押します。
-Under the record: the apps' icons, without their names	レコードの下：アプリのアイコンだけ、名前なし
-Unknown title	不明なタイトル
 Unpin from taskbar	タスクバーからピン留めを外す
 Unread badges	未読バッジ
 Until {}	{} まで
@@ -558,18 +494,15 @@ Volume	音量
 Volume mixer	音量ミキサー
 Wait for this one first	この処理が終わるまでお待ちください
 Wallpaper	壁紙
-Wallpapers	壁紙
 Weather	天気
 What drops down from the island	アイランドから表示するもの
 What the closed island shows	閉じたアイランドに表示するもの
 What you copy, kept for later	コピーした内容を後で使えるよう保持
-Whatever you start shows up here	起動したものがここに表示されます
 When nothing is playing	何も再生していないとき
 Choose installation folder	Choose installation folder
 Where things are kept, and the version	データの保存場所とバージョン
 Which monitor shows the island	アイランドを表示するモニター
 Which tabs the open island has, and their keys	開いたアイランドのタブとそのキー
-While something plays	再生中
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi はオフです
 Widgets	ウィジェット
@@ -577,15 +510,12 @@ Windows	Windows
 Windows Security	Windows セキュリティ
 Windows Update	Windows Update
 Windows accent colour	Windows のアクセントカラー
-Windows asks for your permission once	Windows から一度だけ許可を求められます
-Windows behind don't show through; music colours still do	背後のウィンドウは透けません。音楽の色は表示されます
 Windows can't read that picture	Windows でその画像を読み取れません
 Windows couldn't join {}	Windows は {} に接続できませんでした
 Windows couldn't list Wi-Fi networks	Windows で Wi-Fi ネットワークを一覧表示できませんでした
 Windows couldn't switch the display mode	Windows で表示モードを切り替えられませんでした
 Windows didn't allow it just now	今は Windows に許可されませんでした
 Windows didn't change the mobile hotspot	Windows でモバイル ホットスポットを変更できませんでした
-Windows didn't take the picture	Windows に画像が受け入れられませんでした
 Windows didn't turn {} on	Windows で {} をオンにできませんでした
 Windows features	Windows の機能
 Windows has no support for this file's format	Windows はこのファイル形式をサポートしていません
@@ -607,28 +537,20 @@ You're all caught up	すべて確認済みです
 Your calendars	カレンダー
 Your info	ユーザーの情報
 Your {} minute timer	{} 分のタイマー
-Yours	自分の
-admin	管理者
 min	分
 not on this PC yet	この PC にはまだありません
 now	今
-permission wasn't given	許可されませんでした
 there is no app to update	更新するアプリがありません
-under 1 min	1 分未満
 {} PDFs	{} 個の PDF
-{} a day	1 日 {}
 {} bytes	{} バイト
 {} days ago	{} 日前
 {} documents	{} 個のドキュメント
 {} events	{} 件の予定
 {} files saved	{} 個のファイルを保存しました
 {} free	空き {}
-{} h	{} 時間
-{} h {} min	{} 時間 {} 分
 {} is out of range	{} は範囲外です
 {} is ready	{} の準備ができました
 {} is taken by another app. Pick other keys in Settings.	{} は別のアプリで使われています。[設定] で別のキーを選んでください。
-{} min	{} 分
 {} more, scroll here	あと {} 件、ここでスクロール
 {} on the shelf	シェルフに {} 件
 {} pictures	{} 枚の画像
@@ -644,10 +566,6 @@ under 1 min	1 分未満
 {}m	{}分
 Open network	オープン ネットワーク
 Clear sky	快晴
-Thin line while music plays	音楽再生中も細い線
-The closed island stays a thin line; hover it to see the music	閉じたアイランドは細い線のままです。ポインターを合わせると音楽が表示されます
-Song title on the closed island	閉じたアイランドに曲名を表示
-Wider while music plays, with the title and artist beside the cover	音楽の再生中は幅を広げ、ジャケットの横に曲名とアーティストを表示
 Windows go under the dock	ウィンドウをドックの下まで広げる
 Glass beside the dock	ドックの横もガラスにする
 With Auto-hide off: the rest of its edge is glass too	自動的に隠すがオフのとき: 端の残りの部分もガラスになります
@@ -686,43 +604,27 @@ Never	表示しない
 Add a reminder, e.g. Meeting 15:30	リマインダーを追加 (例: 会議 15:30)
 Volume, Wi-Fi and more in one click	音量、Wi-Fi などをワンクリックで
 Desktop PCs only	デスクトップ PC のみ
-Find an app	アプリを検索
-No app matches	一致するアプリはありません
 Apps not kept	除外するアプリ
 Their copies stay out of the history	これらのアプリからコピーした内容は履歴に残りません。
 None. Use the button on a clipboard item to skip its app.	なし。クリップボードの項目にあるボタンで、コピー元のアプリを除外できます。
 Ready to paste; each one is saved in your Screenshots folder too	すぐに貼り付け可能。スクリーンショット フォルダーにも保存されます
 Without it, right-click the island for Settings and Quit	オフのときは、アイランドを右クリックして設定と終了
-AI apps on this PC, a website, or any program	この PC の AI アプリ、Web サイト、または任意のプログラム
 Add a task, e.g. Pay rent friday	タスクを追加 (例: 家賃を払う 18:00)
 Add your own	自分で追加
-Apps show up here once they play something.	何かを再生するとアプリがここに表示されます。
-Assistants	アシスタント
-Automatic	自動
-Click one to show or hide it in the AI tab	アシスタントをクリックすると AI タブでの表示と非表示が切り替わります
 Click to add	クリックして追加
-It is in the AI tab already.	このアシスタントはすでに AI タブにあります。
 Looking for apps on this PC…	この PC のアプリを探しています…
-No AI apps found on this PC.	この PC に AI アプリは見つかりませんでした。
 Nothing to do	やることはありません
 Or copy a website's link or a program's path, then press Paste link.	または Web サイトのリンクかプログラムのパスをコピーして「リンクを貼り付け」を押してください。
 Other screen	別の画面
-Player to follow	優先するプレーヤー
-The AI tab is full: hide one to add another.	AI タブがいっぱいです。追加するには、別のアシスタントを非表示にしてください。
 The clipboard has no link or program path.	クリップボードにリンクやプログラムのパスがありません。
-The one playing	再生中のアプリ
 Website	Web サイト
 Weekday	曜日
-When several apps have music, the island shows this one	複数のアプリで音楽を再生しているときに、アイランドに表示するプレーヤーを選びます
-Which assistants the AI tab shows	AI タブに表示するアシスタント
 Pop up when Windows' banners are off	Windows の通知バナーがオフでもポップアップを表示
 Turn off an app's banners in Windows to see it only here	通知をアイランドだけに表示するには、Windows でそのアプリの通知バナーをオフにします
 Start on the dock	ドックにスタート
 Off: the Windows key still opens Start	オフ: Windows キーでスタートは引き続き開きます
 Todo	ToDo
 {} done	完了 {} 件
-Clock while music plays	音楽再生中も時計を表示
-On the closed island, between the cover and the bars	閉じたアイランドのジャケットとバーの間に表示
 Disconnected	切断されました
 When a network connects or disconnects	ネットワークの接続時と切断時
 Bluetooth devices disconnecting	Bluetooth デバイスの切断
@@ -734,9 +636,6 @@ Centred	中央
 From the top	上から
 Icons on a side dock	サイドのDockのアイコン
 Start at the top and add below, or centred along the side	上から並べて下に追加、またはサイドに沿って中央に配置
-Player doesn't report progress	プレーヤーが再生位置を報告していません
-Lyrics on closed island	閉じたアイランドに歌詞を表示
-Show the current line on the closed island while playing	再生中に現在の行を閉じたアイランドに表示します
 Always show clock in fullscreen	全画面でも時計を常に表示
 Keeps the clock pill visible even when a fullscreen app is open	全画面アプリ使用中も時計ピルを表示したままにします
 IME mode	IME モード
@@ -766,33 +665,8 @@ Local activity · Review permissions in desktop dialog or terminal	Local activit
 Review in desktop dialog or coding tool	Review in desktop dialog or coding tool
 Run the optional hook setup, then start a coding session.	Run the optional hook setup, then start a coding session.
 Startup and where the island shows	Startup and where the island shows
-Windows banners remain available; a signed package is needed.	Windows banners remain available; a signed package is needed.
-Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working
 {} working · {} waiting	{} working · {} waiting
-A small companion that lives on the desktop	A small companion that lives on the desktop
-Cat	Cat
-Charger, low battery, coding agents and a finished timer	Charger, low battery, coding agents and a finished timer
-Click through it	Click through it
-Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
-Comet	Comet
-Fox	キツネ
-Santa	サンタ
-Desktop pet	Desktop pet
-Hide pet	Hide pet
-How often it finds something to do	How often it finds something to do
-Liveliness	Liveliness
-Lively	Lively
-Planet	Planet
-React to what happens	React to what happens
-Show pet	Show pet
-Show the pet	Show the pet
-Sprout	Sprout
-Also on the dock and in Quick Controls. It hides while something is full screen.	Also on the dock and in Quick Controls. It hides while something is full screen.
-Off: it stays at the side you drag it to	Off: it stays at the side you drag it to
-Pet button	Pet button
-Roam the screen	Roam the screen
-Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
@@ -816,12 +690,118 @@ Unavailable	Unavailable
 Add	Add
 At the left, beside the desktop's icons	At the left, beside the desktop's icons
 It is here already	It is here already
-Paste or type a link	Paste or type a link
 Status panel	Status panel
-That isn't a link	That isn't a link
 Leave it empty for where you are	Leave it empty for where you are
 Location is off in Windows: type your town	Location is off in Windows: type your town
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
 Join	参加
+1 event today, at {}.	今日の予定は 1 件、{} からです。
+1 new mail	新着メール 1 件
+1 other message	その他のメッセージ 1 件
+1 reminder	リマインダー 1 件
+1 to-do is due today.	今日が期限のタスクが 1 件あります。
+1 to-do is open	未完了のToDoが1件
+1 to-do is open.	未完了のToDoが1件あります。
+All quiet	異常なし
+Any app on this PC, or a website	この PC のアプリ、または Web サイト
+Apps and websites a click away	アプリや Web サイトをワンクリックで
+Apps it gets up for	立ち上がって知らせるアプリ
+Apps show up here once they have sent a notification	通知を送信したアプリがここに表示されます
+At the start	開始時に
+Back to work, then.	では、仕事に戻りましょう。
+Battery is at {}%	バッテリー残量 {}%
+Click one to show or hide it, or × to remove your own	クリックで表示/非表示、× で追加したものを削除
+Copied, and kept in the Screenshots tab	コピーし、[スクリーンショット] タブに保存しました
+Get yourself some water, too.	あなたもお水をどうぞ。
+Gets up when something needs you	用があるときに立ち上がります
+Give it a name	名前を付ける
+Glad to hear it	よかったです
+Good	いい感じ
+Good afternoon	こんにちは
+Good evening	こんばんは
+Good morning	おはようございます
+Hide robot	ロボットを隠す
+How is it going?	調子はどうですか？
+How large the robot is	ロボットの大きさ
+I'll keep an eye on your messages.	メッセージは見ておきます。
+I'll tell you when something needs you.	用があるときにお知らせします。
+I'm having a coffee	コーヒー休憩中です
+In the Tools tab	[ツール] タブの内容
+Is due now	期限になりました
+Is starting now	まもなく開始
+It is getting late	もう遅い時間です
+It is in the Tools tab already.	すでに [ツール] タブにあります。
+It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	会議、メール、コーディング エージェント、タスクを知らせます。画面の下端に沿ってドラッグできます。
+It types, has a coffee, goes for a walk and sleeps when you are away	入力したり、コーヒーを飲んだり、散歩したり、席を外すと眠ったりします
+Just checking in on you.	ちょっと様子を伺いに来ました。
+Keep it up!	その調子です！
+Kept in the Screenshots tab	[スクリーンショット] タブに保存しました
+Later	後で
+Moves about	動き回る
+Much better!	すっきりしました！
+No apps found on this PC.	この PC にアプリが見つかりません。
+No such app or link	そのようなアプリやリンクはありません
+Nothing happened while you were away.	留守の間、何もありませんでした。
+Now and then it asks how you are, or reminds you of a break	ときどき調子を尋ねたり、休憩を勧めたりします
+OK	OK
+Quiet for 1 hour	1 時間静かにする
+Review	確認
+Robot	ロボット
+Save	保存
+Screenshots	スクリーンショット
+Shall we get it done?	片付けてしまいましょうか？
+Shall we look at them?	確認しましょうか？
+Show the robot	ロボットを表示
+Show {} more	さらに {} 件を表示
+Skip	スキップ
+Speak again	また話す
+Starts in a minute	1 分後に開始
+Starts in {} minutes	{} 分後に開始
+Stretch	伸びをする
+Take five minutes	5分休みましょう
+Talks to you	話しかける
+The Tools tab is full: hide one to add another.	[ツール] タブがいっぱいです。追加するには 1 つ隠してください。
+The latest: {}	最新: {}
+The others are only counted: the number on its desk	ほかは数えるだけ: 机の上の数字
+The rest can wait until tomorrow.	残りは明日にしましょう。
+They started {} minutes ago	{} 分前に開始しました
+Time for a break?	そろそろ休憩しませんか？
+Tired	疲れた
+Turn on the Notifications tab: that is how it hears from your apps	[通知] タブをオンにしてください。アプリからの知らせはそこから届きます
+Type an app's name, or paste a link	アプリ名を入力するか、リンクを貼り付け
+Welcome back	おかえりなさい
+Windows behind don't show through	後ろのウィンドウは透けません
+You have been working for {} minutes. Stretch with me.	{}分続けて作業しています。一緒に伸びをしましょう。
+Your meeting is in {} minutes. Plug in.	会議は {} 分後です。電源につないでください。
+Your next event is at {}.	次の予定は{}です。
+{} events today, the first at {}.	今日の予定は {} 件、最初は {} からです。
+{} is done	{} が完了しました
+{} is waiting for you	{} が待っています
+{} mailed you	{} からメールが届きました
+{} needs your OK	{} が承認を求めています
+{} new mails	新着メール {} 件
+{} other messages	その他のメッセージ {} 件
+{} reminders	リマインダー {} 件
+{} to-dos are due today.	今日が期限のタスクが {} 件あります。
+{} to-dos are open	未完了のToDoが{}件
+{} to-dos are open.	未完了のToDoが{}件あります。
+Allow	許可
+Allow and Deny	許可と拒否
+Answer Claude Code on the robot's message. Adds an entry to Claude Code's settings.	ロボットのメッセージでClaude Codeに答えます。Claude Codeの設定に項目を追加します。
+Claude Code's next question comes with Allow and Deny.	次のClaude Codeの確認から、許可と拒否が表示されます。
+Claude Code's questions are answered in Claude again.	Claude Codeの確認には、またClaudeで答えます。
+Claude Code's settings couldn't be changed.	Claude Codeの設定を変更できませんでした。
+Deny	拒否
+Ready	準備ができました
+Switched off	オフにしました
+There is more to it. Look at it in Claude first.	続きがあります。先にClaudeで確認してください。
+{} wants to change this file	{} がこのファイルを変更しようとしています
+{} wants to open this page	{} がこのページを開こうとしています
+{} wants to read this file	{} がこのファイルを読もうとしています
+{} wants to run this	{} がこれを実行しようとしています
+{} wants to search the web	{} がWebを検索しようとしています
+{} wants to use {}	{} が {} を使おうとしています
+{} wants to write this file	{} がこのファイルに書き込もうとしています
+Hides Windows' taskbar while it runs	実行中はWindowsのタスクバーを隠します

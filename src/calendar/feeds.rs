@@ -1,7 +1,7 @@
 //! Calendars followed by their secret link (Google Calendar, Outlook,
 //! Todoist): read only, never written to. The links are kept sealed for this
 //! Windows user in `data\calendars.json` (see `clipboard::secret`), and the
-//! events fetched every half hour (sooner after a failure) and kept in memory
+//! events fetched every few minutes (sooner after a failure) and kept in memory
 //! only.
 
 use std::collections::HashSet;
@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::dates::Day;
 use super::ics::{self, Event};
+use super::meeting::{self, Step};
 use super::remind;
 use super::words::DAY_MIN;
 use crate::clipboard::secret;
@@ -23,13 +24,11 @@ use crate::net::{self, Net};
 use crate::{kept, log};
 
 /// How often the events are fetched again.
-const EVERY: Duration = Duration::from_secs(30 * 60);
+const EVERY: Duration = Duration::from_secs(5 * 60);
 /// How soon after a failure they are tried again; twice as long each time.
 const RETRY: Duration = Duration::from_secs(60);
 /// How often the clock is looked at for the notes before events.
 const LOOK: Duration = Duration::from_secs(20);
-/// The note comes this long before an event (minutes).
-pub const NOTE_BEFORE: i64 = 10;
 /// The days kept, around today.
 const DAYS_BACK: i64 = 62;
 const DAYS_ON: i64 = 400;
@@ -135,7 +134,7 @@ fn file() -> std::path::PathBuf {
 }
 
 /// Loads the calendars and fetches their events now and every half hour,
-/// with a note `NOTE_BEFORE` minutes before each (see `set_notes`).
+/// with a note a few minutes before each (see `set_notes`).
 pub fn start(tx: EventSender) {
     if WAKE.get().is_some() {
         return;
@@ -183,7 +182,7 @@ fn wake() {
 fn run(tx: &EventSender, woken: &Receiver<()>) {
     let mut fetched: Option<Instant> = None;
     let mut failures = 0;
-    let mut noted: HashSet<(i64, std::sync::Arc<str>)> = HashSet::new();
+    let mut noted: Noted = HashSet::new();
     loop {
         if fetched.is_none_or(|t| t.elapsed() >= wait_after(failures)) {
             failures = if fetch_all() { 0 } else { failures + 1 };
@@ -191,11 +190,11 @@ fn run(tx: &EventSender, woken: &Receiver<()>) {
             tx.send(AppEvent::CalendarsChanged);
         }
         if NOTES.load(Ordering::Relaxed) {
-            let today = remind::now();
-            let events: Vec<Event> = state().events.iter().filter(|(_, e)| e.start >= today && e.start - today <= NOTE_BEFORE).map(|(_, e)| e.clone()).collect();
-            for e in due(&events, remind::now(), &noted) {
-                noted.insert((e.start, e.title.clone()));
-                tx.send(AppEvent::EventSoon { what: e.title.chars().take(200).collect(), at: e.start, link: e.link.as_deref().map(String::from) });
+            let now = remind::now();
+            let events: Vec<Event> = state().events.iter().filter(|(_, e)| meeting::step(e.start, now).is_some()).map(|(_, e)| e.clone()).collect();
+            for (e, step) in due(&events, now, &noted) {
+                noted.insert((e.start, e.title.clone(), step));
+                tx.send(AppEvent::EventSoon { what: e.title.chars().take(200).collect(), at: e.start, link: e.link.as_deref().map(String::from), step });
             }
         }
         // Without a calendar there is nothing to look for until one is added.
@@ -221,10 +220,14 @@ fn wait_after(failures: u32) -> Duration {
     }
 }
 
-/// Events that start within the next `NOTE_BEFORE` minutes and were not
-/// noted yet (all-day ones never are).
-fn due<'a>(events: &'a [Event], now: i64, noted: &HashSet<(i64, std::sync::Arc<str>)>) -> Vec<&'a Event> {
-    events.iter().filter(|e| !e.all_day && e.start > now && e.start - now <= NOTE_BEFORE && !noted.contains(&(e.start, e.title.clone()))).collect()
+/// What was said about which event.
+type Noted = HashSet<(i64, std::sync::Arc<str>, Step)>;
+
+/// Events there is something new to say about: shortly before the start, and
+/// when one with a meeting to join has begun (all-day ones never are).
+fn due<'a>(events: &'a [Event], now: i64, noted: &Noted) -> Vec<(&'a Event, Step)> {
+    let steps = events.iter().filter(|e| !e.all_day).filter_map(|e| Some((e, meeting::step(e.start, now)?)));
+    steps.filter(|(e, step)| (*step == Step::Soon || e.link.is_some()) && !noted.contains(&(e.start, e.title.clone(), *step))).collect()
 }
 
 /// The window of events kept: local minutes around today.
@@ -441,7 +444,7 @@ mod tests {
     fn a_failed_fetch_is_tried_again_soon_and_less_often_each_time() {
         assert_eq!(wait_after(0), EVERY);
         let minutes: Vec<u64> = (1..=6).map(|n| wait_after(n).as_secs() / 60).collect();
-        assert_eq!(minutes, [1, 2, 4, 8, 16, 30]);
+        assert_eq!(minutes, [1, 2, 4, 5, 5, 5]);
         assert_eq!(wait_after(u32::MAX), EVERY);
     }
 
@@ -481,15 +484,28 @@ mod tests {
     }
 
     #[test]
-    fn the_note_comes_within_ten_minutes_of_the_start_and_only_once() {
-        let events = [ev(1000, false), ev(1005, false), ev(1011, false), ev(990, false), ev(1003, true)];
-        let mut noted = HashSet::new();
-        let first: Vec<i64> = due(&events, 1000, &noted).iter().map(|e| e.start).collect();
-        assert_eq!(first, [1005], "not one already begun, too far off or all day");
-        noted.insert((1005, "e1005".into()));
-        assert!(due(&events, 1000, &noted).is_empty(), "noted once");
-        let later: Vec<i64> = due(&events, 1001, &noted).iter().map(|e| e.start).collect();
-        assert_eq!(later, [1011], "now 10 minutes away");
+    fn the_note_comes_five_minutes_before_the_start_and_only_once() {
+        let events = [ev(1000, false), ev(1005, false), ev(1006, false), ev(990, false), ev(1003, true)];
+        let mut noted = Noted::new();
+        let starts = |now, noted: &Noted| due(&events, now, noted).iter().map(|(e, _)| e.start).collect::<Vec<i64>>();
+        assert_eq!(starts(1000, &noted), [1005], "not one already begun, too far off or all day");
+        noted.insert((1005, "e1005".into(), Step::Soon));
+        assert!(starts(1000, &noted).is_empty(), "noted once");
+        assert_eq!(starts(1001, &noted), [1006], "now 5 minutes away");
+    }
+
+    #[test]
+    fn a_meeting_to_join_is_told_of_at_its_start_and_when_late() {
+        let events = [Event { link: Some("https://zoom.us/j/1".into()), ..ev(1000, false) }];
+        let mut noted = Noted::new();
+        let said: Vec<(i64, Step)> = (990..1015)
+            .filter_map(|now| {
+                let step = due(&events, now, &noted).first()?.1;
+                noted.insert((1000, "e1000".into(), step));
+                Some((now, step))
+            })
+            .collect();
+        assert_eq!(said, [(995, Step::Soon), (1000, Step::Now), (1005, Step::Late)]);
     }
 
     #[test]

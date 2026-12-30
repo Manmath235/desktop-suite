@@ -29,6 +29,8 @@ const HOUR: u64 = 3_600_000;
 pub enum Agent { Claude, Codex }
 impl Agent {
     fn name(self) -> &'static str { match self { Self::Claude => "Claude Code", Self::Codex => "Codex" } }
+    /// As its desktop app is called.
+    pub fn short_name(self) -> &'static str { match self { Self::Claude => "Claude", Self::Codex => "Codex" } }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -118,12 +120,15 @@ pub fn watch(tx: EventSender) -> Sender<()> {
         let mut previous = vec![];
         loop {
             let time = now();
-            let next = folder().map(|dir| collect(&dir, time)).unwrap_or_default();
+            let dir = folder().filter(|d| d.is_dir());
+            // Without the hooks there is nothing to look at often.
+            let wait = Duration::from_secs(if dir.is_some() { 2 } else { 30 });
+            let next = dir.map(|dir| collect(&dir, time)).unwrap_or_default();
             if next != previous {
                 tx.send(AppEvent::AgentActivity(next.clone()));
                 previous = next;
             }
-            match rx.recv_timeout(Duration::from_secs(2)) {
+            match rx.recv_timeout(wait) {
                 Err(RecvTimeoutError::Timeout) => {}
                 _ => break,
             }
@@ -145,7 +150,8 @@ impl AgentPanel {
     }
     fn change(&mut self, next: &[Session]) -> bool {
         if self.sessions.as_slice() == next { return false; }
-        if self.primed {
+        // The robot says it when it is there.
+        if self.primed && !crate::robot::is_on() {
             for s in next.iter().filter(|s| s.state == State::Waiting) {
                 if !self.sessions.iter().any(|old| old.id == s.id && old.state == State::Waiting) {
                     self.popups.push(PopupKind::Note { glyph: GLYPH, title: format!("{} · {}", s.agent.name(), tr("Needs attention")), detail: tr("Review in desktop dialog or coding tool").to_owned() });

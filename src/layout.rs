@@ -65,8 +65,6 @@ pub enum SizeClass {
     /// Closed with nothing going on: just the time and the day.
     Idle,
     Collapsed,
-    /// Closed while music plays, wider for the song's title and artist.
-    Music,
     /// A brief small popup: an icon with a level or one word.
     Level,
     /// A brief popup with two lines of text (a notification).
@@ -75,7 +73,7 @@ pub enum SizeClass {
 }
 
 impl SizeClass {
-    pub const ALL: [SizeClass; 7] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
+    pub const ALL: [SizeClass; 6] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
 
     pub fn is_popup(self) -> bool {
         matches!(self, SizeClass::Level | SizeClass::Popup)
@@ -88,11 +86,6 @@ const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
 /// The idle island's body, without shoulders.
 const IDLE_WIDTH: f32 = 148.0;
 const IDLE_HEIGHT: f32 = 30.0;
-/// What the song's title and artist add to the closed island.
-pub const MUSIC_TITLE_W: f32 = 150.0;
-/// Floating, the closed island with a song has buttons too: its size.
-const MUSIC_SIZE: (f32, f32) = (440.0, 56.0);
-const MUSIC_RADIUS: f32 = 22.0;
 /// Open and floating, the tabs have a pill of their own above the island.
 pub const CAP_H: f32 = 40.0;
 const CAP_GAP: f32 = 8.0;
@@ -109,11 +102,6 @@ pub const SLIM_H_MAX: f32 = 12.0;
 /// Whether the island is in two parts: the tabs' pill and the body below it.
 pub fn has_cap(cfg: &IslandCfg, size: SizeClass) -> bool {
     cfg.shape == Shape::Floating && size == SizeClass::Expanded
-}
-
-/// Whether the closed island with a song has its buttons and its time.
-pub fn has_buttons(cfg: &IslandCfg, size: SizeClass) -> bool {
-    cfg.shape == Shape::Floating && size == SizeClass::Music
 }
 
 /// Island size in DIPs for a state.
@@ -134,8 +122,6 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
             }
         }
         SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
-        SizeClass::Music if has_buttons(cfg, size) => (MUSIC_SIZE.0.min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), MUSIC_SIZE.1),
-        SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), cfg.collapsed_h),
         SizeClass::Level | SizeClass::Popup => {
             let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
@@ -173,8 +159,7 @@ const RESERVE_GAP_DIP: f32 = 4.0;
 /// The strip kept free at the top for the island (#28): the screen's width,
 /// down to the closed island's bottom and a small gap.
 pub fn reserved_strip(monitor: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
-    let size = if cfg.music_title && !cfg.music_line { SizeClass::Music } else { SizeClass::Collapsed };
-    let closed = island_rect(monitor, scale, cfg, size);
+    let closed = island_rect(monitor, scale, cfg, SizeClass::Collapsed);
     RectI { bottom: closed.bottom + (RESERVE_GAP_DIP * scale).round() as i32, ..monitor }
 }
 
@@ -211,8 +196,7 @@ pub fn shoulder_dip(cfg: &IslandCfg, size: SizeClass) -> f32 {
 pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let (_, h) = island_size_dip(cfg, size);
     let r = match size {
-        SizeClass::Music if has_buttons(cfg, size) => MUSIC_RADIUS,
-        SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
+        SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed => cfg.radius_collapsed,
         SizeClass::Level | SizeClass::Popup | SizeClass::Expanded => cfg.radius_expanded,
     };
     r.min(h / 2.0) * scale
@@ -340,28 +324,12 @@ mod tests {
     }
 
     #[test]
-    fn the_closed_island_with_a_song_title_is_wider_but_never_wider_than_open() {
-        let cfg = IslandCfg::default();
-        assert_eq!(island_size_dip(&cfg, SizeClass::Music), (cfg.collapsed_w + MUSIC_TITLE_W, cfg.collapsed_h));
-        let narrow = IslandCfg { expanded_w: OPEN_WIDTH_MIN, collapsed_w: 500.0, ..cfg.clone() };
-        assert_eq!(island_size_dip(&narrow, SizeClass::Music).0, OPEN_WIDTH_MIN);
-        assert_eq!(corner_radius(&cfg, SizeClass::Music, 1.0), corner_radius(&cfg, SizeClass::Collapsed, 1.0));
-    }
-
-    #[test]
-    fn floating_the_song_has_room_for_buttons_and_the_open_island_a_cap() {
+    fn floating_the_open_island_has_a_cap() {
         let cfg = IslandCfg { shape: Shape::Floating, ..IslandCfg::default() };
-        assert_eq!(island_size_dip(&cfg, SizeClass::Music), MUSIC_SIZE);
-        assert_eq!(corner_radius(&cfg, SizeClass::Music, 1.0), MUSIC_RADIUS);
-        assert!(has_buttons(&cfg, SizeClass::Music) && !has_buttons(&cfg, SizeClass::Collapsed));
         assert_eq!(island_size_dip(&cfg, SizeClass::Expanded).1, cfg.expanded_h + CAP_ADDS);
         let hang = IslandCfg::default();
-        assert!(!has_cap(&hang, SizeClass::Expanded) && !has_buttons(&hang, SizeClass::Music));
+        assert!(!has_cap(&hang, SizeClass::Expanded));
         assert_eq!(island_size_dip(&hang, SizeClass::Expanded).1, hang.expanded_h);
-        // The strip kept free is as deep as the song's island when it shows one.
-        let m = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
-        let titled = IslandCfg { music_title: true, ..cfg };
-        assert_eq!(reserved_strip(m, 1.0, &titled).bottom, 8 + 56 + 4);
     }
 
     #[test]

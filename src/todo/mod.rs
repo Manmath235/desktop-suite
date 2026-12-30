@@ -48,6 +48,21 @@ pub fn overdue(t: &Todo, now: i64) -> bool {
     !t.done && t.due.is_some_and(|d| d < now)
 }
 
+pub fn file() -> std::path::PathBuf {
+    crate::config::data_dir().join("todos.json")
+}
+
+/// Ticks off the task added at `added_ms`, outside its tab.
+pub fn finish(added_ms: u64) {
+    let mut all: Vec<Todo> = crate::kept::load(&file());
+    if let Some(t) = all.iter_mut().find(|t| t.added_ms == added_ms) {
+        t.done = true;
+        if let Err(e) = crate::kept::save(&file(), &all) {
+            crate::log::debug(&format!("keeping the tasks failed: {e}"));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use crate::config::{Backdrop, PetLook, PetPace, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, VerticalAlign, with_panel};
+use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, ClockDate, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, VerticalAlign, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
@@ -13,7 +13,6 @@ use crate::window::hotkeys::Hotkey;
 fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::Agents => k!("Read-only local coding activity. Enable hooks separately."),
-        PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
         _ => "",
     }
 }
@@ -47,14 +46,14 @@ pub enum Control {
     Updates,
     /// Calendars followed by their link, and how to add one.
     Calendars,
-    /// The AI tab's assistants, each shown or hidden; the user's own with × (#27).
-    AiAssistants,
+    /// The Tools tab's own, each shown or hidden; the user's own with × (#27).
+    ToolsShown,
     /// Assistants found on this PC, and Paste link.
-    AiAdd,
-    /// The music player the island follows.
-    Player,
+    ToolsAdd,
     /// The languages as chips (`general.language`).
     Language,
+    /// The apps the robot gets up for, as chips.
+    RobotApps,
 }
 
 pub struct Row {
@@ -90,9 +89,9 @@ impl Control {
                 | Control::Updates
                 | Control::Calendars
                 | Control::Language
-                | Control::AiAssistants
-                | Control::AiAdd
-                | Control::Player
+                | Control::RobotApps
+                | Control::ToolsShown
+                | Control::ToolsAdd
         )
     }
 }
@@ -217,16 +216,6 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
-                row(
-                    k!("Thin line while music plays"),
-                    k!("The closed island stays a thin line; hover it to see the music"),
-                    toggle("island", "music_line", |c| c.island.music_line),
-                ),
-                row(
-                    k!("Song title on the closed island"),
-                    k!("Wider while music plays, with the title and artist beside the cover"),
-                    toggle("island", "music_title", |c| c.island.music_title),
-                ),
                 row(k!("Language"), k!("Of the words in the island, the dock and Settings"), Control::Language),
             ],
         },
@@ -247,7 +236,7 @@ pub fn pages() -> Vec<Page> {
                     k!("Lower shows more of what is behind the island and the dock"),
                     slider("island", "opacity", crate::config::OPACITY_MIN, 100.0, 5.0, "%", |c| c.active_theme().opacity()),
                 ),
-                row(k!("Solid when closed"), k!("Windows behind don't show through; music colours still do"), toggle("island", "solid", |c| c.island.solid)),
+                row(k!("Solid when closed"), k!("Windows behind don't show through"), toggle("island", "solid", |c| c.island.solid)),
                 row(
                     k!("Shape"),
                     k!("Hanging joins the top edge like a laptop notch"),
@@ -488,7 +477,6 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ),
-                row(k!("Pet button"), k!("Switches the desktop pet on and off"), toggle("taskbar", "pet", |c| c.taskbar.pet)),
                 row(k!("Clock on the dock"), k!("The notch already shows the time when nothing is playing"), toggle("taskbar", "clock", |c| c.taskbar.clock)),
                 row(k!("Volume with the wheel"), k!("Scroll over the dock to turn the volume"), toggle("taskbar", "wheel_volume", |c| c.taskbar.wheel_volume)),
                 row(k!("Show desktop"), k!("A thin strip at the end of the dock"), toggle("taskbar", "desktop", |c| c.taskbar.desktop)),
@@ -532,36 +520,17 @@ pub fn pages() -> Vec<Page> {
             ],
         },
         Page {
-            title: k!("Desktop pet"),
-            glyph: '\u{E76E}',
-            subtitle: k!("A small companion that lives on the desktop"),
-            colour: Rgba(0x9B, 0x7B, 0xF2, 0xFF),
+            title: k!("Robot"),
+            glyph: '\u{E99A}',
+            subtitle: k!("Gets up when something needs you"),
+            colour: Rgba(0x1E, 0x9B, 0xE8, 0xFF),
             rows: vec![
-                row(k!("Show the pet"), k!("Also on the dock and in Quick Controls. It hides while something is full screen."), toggle("pet", "enabled", |c| c.pet.enabled)),
-                row(
-                    k!("Appearance"),
-                    "",
-                    Control::Choice {
-                        table: "pet",
-                        key: "look",
-                        options: &[("fox", k!("Fox")), ("santa", k!("Santa")), ("planet", k!("Planet")), ("comet", k!("Comet")), ("cat", k!("Cat")), ("sprout", k!("Sprout"))],
-                        get: |c| PetLook::name(c.pet.look),
-                    },
-                ),
-                row(k!("Size"), "", slider("pet", "size", 60.0, 300.0, 20.0, "%", |c| c.pet.percent())),
-                row(k!("Roam the screen"), k!("Off: it stays at the side you drag it to"), toggle("pet", "roam", |c| c.pet.roam)).apart(),
-                row(
-                    k!("Liveliness"),
-                    k!("How often it finds something to do"),
-                    Control::Choice {
-                        table: "pet",
-                        key: "pace",
-                        options: &[("calm", k!("Calm")), ("normal", k!("Normal")), ("lively", k!("Lively"))],
-                        get: |c| PetPace::name(c.pet.pace),
-                    },
-                ),
-                row(k!("React to what happens"), k!("Charger, low battery, coding agents and a finished timer"), toggle("pet", "reactions", |c| c.pet.reactions)),
-                row(k!("Click through it"), k!("Clicks go to what is behind it, so it can't be moved"), toggle("pet", "click_through", |c| c.pet.click_through)),
+                row(k!("Show the robot"), k!("It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge."), toggle("robot", "enabled", |c| c.robot.enabled)),
+                row(k!("Size"), k!("How large the robot is"), slider("robot", "size", 70.0, 160.0, 10.0, "%", |c| c.robot.percent())),
+                row(k!("Moves about"), k!("It types, has a coffee, goes for a walk and sleeps when you are away"), toggle("robot", "lively", |c| c.robot.lively)),
+                row(k!("Talks to you"), k!("Now and then it asks how you are, or reminds you of a break"), toggle("robot", "chats", |c| c.robot.chats)),
+                row(k!("Allow and Deny"), k!("Answer Claude Code on the robot's message. Adds an entry to Claude Code's settings."), toggle("robot", "answers", |c| c.robot.answers)),
+                row(k!("Apps it gets up for"), k!("The others are only counted: the number on its desk"), Control::RobotApps),
             ],
         },
         Page {
@@ -595,7 +564,6 @@ pub fn pages() -> Vec<Page> {
                     ),
                     row(k!("Copy screenshots"), k!("Ready to paste; each one is saved in your Screenshots folder too"), toggle("screenshots", "copy", |c| c.screenshots.copy)),
                     row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)).apart(),
-                    row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
                     row(
                         k!("Temperature"),
                         k!("For the weather in the Widgets tab"),
@@ -606,50 +574,17 @@ pub fn pages() -> Vec<Page> {
                             get: |c| c.widgets.units.name(),
                         },
                     ),
-                    row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
-                    row(
-                        k!("Task Manager order"),
-                        "",
-                        Control::Choice {
-                            table: "taskmgr",
-                            key: "sort",
-                            options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
-                            get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
-                        },
-                    ),
                 ])
                 .collect(),
         },
         Page {
-            title: k!("AI"),
-            glyph: '\u{E99A}',
-            subtitle: k!("Which assistants the AI tab shows"),
+            title: k!("Tools"),
+            glyph: '\u{E71D}',
+            subtitle: k!("Apps and websites a click away"),
             colour: Rgba(0x6E, 0x5B, 0xF0, 0xFF),
             rows: vec![
-                row(k!("Assistants"), k!("Click one to show or hide it in the AI tab"), Control::AiAssistants),
-                row(k!("Add your own"), k!("AI apps on this PC, a website, or any program"), Control::AiAdd),
-            ],
-        },
-        Page {
-            title: k!("Music"),
-            glyph: '\u{E8D6}',
-            subtitle: k!("Lyrics and colours while something plays"),
-            colour: Rgba(0xF0, 0x48, 0x7F, 0xFF),
-            rows: vec![
-                row(
-                    k!("Synced lyrics"),
-                    k!("Fetched from LRCLIB using only the song title and artist"),
-                    toggle("music", "lyrics", |c| c.music.lyrics),
-                ),
-                row(
-                    k!("Lyrics on closed island"),
-                    k!("Show the current line on the closed island while playing"),
-                    toggle("music", "closed_lyrics", |c| c.music.closed_lyrics),
-                ),
-                row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
-                row(k!("Clock while music plays"), k!("On the closed island, between the cover and the bars"), toggle("music", "clock", |c| c.music.clock)),
-                row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),
-                row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
+                row(k!("In the Tools tab"), k!("Click one to show or hide it, or \u{00D7} to remove your own"), Control::ToolsShown),
+                row(k!("Add your own"), k!("Any app on this PC, or a website"), Control::ToolsAdd),
             ],
         },
         Page {
@@ -796,7 +731,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "strip", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "pet", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "strip", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "ime", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
         );
     }
 
@@ -815,10 +750,10 @@ mod tests {
 
     #[test]
     fn panels_switch_back_on_in_their_usual_place() {
-        let cur = ["music", "clipboard"].map(String::from);
-        assert_eq!(toggle_panel(&cur, "taskmgr", true), ["music", "taskmgr", "clipboard"]);
-        assert_eq!(toggle_panel(&cur, "music", false), ["clipboard"]);
-        assert_eq!(toggle_panel(&cur, "music", true), ["music", "clipboard"]);
+        let cur = ["search", "clipboard"].map(String::from);
+        assert_eq!(toggle_panel(&cur, "tools", true), ["search", "tools", "clipboard"]);
+        assert_eq!(toggle_panel(&cur, "search", false), ["clipboard"]);
+        assert_eq!(toggle_panel(&cur, "search", true), ["search", "clipboard"]);
     }
 
     fn cards_of(title: &str) -> Vec<std::ops::Range<usize>> {
@@ -827,7 +762,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..2, 2..8, 8..12, 12..13]);
+        assert_eq!(cards_of("General"), [0..2, 2..8, 8..10, 10..11]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
         let behaviour = cards_of("Behaviour");

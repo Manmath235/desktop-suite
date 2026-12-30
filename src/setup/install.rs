@@ -15,15 +15,16 @@ use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, FOLDERID_Programs, IShell
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId, PostMessageW};
 use windows::core::{GUID, HSTRING, Interface, PCWSTR, w};
 
-use super::identity::{self, Outcome};
+use super::identity;
 use crate::events::WM_APP_QUIT;
 use crate::log;
 use crate::window::overlay::CLASS_NAME;
 
-pub const EXE: &str = "asterdock.exe";
+pub const EXE: &str = "AsterDock.exe";
 const NEW: &str = "asterdock.new";
 /// What an update took the place of.
 const OLD: &str = "asterdock.old";
+const LICENCE: &str = "LICENSE";
 const NAME: &str = "AsterDock";
 /// How Windows' list of apps knows it.
 const APPS_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AsterDock");
@@ -166,7 +167,7 @@ pub fn become_app(exe: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, String> {
+pub fn install(dir: &Path, dock: bool) -> Result<(), String> {
     let program = this_as(true)?;
     let unfit = |e: io::Error| trf("It couldn't be put in that folder: {}", &[&e]);
     stage(&program, dir).map_err(unfit)?;
@@ -184,9 +185,37 @@ pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, Strin
     if let Err(e) = shortcut(dir) {
         log::debug(&format!("setup: no shortcut: {e}"));
     }
-    let known = notifications.then(|| identity::register(dir, true));
+    // Without them it runs all the same, as it comes.
+    if let Err(e) = first_files(dir, dock) {
+        log::debug(&format!("setup: no first settings: {e}"));
+    }
     start(dir)?;
-    Ok(known)
+    let old = dir.join(OLD);
+    if old.exists() {
+        // Its watchdog can take a moment to end.
+        let _ = patiently(|| std::fs::remove_file(&old));
+    }
+    Ok(())
+}
+
+fn settings_in(dir: &Path) -> PathBuf {
+    dir.join("data").join("config.toml")
+}
+
+pub fn has_settings(dir: &Path) -> bool {
+    settings_in(dir).exists()
+}
+
+/// The licence, and the settings to begin with: `dock` in the place of the
+/// taskbar, or only the island. Settings that are there stay.
+fn first_files(dir: &Path, dock: bool) -> io::Result<()> {
+    std::fs::write(dir.join(LICENCE), include_str!("../../LICENSE"))?;
+    if has_settings(dir) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dir.join("data"))?;
+    let text = if dock { include_str!("../../installer/dock.toml") } else { include_str!("../../portable/data/config.toml") };
+    std::fs::write(settings_in(dir), text)
 }
 
 /// Takes the place of the app in `dir` and starts it. If that can't be done,
@@ -294,6 +323,7 @@ pub fn uninstall(dir: &Path, data: bool) -> Result<(), String> {
     if let Err(e) = crate::autostart::remove() {
         log::debug(&format!("setup: {e}"));
     }
+    crate::robot::hook::remove();
     if let Some(link) = shortcut_file() {
         let _ = std::fs::remove_file(link);
     }
@@ -310,7 +340,7 @@ fn free(exe: &Path) -> io::Result<()> {
 /// Only what is ours; the folder too, if nothing else is in it.
 fn remove_files(dir: &Path, data: bool) -> io::Result<()> {
     patiently(|| std::fs::remove_file(dir.join(EXE)))?;
-    for left in [OLD, NEW] {
+    for left in [OLD, NEW, LICENCE] {
         let _ = std::fs::remove_file(dir.join(left));
     }
     let kept = dir.join("data");
@@ -381,6 +411,23 @@ mod tests {
         patiently(|| if d.join(OLD).exists() { Err(io::ErrorKind::ResourceBusy.into()) } else { Ok(()) }).unwrap();
         assert!(!d.join(NEW).exists());
         let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn a_first_install_has_the_dock_only_if_wanted_and_settings_stay() {
+        for dock in [true, false] {
+            let d = folder(if dock { "dock" } else { "island" });
+            assert!(!has_settings(&d));
+            first_files(&d, dock).unwrap();
+            let text = || std::fs::read_to_string(settings_in(&d)).unwrap();
+            let cfg = crate::config::parse(&text()).unwrap();
+            assert_eq!((cfg.taskbar.enabled, cfg.robot.enabled, cfg.robot.answers), (dock, true, false));
+            assert!(std::fs::read_to_string(d.join(LICENCE)).unwrap().contains("Rover1218"));
+            std::fs::write(settings_in(&d), "mine").unwrap();
+            first_files(&d, !dock).unwrap();
+            assert_eq!(text(), "mine");
+            let _ = std::fs::remove_dir_all(&d);
+        }
     }
 
     #[test]

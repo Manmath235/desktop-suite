@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, GUID, HSTRING, w};
 
 use crate::i18n::trf;
-use crate::taskmgr::sys::ProcReader;
+use crate::sys::ProcReader;
 
 pub const VK_LWIN: u16 = 0x5B;
 pub const KEYS_CAST: &[u16] = &[VK_LWIN, b'K' as u16];
@@ -146,7 +146,7 @@ pub fn set_energy_saver(on: bool) -> Result<(), String> {
 }
 
 fn pids_of(exe: &str, procs: &mut ProcReader) -> Vec<u32> {
-    procs.read().into_iter().filter(|p| p.image.eq_ignore_ascii_case(exe)).map(|p| p.id.pid).collect()
+    procs.read().into_iter().filter(|p| p.image.eq_ignore_ascii_case(exe)).map(|p| p.pid).collect()
 }
 
 pub fn live_captions(procs: &mut ProcReader) -> bool {

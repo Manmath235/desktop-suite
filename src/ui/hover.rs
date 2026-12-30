@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn a_button_under_the_pointer_lights_up_and_empty_space_does_not() {
-        let hits = [region(10.0, 10.0, 40.0, 30.0, Action::ToggleMute, false)];
+        let hits = [region(10.0, 10.0, 40.0, 30.0, Action::AiAdd, false)];
         assert_eq!(target(&hits, &[], AREA, 20.0, 20.0), Some((hits[0].rect, RADIUS)));
         assert_eq!(target(&hits, &[], AREA, 200.0, 200.0), None);
     }
@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn the_topmost_region_wins() {
         let hits = [
-            region(0.0, 0.0, 200.0, 40.0, Action::ToggleMute, false),
+            region(0.0, 0.0, 200.0, 40.0, Action::AiAdd, false),
             region(10.0, 5.0, 30.0, 30.0, Action::Update, false),
         ];
         assert_eq!(target(&hits, &[], AREA, 20.0, 20.0), Some((hits[1].rect, RADIUS)));
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn seek_bars_and_sliders_never_light_up_but_drag_out_rows_do() {
-        let bar = [region(10.0, 10.0, 200.0, 12.0, Action::VolumeBar, true)];
+        let bar = [region(10.0, 10.0, 200.0, 12.0, Action::Ctl(crate::controls::panel::CtlAction::Slider(crate::controls::panel::Slider::Volume)), true)];
         assert_eq!(target(&bar, &[], AREA, 20.0, 15.0), None);
         let row = [region(10.0, 10.0, 200.0, 40.0, Action::Shelf(crate::shelf::panel::ShelfAction::All), true)];
         assert!(target(&row, &[], AREA, 20.0, 20.0).is_some());
@@ -149,13 +149,13 @@ mod tests {
 
     #[test]
     fn huge_regions_stay_plain() {
-        let hits = [region(0.0, 0.0, 500.0, 250.0, Action::ToggleMute, false)];
+        let hits = [region(0.0, 0.0, 500.0, 250.0, Action::AiAdd, false)];
         assert_eq!(target(&hits, &[], AREA, 20.0, 20.0), None);
     }
 
     #[test]
     fn the_light_takes_the_shape_of_the_button_not_of_its_click_area() {
-        let hits = [region(100.0, 0.0, 62.0, 30.0, Action::ToggleMute, false)];
+        let hits = [region(100.0, 0.0, 62.0, 30.0, Action::AiAdd, false)];
         let pill = Shape { rect: RectF { x: 100.0, y: 4.0, w: 60.0, h: 22.0 }, radius: 11.0, meant: false };
         let dot = Shape { rect: RectF { x: 150.0, y: 6.0, w: 4.0, h: 4.0 }, radius: 2.0, meant: false };
         assert_eq!(target(&hits, &[pill, dot], AREA, 101.0, 1.0), Some((pill.rect, 11.0)));
@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn a_place_named_for_the_light_wins_over_what_is_drawn() {
-        let hits = [region(0.0, 0.0, 100.0, 40.0, Action::ToggleMute, false)];
+        let hits = [region(0.0, 0.0, 100.0, 40.0, Action::AiAdd, false)];
         let drawn = Shape { rect: hits[0].rect, radius: 4.0, meant: false };
         let named = Shape { rect: RectF { x: 38.0, y: 8.0, w: 24.0, h: 24.0 }, radius: 12.0, meant: true };
         assert_eq!(target(&hits, &[drawn, named], AREA, 5.0, 5.0), Some((named.rect, 12.0)));
@@ -176,7 +176,7 @@ mod tests {
     fn it_changes_only_when_the_lit_place_does() {
         let mut h = Hover::default();
         h.set_area(AREA);
-        let hits = [region(10.0, 10.0, 40.0, 30.0, Action::ToggleMute, false)];
+        let hits = [region(10.0, 10.0, 40.0, 30.0, Action::AiAdd, false)];
         h.set_pointer(Some((20.0, 20.0)));
         assert!(h.sync(&hits));
         assert!(!h.sync(&hits));

@@ -1,30 +1,26 @@
-//! Settings' app pickers (#27): which assistants the AI tab shows, adding
-//! the user's own, and the music player the island follows.
+//! Settings' app pickers (#27): what the Tools tab shows, adding the user's
+//! own.
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-
 use super::widgets::{self, INSET, Pointer, faint};
-use crate::ai::{self, LINKS};
 use crate::config::{AiApp, Config};
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::layout::RectF;
-use crate::log;
+use crate::tools::{self, LINKS};
 use crate::ui::painter::{Painter, TextStyle};
 
 /// What a press does here.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AppsHit {
-    /// A built-in assistant shown (true) or hidden.
+    /// A built-in one shown (true) or hidden.
     Show(&'static str, bool),
-    /// Takes the user's own assistant number `n` away.
+    /// Takes the user's own number `n` away.
     Remove(usize),
     Add(AiApp),
+    /// Shows all the apps on this PC, not only the first rows.
+    All,
     Paste,
-    /// The player to follow; "" = the one playing.
-    Player(String),
 }
 
 /// From the row's top to the first chip; chips' least width, height and gap.
@@ -57,25 +53,25 @@ fn note(p: &mut Painter, r: RectF, y: f32, words: &str) {
     p.text(words, RectF { x: r.x + INSET, y, w: r.w - 2.0 * INSET, h: LINE_H }, &st);
 }
 
-// --- Which assistants the AI tab shows ---------------------------------
+// --- What the Tools tab shows -------------------------------------------
 
-pub fn assistants_height(cfg: &Config, w: f32) -> f32 {
+pub fn shown_height(cfg: &Config, w: f32) -> f32 {
     TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + BOTTOM
 }
 
 /// The built-in ones lit when shown, then the user's own with ×.
-pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits: &mut Vec<(RectF, AppsHit)>) {
+pub fn draw_shown(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
-    for (i, entry) in ai::ordered_entries(&cfg.ai).into_iter().enumerate() {
+    for (i, entry) in tools::ordered_entries(&cfg.ai).into_iter().enumerate() {
         let chip = chip_at(r, top, i);
         match entry {
-            ai::Entry::BuiltIn(link) => {
-                let shown = !ai::is_hidden(&cfg.ai, link.id);
+            tools::Entry::BuiltIn(link) => {
+                let shown = !tools::is_hidden(&cfg.ai, link.id);
                 widgets::chip(p, ptr, chip, link.name, None, shown);
                 hits.push((chip, AppsHit::Show(link.id, !shown)));
             }
-            ai::Entry::Own(j, app) => {
-                let kind = if ai::is_site(&app.target) { tr("Website") } else { tr("App") };
+            tools::Entry::Own(j, app) => {
+                let kind = if tools::is_site(&app.target) { tr("Website") } else { tr("App") };
                 widgets::own_chip(p, ptr, chip, &app.name, Some(kind));
                 let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
                 widgets::cross(p, ptr, x, 9.0);
@@ -85,95 +81,74 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, h
     }
 }
 
-/// `ai.hidden` after showing or hiding `id`; the last tile shown stays.
-pub fn hidden_after(cfg: &Config, id: &str, show: bool) -> Option<Vec<String>> {
-    let list: Vec<String> = if show {
-        cfg.ai.hidden.iter().filter(|h| *h != id).cloned().collect()
-    } else {
-        cfg.ai.hidden.iter().cloned().chain([id.to_string()]).collect()
-    };
-    let left = crate::config::AiCfg { hidden: list.clone(), apps: cfg.ai.apps.clone(), ..Default::default() };
-    (show || !ai::tiles(&left).is_empty()).then_some(list)
-}
-
 // --- Adding one's own ---------------------------------------------------
 
-/// The apps Windows lists (name, AppUserModelID), once read.
-static APPS: Mutex<Option<Vec<(String, String)>>> = Mutex::new(None);
-static LOOKING: AtomicBool = AtomicBool::new(false);
+/// So many rows of apps show at first, the likely ones among them.
+const ROWS: usize = 4;
+static ALL: AtomicBool = AtomicBool::new(false);
 
-/// Reads the apps on this PC again, on a thread of its own.
+/// The page opens: reads the apps on this PC again.
 pub fn look_again() {
-    if LOOKING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    if let Ok(mut a) = APPS.lock() {
-        *a = None;
-    }
-    let spawned = std::thread::Builder::new().name("settings-apps".into()).spawn(|| {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        }
-        let list = crate::search::shell::app_list();
-        if let Ok(mut a) = APPS.lock() {
-            *a = Some(list);
-        }
-        LOOKING.store(false, Ordering::SeqCst);
-    });
-    if let Err(e) = spawned {
-        log::debug(&format!("settings apps: {e}"));
-        LOOKING.store(false, Ordering::SeqCst);
-    }
+    ALL.store(false, Ordering::Relaxed);
+    tools::look_ahead(|| {});
 }
 
-/// Whether the apps are still being read.
-pub fn looking() -> bool {
-    LOOKING.load(Ordering::SeqCst)
+pub fn show_all() {
+    ALL.store(true, Ordering::Relaxed);
 }
 
-/// The assistants on this PC not added yet; None while still looking.
-fn found(cfg: &Config) -> Option<Vec<AiApp>> {
-    APPS.lock().ok()?.as_ref().map(|list| ai::found(list, &cfg.ai))
-}
-
-/// What shows in the found part: the apps, or a line saying why none.
+/// What shows in the found part: the apps and how many more there are, or a
+/// line saying why none.
 enum Found {
-    Apps(Vec<AiApp>),
+    Apps(Vec<AiApp>, usize),
     Words(&'static str),
 }
 
-fn found_part(cfg: &Config) -> Found {
-    if !ai::has_room(&cfg.ai) {
-        return Found::Words(k!("The AI tab is full: hide one to add another."));
+fn first_rows(mut list: Vec<AiApp>, all: bool, w: f32) -> Found {
+    let most = if all { list.len() } else { ROWS * in_row(w) };
+    let more = list.len().saturating_sub(most);
+    list.truncate(most);
+    Found::Apps(list, more)
+}
+
+fn found_part(cfg: &Config, w: f32) -> Found {
+    if !tools::has_room(&cfg.ai) {
+        return Found::Words(k!("The Tools tab is full: hide one to add another."));
     }
-    match found(cfg) {
-        None => Found::Words(k!("Looking for apps on this PC\u{2026}")),
-        Some(list) if list.is_empty() => Found::Words(k!("No AI apps found on this PC.")),
-        Some(list) => Found::Apps(list),
+    match tools::to_add(&cfg.ai) {
+        None if tools::looking() => Found::Words(k!("Looking for apps on this PC\u{2026}")),
+        None => Found::Words(k!("No apps found on this PC.")),
+        Some(list) if list.is_empty() => Found::Words(k!("No apps found on this PC.")),
+        Some(list) => first_rows(list, ALL.load(Ordering::Relaxed), w),
     }
 }
 
 pub fn add_height(cfg: &Config, w: f32) -> f32 {
-    let part = match found_part(cfg) {
-        Found::Apps(list) => grid_h(list.len(), w),
+    let part = match found_part(cfg, w) {
+        Found::Apps(list, more) => grid_h(list.len(), w) + if more > 0 { GAP + BUTTON_H } else { 0.0 },
         Found::Words(_) => LINE_H,
     };
     TOP + part + GAP + LINE_H + 8.0 + BUTTON_H + BOTTOM
 }
 
-/// The assistants found on this PC, then Paste link; `said` is what the
-/// last paste found wrong.
+/// The apps found on this PC, then Paste link; `said` is what the last
+/// paste found wrong.
 pub fn draw_add(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
     let mut y = top;
-    match found_part(cfg) {
-        Found::Apps(list) => {
+    match found_part(cfg, r.w) {
+        Found::Apps(list, more) => {
             for (i, a) in list.iter().enumerate() {
                 let chip = chip_at(r, top, i);
                 widgets::chip(p, ptr, chip, &a.name, Some(tr("Click to add")), false);
                 hits.push((chip, AppsHit::Add(a.clone())));
             }
             y += grid_h(list.len(), r.w);
+            if more > 0 {
+                y += GAP;
+                hits.push((widgets::button(p, ptr, r.x + INSET, y, &trf("Show {} more", &[&more])), AppsHit::All));
+                y += BUTTON_H;
+            }
         }
         Found::Words(w) => {
             note(p, r, y, tr(w));
@@ -183,7 +158,7 @@ pub fn draw_add(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Op
     y += GAP;
     note(p, r, y, tr("Or copy a website's link or a program's path, then press Paste link."));
     y += LINE_H + 8.0;
-    if ai::has_room(&cfg.ai) {
+    if tools::has_room(&cfg.ai) {
         let b = widgets::button(p, ptr, r.x + INSET, y, tr("Paste link"));
         hits.push((b, AppsHit::Paste));
         if let Some(said) = said {
@@ -197,42 +172,7 @@ pub fn draw_add(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Op
 /// the tab is full.
 pub fn apps_after_adding(cfg: &Config, new: AiApp) -> Option<Vec<AiApp>> {
     let there = cfg.ai.apps.iter().any(|a| a.target.eq_ignore_ascii_case(&new.target));
-    (!there && ai::has_room(&cfg.ai) && ai::opens(&new.target)).then(|| cfg.ai.apps.iter().cloned().chain([new]).collect())
-}
-
-// --- The music player to follow -----------------------------------------
-
-/// The players to pick from: those seen with music, and the chosen one.
-fn players(cfg: &Config) -> Vec<String> {
-    let mut list = crate::music::session::players_seen();
-    let chosen = &cfg.music.player;
-    if !chosen.is_empty() && !list.iter().any(|p| p.eq_ignore_ascii_case(chosen)) {
-        list.push(chosen.clone());
-    }
-    list
-}
-
-pub fn player_height(cfg: &Config, w: f32) -> f32 {
-    let n = players(cfg).len();
-    TOP + grid_h(n + 1, w) + if n == 0 { GAP + LINE_H } else { 0.0 } + BOTTOM
-}
-
-pub fn draw_player(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits: &mut Vec<(RectF, AppsHit)>) {
-    let top = r.y + TOP;
-    let chosen = &cfg.music.player;
-    let auto = chip_at(r, top, 0);
-    widgets::chip(p, ptr, auto, tr("Automatic"), Some(tr("The one playing")), chosen.is_empty());
-    hits.push((auto, AppsHit::Player(String::new())));
-    let list = players(cfg);
-    for (i, id) in list.iter().enumerate() {
-        let chip = chip_at(r, top, i + 1);
-        let name = crate::music::panel::app_name(id);
-        widgets::chip(p, ptr, chip, &name, None, id.eq_ignore_ascii_case(chosen));
-        hits.push((chip, AppsHit::Player(id.clone())));
-    }
-    if list.is_empty() {
-        note(p, r, top + CHIP_H + GAP, tr("Apps show up here once they play something."));
-    }
+    (!there && tools::has_room(&cfg.ai) && tools::opens(&new.target)).then(|| cfg.ai.apps.iter().cloned().chain([new]).collect())
 }
 
 #[cfg(test)]
@@ -240,29 +180,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn hiding_and_showing_an_assistant_writes_the_list_once_each() {
-        let mut cfg = Config::default();
-        let hidden = hidden_after(&cfg, "claude", false).expect("hidden");
-        assert_eq!(hidden, vec!["claude".to_string()]);
-        cfg.ai.hidden = hidden;
-        assert_eq!(hidden_after(&cfg, "claude", true), Some(vec![]));
+    fn the_first_rows_show_and_the_button_says_how_many_more() {
+        let list: Vec<AiApp> = (0..40).map(|i| AiApp { name: format!("A{i}"), target: String::new() }).collect();
+        let shown = |all| match first_rows(list.clone(), all, 600.0) {
+            Found::Apps(l, more) => (l.len(), more),
+            Found::Words(_) => (0, 0),
+        };
+        let first = ROWS * in_row(600.0);
+        assert_eq!(shown(false), (first, 40 - first));
+        assert_eq!(shown(true), (40, 0));
     }
 
     #[test]
-    fn the_last_assistant_shown_stays() {
-        let mut cfg = Config::default();
-        cfg.ai.hidden = LINKS.iter().skip(1).map(|l| l.id.to_string()).collect();
-        assert_eq!(hidden_after(&cfg, LINKS[0].id, false), None);
-    }
-
-    #[test]
-    fn an_assistant_is_added_once_and_only_while_there_is_room() {
+    fn an_app_is_added_once_and_only_while_there_is_room() {
         let mut cfg = Config::default();
         let jan = AiApp { name: "Jan".into(), target: r"shell:AppsFolder\Jan.ai!App".into() };
         let list = apps_after_adding(&cfg, jan.clone()).expect("added");
         cfg.ai.apps = list;
         assert_eq!(apps_after_adding(&cfg, jan), None, "already there");
-        cfg.ai.apps = (0..ai::MAX_TILES).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
+        cfg.ai.apps = (0..tools::MAX_TILES).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
         assert_eq!(apps_after_adding(&cfg, AiApp { name: "X".into(), target: "https://x.example.com/".into() }), None, "full");
         assert_eq!(apps_after_adding(&Config::default(), AiApp { name: "X".into(), target: "cmd /c x".into() }), None, "not openable");
     }
@@ -275,8 +211,8 @@ mod tests {
             assert!(c.x >= INSET - 0.01 && c.x + c.w <= r.w - INSET + 0.01);
         }
         let mut cfg = Config::default();
-        let before = assistants_height(&cfg, r.w);
+        let before = shown_height(&cfg, r.w);
         cfg.ai.apps = (0..4).map(|i| AiApp { name: format!("S{i}"), target: format!("https://s{i}.example.com/") }).collect();
-        assert!(assistants_height(&cfg, r.w) > before);
+        assert!(shown_height(&cfg, r.w) > before);
     }
 }

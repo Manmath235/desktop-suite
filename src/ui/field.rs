@@ -102,6 +102,12 @@ impl Field {
         self.keys.active()
     }
 
+    /// Suggests `text`: the first key typed replaces it.
+    pub fn suggest(&mut self, text: &str) {
+        self.text = text.chars().take(self.most).collect();
+        self.selected = !self.text.is_empty();
+    }
+
     pub fn focus(&mut self, hwnd: HWND) {
         self.keys.focus(hwnd);
     }

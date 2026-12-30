@@ -1,5 +1,5 @@
-# Installs both without a window, starts them, installs over them while they
-# run, force stops and starts them again, and removes them. For a test PC or
+# Installs it without a window, starts it, installs over it while it runs,
+# force stops and starts it again, and removes it. For a test PC or
 # CI only: it ends a running AsterDock.
 $ErrorActionPreference = 'Stop'
 if (-not $env:CI) { throw 'For CI only.' }
@@ -15,8 +15,7 @@ function Invoke-Quietly([string]$File, [string[]]$More) {
   if ($p.ExitCode -ne 0) { throw "$File ended with $($p.ExitCode)" }
 }
 $all = @(
-  @{ Setup = 'AsterDock-Complete-Setup.exe'; Dir = 'AsterDock'; Exe = 'AsterDock'; Class = 'AsterDockOverlay'; Link = 'AsterDock' },
-  @{ Setup = 'Santa-Pet-Setup.exe'; Dir = 'SantaPet'; Exe = 'SantaPet'; Class = 'SantaPetHost'; Link = 'Santa Pet' }
+  @{ Setup = 'AsterDock-Complete-Setup.exe'; Dir = 'AsterDock'; Exe = 'AsterDock'; Class = 'AsterDockOverlay'; Link = 'AsterDock' }
 )
 foreach ($a in $all) {
   $setup = Join-Path $PWD "dist/installers/$($a.Setup)"
@@ -37,7 +36,6 @@ foreach ($a in $all) {
   Wait-For $there "$($a.Exe) starts again"
   Start-Sleep 3
   if (& $gone) { throw "$($a.Exe) didn't stay" }
-  if ($a.Exe -eq 'SantaPet') { Wait-For { [Win]::FindWindow('DesktopPet', [IntPtr]::Zero) -ne [IntPtr]::Zero } 'Santa is there' }
   Add-Content (Join-Path $dir 'data\config.toml') '# kept'
   Invoke-Quietly $setup
   Wait-For $gone 'installing over it ends it'
