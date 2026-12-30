@@ -479,6 +479,8 @@ Unpin from taskbar	작업 표시줄에서 제거
 Unread badges	읽지 않음 배지
 Until {}	{}까지
 Untitled window	제목 없는 창
+Alt+Tab wheel	Alt+Tab 휠
+Your open windows in a circle: hold Alt, press Tab, let go to switch	열린 창을 원형으로 표시, Alt를 누른 채 Tab을 누르고 놓으면 전환
 Up to 8 calendars can be followed.	캘린더는 최대 8개까지 추가할 수 있습니다.
 Update	업데이트
 Update ready	업데이트 준비됨

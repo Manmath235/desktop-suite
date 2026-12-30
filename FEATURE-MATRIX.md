@@ -88,6 +88,7 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Requirement | Status | Where / gap |
 |---|---|---|
 | Window overview with live previews | Missing | |
+| Alt+Tab as a wheel of open apps | Requires testing | `src/switcher`; Settings > Taskbar, off by default |
 | Left, right, centre, fill | Partially implemented | WPF only |
 | Virtual desktops: switch, add | Missing | |
 

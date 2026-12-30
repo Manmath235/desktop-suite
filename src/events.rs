@@ -43,6 +43,9 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 pub const WM_APP_FRAME: u32 = WM_APP + 15;
 /// Drawing failed because the graphics device is gone (#189).
 pub const WM_APP_GPU_LOST: u32 = WM_APP + 16;
+/// The Alt+Tab wheel (`switcher`): wParam is a `Signal`, lParam the pointer's
+/// place for those of the mouse.
+pub const WM_APP_WHEEL: u32 = WM_APP + 17;
 
 #[derive(Debug)]
 pub enum AppEvent {

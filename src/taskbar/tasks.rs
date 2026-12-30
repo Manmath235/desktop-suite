@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 pub const KEEP_PLACE: Duration = Duration::from_secs(5);
 
 /// Classes that never get a button: Windows' shell and our own windows.
-pub const IGNORED_CLASSES: [&str; 11] = [
+pub const IGNORED_CLASSES: [&str; 12] = [
     "Shell_TrayWnd",
     "Shell_SecondaryTrayWnd",
     "Progman",
@@ -26,6 +26,7 @@ pub const IGNORED_CLASSES: [&str; 11] = [
     "AsterDockFlyout",
     "AsterDockTip",
     "AsterDockPeek",
+    "AsterDockWheel",
     "AsterDockOverlay",
 ];
 

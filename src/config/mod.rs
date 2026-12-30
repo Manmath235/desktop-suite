@@ -906,6 +906,13 @@ impl Default for PreviewCfg {
     }
 }
 
+/// Alt+Tab as a wheel. It takes a key of Windows' own: off until asked for.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SwitcherCfg {
+    pub enabled: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SearchCfg {
@@ -960,6 +967,7 @@ pub struct Config {
     pub widgets: WidgetsCfg,
     pub search: SearchCfg,
     pub preview: PreviewCfg,
+    pub switcher: SwitcherCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
     pub topbar: TopbarCfg,
@@ -987,6 +995,7 @@ impl Default for Config {
             widgets: WidgetsCfg::default(),
             search: SearchCfg::default(),
             preview: PreviewCfg::default(),
+            switcher: SwitcherCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
             topbar: TopbarCfg::default(),

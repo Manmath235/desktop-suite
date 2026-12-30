@@ -527,6 +527,8 @@ Unpin from taskbar	בטל הצמדה משורת המשימות
 Unread badges	סימוני הודעות שלא נקראו
 Until {}	עד {}
 Untitled window	חלון ללא כותרת
+Alt+Tab wheel	גלגל Alt+Tab
+Your open windows in a circle: hold Alt, press Tab, let go to switch	החלונות הפתוחים במעגל: החזק את Alt, לחץ על Tab ושחרר כדי לעבור
 Up to 8 calendars can be followed.	ניתן לעקוב אחר עד 8 לוחות שנה.
 Update	עדכן
 Update ready	העדכון מוכן

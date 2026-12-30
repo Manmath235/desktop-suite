@@ -16,7 +16,7 @@ pub mod net;
 mod ontop;
 pub mod badges;
 pub mod bar;
-mod buttons;
+pub mod buttons;
 pub mod clock;
 mod drag;
 pub mod drop;

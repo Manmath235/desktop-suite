@@ -479,6 +479,8 @@ Unpin from taskbar	Открепить от панели задач
 Unread badges	Значки непрочитанного
 Until {}	До {}
 Untitled window	Окно без названия
+Alt+Tab wheel	Колесо Alt+Tab
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Открытые окна по кругу: удерживайте Alt, нажмите Tab, отпустите для переключения
 Up to 8 calendars can be followed.	Можно подписаться не более чем на 8 календарей.
 Update	Обновить
 Update ready	Обновление готово

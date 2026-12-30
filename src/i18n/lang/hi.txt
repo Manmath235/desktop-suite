@@ -479,6 +479,8 @@ Unpin from taskbar	टास्कबार से अनपिन करें
 Unread badges	अपठित बैज
 Until {}	{} तक
 Untitled window	बिना शीर्षक की विंडो
+Alt+Tab wheel	Alt+Tab व्हील
+Your open windows in a circle: hold Alt, press Tab, let go to switch	आपकी खुली विंडो एक घेरे में: Alt दबाए रखें, Tab दबाएँ, बदलने के लिए छोड़ें
 Up to 8 calendars can be followed.	अधिकतम 8 कैलेंडर फ़ॉलो किए जा सकते हैं।
 Update	अपडेट
 Update ready	अपडेट तैयार है

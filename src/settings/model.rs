@@ -499,6 +499,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Size"), k!("How thick the dock is"), slider("taskbar", "height", 32.0, 72.0, 2.0, "", |c| c.taskbar.height_dip())),
                 row(k!("Icon size"), k!("How large the app icons are"), slider("taskbar", "icons", 100.0, 150.0, 10.0, "%", |c| c.taskbar.icons.clamp(100.0, 150.0))),
                 row(k!("Gap from edge"), k!("Space between an island dock and the screen edge"), slider("taskbar", "gap", 0.0, 24.0, 1.0, "", |c| c.taskbar.gap.clamp(0.0, 24.0))),
+                row(k!("Alt+Tab wheel"), k!("Your open windows in a circle: hold Alt, press Tab, let go to switch"), toggle("switcher", "enabled", |c| c.switcher.enabled)).apart(),
             ],
         },
         Page {

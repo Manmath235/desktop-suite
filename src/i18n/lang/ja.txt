@@ -479,6 +479,8 @@ Unpin from taskbar	タスクバーからピン留めを外す
 Unread badges	未読バッジ
 Until {}	{} まで
 Untitled window	無題のウィンドウ
+Alt+Tab wheel	Alt+Tab ホイール
+Your open windows in a circle: hold Alt, press Tab, let go to switch	開いているウィンドウを円形に表示。Alt を押したまま Tab、離すと切り替え
 Up to 8 calendars can be followed.	フォローできるカレンダーは最大 8 個です。
 Update	更新
 Update ready	更新の準備ができました

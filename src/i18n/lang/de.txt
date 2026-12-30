@@ -479,6 +479,8 @@ Unpin from taskbar	Von Taskleiste lösen
 Unread badges	Ungelesen-Zähler
 Until {}	Bis {}
 Untitled window	Fenster ohne Titel
+Alt+Tab wheel	Alt+Tab-Rad
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Die offenen Fenster im Kreis: Alt halten, Tab drücken, zum Wechseln loslassen
 Up to 8 calendars can be followed.	Bis zu 8 Kalender können abonniert werden.
 Update	Update
 Update ready	Update bereit

@@ -257,6 +257,40 @@ fn uses_window_icon(program_has_icon: bool, named: bool, custom: bool) -> bool {
     !program_has_icon || (custom && !named)
 }
 
+/// The window, when it names its own app id: its icon, name and command come
+/// with one.
+fn own_relaunch(w: &TaskWindow) -> Option<isize> {
+    w.aumid.as_ref().filter(|a| !a.is_empty()).map(|_| w.hwnd)
+}
+
+/// Where the icon of `w`'s app can come from, best first. `pin`: it is under
+/// a pin, and what that one opens.
+pub fn icon_sources(w: &TaskWindow, pin: Option<Option<String>>) -> Vec<String> {
+    let own = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let pinned = pin.is_some();
+    let pin = pin.flatten();
+    if winwatch::is_this_program(w.hwnd) {
+        // By its process: started by another spelling of its path, our
+        // own program looked like someone else's. The window's icon is
+        // there for when none of the others can be read (#261).
+        let mut v = icon_order(pin, Some(pins::entry_for_window(w)), &own, &own, None, None);
+        v.push(icons::window_source(w.hwnd));
+        return v;
+    }
+    let has_icon = icons::has_icon(&w.exe);
+    let named = w.aumid.as_deref().is_some_and(|id| !tasks::is_web_app(id));
+    let custom = if has_icon && !named { icons::custom_window_icon(w.hwnd, &w.exe) } else { None };
+    let window = (!has_icon).then(|| icons::window_source(w.hwnd));
+    let custom = custom.filter(|_| uses_window_icon(has_icon, named, true)).map(|icon| icons::custom_source(w.hwnd, icon));
+    let mut v = icon_order(pin, Some(pins::entry_for_window(w)), &w.exe, &own, window, custom);
+    // As on Windows: the icon the window asks for (a browser
+    // profile's, with its picture), unless it's under a pin.
+    if let Some(icon) = own_relaunch(w).filter(|_| !pinned).and_then(relaunch::icon) {
+        v.insert(0, icon);
+    }
+    v
+}
+
 /// What opens a running window's app: a packaged app or a browser's web app
 /// (#54) by its id, else its program.
 fn window_launch(w: &TaskWindow) -> Option<String> {
@@ -458,30 +492,8 @@ impl Host {
 
     /// Where an app's icon can come from, best first.
     fn icon_sources(&self, g: &Group) -> Vec<String> {
-        let own = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
         match self.first_window(g) {
-            Some(w) if winwatch::is_this_program(w.hwnd) => {
-                // By its process: started by another spelling of its path, our
-                // own program looked like someone else's. The window's icon is
-                // there for when none of the others can be read (#261).
-                let mut v = icon_order(self.pin_entry(g), Some(pins::entry_for_window(w)), &own, &own, None, None);
-                v.push(icons::window_source(w.hwnd));
-                v
-            }
-            Some(w) => {
-                let has_icon = icons::has_icon(&w.exe);
-                let named = w.aumid.as_deref().is_some_and(|id| !tasks::is_web_app(id));
-                let custom = if has_icon && !named { icons::custom_window_icon(w.hwnd, &w.exe) } else { None };
-                let window = (!has_icon).then(|| icons::window_source(w.hwnd));
-                let custom = custom.filter(|_| uses_window_icon(has_icon, named, true)).map(|icon| icons::custom_source(w.hwnd, icon));
-                let mut v = icon_order(self.pin_entry(g), Some(pins::entry_for_window(w)), &w.exe, &own, window, custom);
-                // As on Windows: the icon the window asks for (a browser
-                // profile's, with its picture), unless it's under a pin.
-                if let Some(icon) = self.own_relaunch(g).and_then(relaunch::icon) {
-                    v.insert(0, icon);
-                }
-                v
-            }
+            Some(w) => icon_sources(w, g.pin.map(|_| self.pin_entry(g))),
             None => self.pin_entry(g).into_iter().collect(),
         }
     }
@@ -490,8 +502,7 @@ impl Host {
     /// Windows' taskbar: an unpinned app's first window, when it names its
     /// own app id (they come with one).
     fn own_relaunch(&self, g: &Group) -> Option<isize> {
-        let w = self.first_window(g).filter(|_| g.pin.is_none())?;
-        w.aumid.as_ref().filter(|a| !a.is_empty()).map(|_| w.hwnd)
+        self.first_window(g).filter(|_| g.pin.is_none()).and_then(own_relaunch)
     }
 
     /// What opens the app (and what pinning it saves): its pin, else its

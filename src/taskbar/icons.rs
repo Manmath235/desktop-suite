@@ -681,6 +681,10 @@ impl IconCache {
         }
     }
 
+    pub fn len(&self) -> usize {
+        self.map.len()
+    }
+
     /// Forgets every icon (the device or the pins changed).
     pub fn clear(&mut self) {
         self.map.clear();

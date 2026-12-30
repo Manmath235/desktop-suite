@@ -26,6 +26,7 @@ mod shelf;
 mod setup;
 mod store;
 mod support;
+mod switcher;
 mod taskbar;
 mod popups;
 mod presence;

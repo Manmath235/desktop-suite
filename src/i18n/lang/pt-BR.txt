@@ -479,6 +479,8 @@ Unpin from taskbar	Desafixar da barra de tarefas
 Unread badges	Selos de não lidas
 Until {}	Até {}
 Untitled window	Janela sem título
+Alt+Tab wheel	Roda do Alt+Tab
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Suas janelas abertas em círculo: segure Alt, pressione Tab e solte para trocar
 Up to 8 calendars can be followed.	É possível seguir até 8 calendários.
 Update	Atualizar
 Update ready	Atualização pronta

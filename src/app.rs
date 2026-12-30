@@ -24,7 +24,7 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, ClockDate, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GPU_LOST, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GPU_LOST, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_WHEEL,
 };
 use crate::layout::{BODY_TOP, RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
@@ -39,6 +39,7 @@ use crate::presence::{HoverDwell, Presence, ToggleDecision, catch_zone, closed_c
 use crate::render::device::RenderDevice;
 use crate::render::island::{CapShape, IslandVisual};
 use crate::search::panel::SearchAction;
+use crate::switcher::{self, Switcher};
 use crate::taskbar::{self, clock};
 use crate::screenshots::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
@@ -89,6 +90,8 @@ const TIMER_ACCENT: usize = 15;
 /// The graphics device is gone: starts again once there is one (#189).
 const TIMER_GPU: usize = 17;
 const GPU_CHECK_MS: u32 = 2000;
+/// The Alt+Tab wheel comes up, and looks whether Alt is still down.
+const TIMER_WHEEL: usize = 18;
 /// The island has been closed for a while: spare memory goes back.
 const TIMER_REST: usize = 16;
 /// How long after it closes (and after the start).
@@ -223,6 +226,7 @@ pub struct App {
     refused: Refused,
     preview: Option<Preview>,
     picker: Option<Picker>,
+    switcher: Option<Switcher>,
     /// The screenshot waiting for the island to close is of the whole screen.
     shot_whole: bool,
     tray: Tray,
@@ -492,6 +496,7 @@ impl App {
             refused: Refused::default(),
             preview: None,
             picker: None,
+            switcher: None,
             shot_whole: false,
             tray,
             taskbar_created,
@@ -584,6 +589,16 @@ impl App {
             self.preview = None;
         } else if self.preview.is_none() {
             self.preview = Some(Preview::start(self.tx.clone(), TIMER_PREVIEW));
+        }
+        self.update_switcher();
+    }
+
+    /// Takes Alt+Tab for the wheel, or gives it back to Windows.
+    fn update_switcher(&mut self) {
+        if !self.cfg.current.switcher.enabled || self.paused {
+            self.switcher = None;
+        } else if self.switcher.is_none() {
+            self.switcher = Switcher::start(self.hwnd(), TIMER_WHEEL).inspect_err(|e| log::debug(e)).ok();
         }
     }
 
@@ -1720,6 +1735,7 @@ impl App {
             self.collapse();
         }
         self.apply_visibility();
+        self.update_switcher();
         self.refresh_rest();
     }
 
@@ -1775,7 +1791,7 @@ impl App {
     /// Foreground hooks run only when something depends on them.
     fn update_foreground_watch(&self) {
         let i = &self.cfg.current.island;
-        if i.hide_in_fullscreen || i.fullscreen_clock || i.dodge != Dodge::Off || taskbar::enabled() || crate::topbar::is_on() || crate::robot::is_on() {
+        if i.hide_in_fullscreen || i.fullscreen_clock || i.dodge != Dodge::Off || self.cfg.current.switcher.enabled || taskbar::enabled() || crate::topbar::is_on() || crate::robot::is_on() {
             foreground::start(self.hwnd());
         } else {
             foreground::stop();
@@ -2117,6 +2133,9 @@ impl App {
                 taskbar::on_foreground();
                 crate::topbar::on_foreground();
                 crate::robot::on_foreground();
+                if let Some(s) = &mut self.switcher {
+                    s.on_foreground();
+                }
                 Some(LRESULT(0))
             }
             WM_LBUTTONDOWN if self.size == SizeClass::Expanded && self.grab_bar(lparam) => Some(LRESULT(0)),
@@ -2247,6 +2266,15 @@ impl App {
                 taskbar::on_foreground();
                 crate::topbar::on_foreground();
                 crate::robot::on_foreground();
+                if let Some(s) = &mut self.switcher {
+                    s.on_foreground();
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_WHEEL => {
+                if let Some(s) = &mut self.switcher {
+                    s.on_timer(&self.dev, &self.text, self.cfg.current.active_theme());
+                }
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_CLIP => {
@@ -2302,6 +2330,12 @@ impl App {
             WM_APP_PICKER => {
                 if let Some(s) = picker::Signal::from_id(wparam.0) {
                     self.on_picker(s, lparam);
+                }
+                Some(LRESULT(0))
+            }
+            WM_APP_WHEEL => {
+                if let (Some(w), Some(s)) = (&mut self.switcher, switcher::Signal::from_id(wparam.0)) {
+                    w.on_signal(s, lparam, &self.dev, &self.text, self.cfg.current.active_theme());
                 }
                 Some(LRESULT(0))
             }
@@ -2614,6 +2648,9 @@ impl App {
             }
             WM_DISPLAYCHANGE | WM_DPICHANGED => {
                 self.picker = None;
+                if let Some(s) = &mut self.switcher {
+                    s.cancel();
+                }
                 self.refresh_monitor();
                 self.on_foreground();
                 taskbar::on_displays_changed();

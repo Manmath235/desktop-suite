@@ -502,6 +502,8 @@ Unpin from taskbar	Görev çubuğundan sabitlemeyi kaldır
 Unread badges	Okunmamış rozetleri
 Until {}	{} saatine kadar
 Untitled window	Adsız pencere
+Alt+Tab wheel	Alt+Tab çarkı
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Açık pencereleriniz bir çemberde: Alt'ı basılı tutun, Tab'a basın, geçmek için bırakın
 Up to 8 calendars can be followed.	En fazla 8 takvim izlenebilir.
 Update	Güncelle
 Update ready	Güncelleme hazır

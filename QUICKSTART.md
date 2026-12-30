@@ -36,6 +36,7 @@ Copy the resulting target\x86_64-pc-windows-msvc\release\asterdock.exe into a ne
 - The selected Midnight Glass preset includes Search, Tools, Coding activity, Calendar, To-do, Notifications, Clipboard, Screenshots, Shelf, Widgets and Controls. Settings > Tabs turns any of them off.
 - The setup asks whether the dock takes the place of the Windows taskbar; Settings > Taskbar changes it later. A portable build leaves the taskbar as it is until you turn the dock on there. Restore via the island's right-click menu or quit AsterDock.
 - Search: Ctrl+Alt+Space. It starts when you sign in; Settings > General turns that off. The screenshot key, clipboard recording and file preview are off in the bundled preset and can be selected in Settings.
+- Settings > Taskbar > Alt+Tab wheel shows your open windows in a circle instead of Windows' own Alt+Tab. It is off until you turn it on.
 
 ## Optional: connect your coding agents
 

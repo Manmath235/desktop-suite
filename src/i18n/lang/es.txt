@@ -479,6 +479,8 @@ Unpin from taskbar	Desanclar de la barra de tareas
 Unread badges	Distintivos de no leídos
 Until {}	Hasta {}
 Untitled window	Ventana sin título
+Alt+Tab wheel	Rueda de Alt+Tab
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Tus ventanas abiertas en círculo: mantén Alt, pulsa Tab y suelta para cambiar
 Up to 8 calendars can be followed.	Puedes seguir hasta 8 calendarios.
 Update	Actualizar
 Update ready	Actualización lista

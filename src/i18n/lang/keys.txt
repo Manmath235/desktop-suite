@@ -27,6 +27,7 @@ Allow
 Allow and Deny
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
+Alt+Tab wheel
 Alt+`
 Always
 Always show clock in fullscreen
@@ -749,6 +750,7 @@ Your info
 Your location
 Your meeting is in {} minutes. Plug in.
 Your next event is at {}.
+Your open windows in a circle: hold Alt, press Tab, let go to switch
 Your {} minute timer
 min
 not on this PC yet

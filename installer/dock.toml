@@ -75,6 +75,9 @@ key = "ctrl+alt+space"
 [preview]
 enabled = false
 
+[switcher]
+enabled = false
+
 [screenshots]
 key = "off"
 copy = false

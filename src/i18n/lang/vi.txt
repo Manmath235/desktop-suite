@@ -481,6 +481,8 @@ Unpin from taskbar	Bỏ ghim khỏi thanh tác vụ
 Unread badges	Huy hiệu chưa đọc
 Until {}	Đến {}
 Untitled window	Cửa sổ không có tiêu đề
+Alt+Tab wheel	Vòng tròn Alt+Tab
+Your open windows in a circle: hold Alt, press Tab, let go to switch	Các cửa sổ đang mở xếp thành vòng tròn: giữ Alt, nhấn Tab, thả ra để chuyển
 Up to 8 calendars can be followed.	Có thể theo dõi tối đa 8 lịch.
 Update	Cập nhật
 Update ready	Bản cập nhật đã sẵn sàng

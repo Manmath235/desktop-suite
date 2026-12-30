@@ -479,6 +479,8 @@ Unpin from taskbar	从任务栏取消固定
 Unread badges	未读徽章
 Until {}	直到 {}
 Untitled window	无标题窗口
+Alt+Tab wheel	Alt+Tab 转盘
+Your open windows in a circle: hold Alt, press Tab, let go to switch	打开的窗口排成一圈：按住 Alt，按 Tab，松开即可切换
 Up to 8 calendars can be followed.	最多可关注 8 个日历。
 Update	更新
 Update ready	更新已就绪
