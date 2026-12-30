@@ -154,11 +154,22 @@ pub fn go_to(id: &str, name: &str) {
         return;
     }
     let (id, name) = (id.to_string(), name.to_string());
-    launch_in_background(move || match windows_of(&winwatch::enum_tasks(), &app_keys(&id), &name).first() {
-        Some(w) => winwatch::activate(w.hwnd),
-        None if !pins::launch_app(&id) => log::debug("a notification's app failed to open"),
-        None => {}
+    launch_in_background(move || {
+        if !bring(&id, &name) && !pins::launch_app(&id) {
+            log::debug("a notification's app failed to open");
+        }
     });
+}
+
+/// Brings an app's window to the front; false when it has none. Not for the
+/// UI thread.
+pub fn bring(id: &str, name: &str) -> bool {
+    let windows = winwatch::enum_tasks();
+    let found = windows_of(&windows, &app_keys(id), name);
+    if let Some(w) = found.first() {
+        winwatch::activate(w.hwnd);
+    }
+    !found.is_empty()
 }
 
 #[cfg(test)]

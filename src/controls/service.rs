@@ -22,7 +22,7 @@ use crate::i18n::{tr, trf};
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::support::Support;
-use crate::taskmgr::sys::ProcReader;
+use crate::sys::ProcReader;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ControlAction {

@@ -9,6 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 use super::dates::{Day, Month, distance, week_start};
 use super::feeds;
 use super::ics::Event;
+use super::meeting::Step;
 use super::remind::{self, Reminder, Reminders, when_text};
 use super::words::{self, DAY_MIN, Why};
 use crate::config::{Rgba, data_dir};
@@ -193,7 +194,8 @@ impl CalendarPanel {
         }
         let mut items: Vec<Item> = events.into_iter().map(|(c, e)| Item::Event(c, e)).chain(of_day.iter().map(|one| Item::Mine(one))).collect();
         items.sort_by_key(Item::order);
-        let rows: Vec<Row> = items.iter().map(|i| i.row(p, r.w, self.picked)).collect();
+        let now = remind::now();
+        let rows: Vec<Row> = items.iter().map(|i| i.row(p, r.w, self.picked, now)).collect();
         let heights: Vec<f32> = rows.iter().map(|w| w.h).collect();
         let (first, shown) = fitting(&heights, self.first, r.h, MORE_H);
         self.first = first;
@@ -207,7 +209,7 @@ impl CalendarPanel {
                     p.icon(GLYPH_REMOVE, x, 9.0, theme.subtext);
                     hits.push(HitRegion { rect: x, action: Action::Cal(CalAction::Remove(one.at, one.what.clone())), drag: false });
                 }
-                Item::Event(colour, e) => draw_event(p, at, *colour, e, self.picked, row, hits),
+                Item::Event(colour, e) => draw_event(p, at, *colour, e, self.picked, now, row, hits),
             }
             y += h;
         }
@@ -348,15 +350,20 @@ impl Item<'_> {
     }
 
     /// How it is laid out in a list `w` wide.
-    fn row(&self, p: &Painter, w: f32, day: Day) -> Row {
+    fn row(&self, p: &Painter, w: f32, day: Day, now: i64) -> Row {
         match self {
             Item::Event(_, e) => {
-                let spare = if e.link.is_some() { join_width(p) + 6.0 } else { EVENT_SPARE };
+                let spare = if joinable(e, now).is_some() { join_width(p) + 6.0 } else { EVENT_SPARE };
                 Row::fit(p, &event_time(e, day), &e.title, w, spare, &event_style(p))
             }
             Item::Mine(one) => Row::fit(p, &Row::time(one), &one.what, w, REMOVE_W, &Row::style(p, one)),
         }
     }
+}
+
+/// What joins the event's meeting, when it is time to.
+fn joinable(e: &Event, now: i64) -> Option<&str> {
+    e.link.as_deref().filter(|_| super::meeting::step(e.start, now).is_some())
 }
 
 /// When an event is, as the day's list says it.
@@ -383,8 +390,9 @@ fn join_width(p: &Painter) -> f32 {
 }
 
 /// An event: its calendar's colour, when, and what; a long title goes below.
-/// One with a meeting has a button to join it.
-fn draw_event(p: &mut Painter, r: RectF, colour: Rgba, e: &Event, day: Day, row: &Row, hits: &mut Vec<HitRegion>) {
+/// One whose meeting is about to start has a button to join it.
+#[allow(clippy::too_many_arguments)]
+fn draw_event(p: &mut Painter, r: RectF, colour: Rgba, e: &Event, day: Day, now: i64, row: &Row, hits: &mut Vec<HitRegion>) {
     let line = RectF { h: ROW_H, ..r };
     p.round_rect(RectF { x: r.x + 5.0, y: line.y + 6.0, w: 3.0, h: r.h - 12.0 }, 1.5, colour);
     let when = event_time(e, day);
@@ -392,7 +400,7 @@ fn draw_event(p: &mut Painter, r: RectF, colour: Rgba, e: &Event, day: Day, row:
     let tw = p.text_width(&when, &bold).ceil() + 1.0;
     p.text(&when, RectF { x: r.x + 20.0, w: tw, ..line }, &bold);
     let mut right = r.x + r.w;
-    if let Some(link) = &e.link {
+    if let Some(link) = joinable(e, now) {
         let w = join_width(p);
         let b = RectF { x: right - w, y: line.y + 3.0, w, h: ROW_H - 6.0 };
         let accent = p.theme.accent;
@@ -551,7 +559,8 @@ impl Panel for CalendarPanel {
         match e {
             AppEvent::ReminderDue => self.say_due(remind::now()),
             AppEvent::CalendarsChanged => true,
-            AppEvent::EventSoon { what, at, link } => {
+            // The robot says this better when it is there.
+            AppEvent::EventSoon { what, at, link, step } if *step != Step::Late && !crate::robot::is_on() => {
                 self.popups.push(PopupKind::Reminder { what: what.clone(), when: when_text(*at, remind::now()), link: link.clone() });
                 true
             }
@@ -637,20 +646,21 @@ mod tests {
     }
 
     #[test]
-    fn only_an_event_with_a_meeting_has_a_join_button() {
+    fn only_a_meeting_about_to_start_has_a_join_button() {
         let link = "https://meet.google.com/abc-defg-hij";
         let day = Day::from_number(0);
-        let joins = |link: Option<&str>| {
+        let joins = |link: Option<&str>, now: i64| {
             let e = Event { title: "Stand-up".into(), start: 600, end: 660, all_day: false, link: link.map(Into::into) };
             let mut hits = Vec::new();
             crate::ui::painter::shot::take("event-join", 196, 60, |p| {
-                let row = Item::Event(Rgba(0, 0, 0, 0xFF), e.clone()).row(p, DAY_W, day);
-                draw_event(p, RectF { x: 0.0, y: 0.0, w: DAY_W, h: row.h }, Rgba(0, 0, 0, 0xFF), &e, day, &row, &mut hits);
+                let row = Item::Event(Rgba(0, 0, 0, 0xFF), e.clone()).row(p, DAY_W, day, now);
+                draw_event(p, RectF { x: 0.0, y: 0.0, w: DAY_W, h: row.h }, Rgba(0, 0, 0, 0xFF), &e, day, now, &row, &mut hits);
             });
             hits
         };
-        assert!(joins(None).is_empty());
-        let hits = joins(Some(link));
+        assert!(joins(None, 598).is_empty());
+        assert!(joins(Some(link), 594).is_empty() && joins(Some(link), 610).is_empty(), "not all day long");
+        let hits = joins(Some(link), 595);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].action, Action::Cal(CalAction::Join(link.into())));
         assert!(hits[0].rect.x > DAY_W / 2.0 && hits[0].rect.x + hits[0].rect.w <= DAY_W);
@@ -661,7 +671,7 @@ mod tests {
         let e = |title: &str| Item::Event(Rgba(0, 0, 0, 0xFF), Event { title: title.into(), start: 600, end: 660, all_day: false, link: None });
         let mut heights = Vec::new();
         crate::ui::painter::shot::take("event-rows", 196, 60, |p| {
-            heights = ["Stand-up", "Assignment 2: compare two sorting algorithms"].map(|t| e(t).row(p, DAY_W, Day::from_number(0)).h).to_vec();
+            heights = ["Stand-up", "Assignment 2: compare two sorting algorithms"].map(|t| e(t).row(p, DAY_W, Day::from_number(0), 0).h).to_vec();
         });
         assert_eq!(heights[0], ROW_H);
         assert!(heights[1] > ROW_H + 20.0, "{heights:?}");

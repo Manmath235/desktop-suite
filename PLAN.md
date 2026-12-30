@@ -1,5 +1,7 @@
 # Gap analysis and implementation plan
 
+Update 2026-12-30: the pets, music, Task Manager, Screen time and Wallpapers are out; a robot that tells what needs you is in. What follows is the audit of the version before that.
+
 Audit date: 2026-12-23. Base: imported 0.4.1 source preview.
 
 ## What has been checked (2026-12-23)

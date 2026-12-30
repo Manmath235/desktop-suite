@@ -4,7 +4,6 @@
 
 #[macro_use]
 mod i18n;
-mod ai;
 mod agents;
 mod app;
 mod autostart;
@@ -20,10 +19,8 @@ mod launch;
 mod layout;
 mod log;
 mod monitors;
-mod music;
 mod net;
 mod panels;
-mod pet;
 mod settings;
 mod shelf;
 mod setup;
@@ -34,9 +31,10 @@ mod popups;
 mod presence;
 mod preview;
 mod render;
-mod screentime;
+mod robot;
+mod screenshots;
 mod search;
-mod taskmgr;
+mod sys;
 mod todo;
 mod tools;
 mod topbar;
@@ -87,6 +85,16 @@ fn held(mutex: HANDLE) -> bool {
 fn run() -> Result<()> {
     // `asterdock.exe --settings` opens the Settings window.
     let args: Vec<String> = std::env::args().collect();
+    // `asterdock.exe --ask`: Claude Code has a question, for the robot too.
+    if args.get(1).is_some_and(|a| a == robot::ask::FLAG) {
+        robot::ask::run();
+        return Ok(());
+    }
+    // The program is being taken off this PC: Claude Code must not start it.
+    if args.get(1).is_some_and(|a| a == "--forget-claude") {
+        robot::hook::remove();
+        return Ok(());
+    }
     // `asterdock.exe --watchdog <pid>` restores Windows' taskbar if that
     // process dies while it is hidden. Not a second instance of the app.
     if let Some(pid) = taskbar::watchdog::watchdog_pid(&args) {
@@ -95,12 +103,17 @@ fn run() -> Result<()> {
     }
     // The words' language, for the setup window too.
     i18n::apply(&app::load_startup_config().0.general.language);
-    if std::env::current_exe().is_ok_and(|e| pet::alone::is_it(&e)) {
-        return pet::alone::run();
-    }
-    // Portable fork: deliberately no installer, package registration, or updater jobs.
     let args = &args[1.min(args.len())..];
-    if args.iter().any(|a| matches!(a.as_str(), "--install-to" | "--update" | "--uninstall" | "--uninstall-from" | "--trust" | "--untrust")) {
+    // Named a setup, or removed from Windows' list of apps. This fork has no
+    // updater, certificate or package registration: those jobs do nothing.
+    if let Some(job) = std::env::current_exe().ok().and_then(|e| setup::job(&e, args)) {
+        match job {
+            setup::Job::Update(_) | setup::Job::Trust(_) => return Ok(()),
+            job => std::process::exit(setup::run(job)),
+        }
+    }
+    // Half a job: not a reason to start the app.
+    if args.iter().any(|a| matches!(a.as_str(), setup::INSTALL_TO | setup::UPDATE | setup::UNINSTALL_FROM)) {
         return Ok(());
     }
     unsafe {

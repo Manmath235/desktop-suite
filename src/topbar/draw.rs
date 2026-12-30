@@ -40,6 +40,8 @@ const GLYPH_CALENDAR: char = '\u{E787}';
 pub enum Hit {
     Tab(PanelId),
     Controls,
+    /// Windows' own Task Manager.
+    TaskManager,
     /// The meeting of the event shown.
     Join,
 }
@@ -96,7 +98,7 @@ impl Part {
         match self {
             Part::Date | Part::Time => Hit::Tab(PanelId::Calendar),
             Part::Net | Part::Bluetooth | Part::Battery => Hit::Controls,
-            Part::Cpu | Part::Ram => Hit::Tab(PanelId::TaskMgr),
+            Part::Cpu | Part::Ram => Hit::TaskManager,
         }
     }
 }
@@ -335,7 +337,7 @@ mod tests {
         assert_eq!(all.hits.len(), 4, "date, time, connections, load");
         let less = drawn(600, |p| status(p, &full(), all.w - 1.0));
         assert_eq!((less.hits.len(), less.full), (3, all.full));
-        assert!(!less.hits.iter().any(|h| h.1 == Hit::Tab(PanelId::TaskMgr)));
+        assert!(!less.hits.iter().any(|h| h.1 == Hit::TaskManager));
         let least = drawn(600, |p| status(p, &full(), 10.0));
         assert_eq!(least.hits.len(), 1);
         assert!(least.w > 60.0 && least.w < 120.0);

@@ -1,8 +1,9 @@
-//! Reads the notifications Windows holds (needs package identity: see
-//! setup/identity.rs). Runs on its own thread; the UI gets the
-//! full list as `AppEvent::Notifications` whenever it changes.
+//! Reads the notifications Windows holds, if the user lets it (Windows'
+//! Settings, Privacy & security, Notifications). Runs on its own thread; the
+//! UI gets the full list as `AppEvent::Notifications` whenever it changes.
 
 use std::collections::hash_map::DefaultHasher;
+use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
@@ -10,8 +11,6 @@ use std::time::Duration;
 use windows::Foundation::TypedEventHandler;
 use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
 use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
-use windows::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
-use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 use super::store::NotifItem;
@@ -22,12 +21,6 @@ use crate::log;
 const POLL_MS: u64 = 3000;
 /// 100 ns ticks between 1601-01-01 and 1970-01-01.
 const EPOCH_DIFF_TICKS: i64 = 116_444_736_000_000_000;
-
-/// Whether this process runs with a package identity (the sparse package).
-pub fn has_package_identity() -> bool {
-    let mut len = 0u32;
-    unsafe { GetCurrentPackageFullName(&mut len, None) == ERROR_INSUFFICIENT_BUFFER }
-}
 
 /// A WinRT `DateTime` (100 ns since 1601) as Unix milliseconds.
 pub fn winrt_time_to_unix_ms(universal: i64) -> i64 {
@@ -122,7 +115,8 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
     log::debug(&format!("notifications: change events {}", if events { "on" } else { "off, polling" }));
     let mut active = true;
     let mut last = 0u64;
-    let mut send = |l: &UserNotificationListener| match read_all(l) {
+    let mut known = Known::new();
+    let mut send = |l: &UserNotificationListener| match read_all(l, &mut known) {
         Ok(items) => {
             let h = digest(&items);
             if h != last {
@@ -170,15 +164,29 @@ fn next(rx: &Receiver<Cmd>, wait: Option<Duration>) -> Option<Cmd> {
     }
 }
 
-fn read_all(l: &UserNotificationListener) -> windows::core::Result<Vec<NotifItem>> {
+/// The notifications read before, by their number and time: a notification
+/// never changes, so only new ones are read in full.
+type Known = HashMap<(u32, i64), NotifItem>;
+
+fn read_all(l: &UserNotificationListener, known: &mut Known) -> windows::core::Result<Vec<NotifItem>> {
     let list = l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?;
     let mut out = Vec::new();
+    let mut now = Known::new();
     for n in list {
-        match to_item(&n) {
-            Ok(i) => out.push(i),
+        let key = (n.Id()?, n.CreationTime()?.universal_time);
+        let item = match known.remove(&key) {
+            Some(i) => Ok(i),
+            None => to_item(&n),
+        };
+        match item {
+            Ok(i) => {
+                now.insert(key, i.clone());
+                out.push(i);
+            }
             Err(e) => log::debug(&format!("notification skipped: {e}")),
         }
     }
+    *known = now;
     Ok(out)
 }
 

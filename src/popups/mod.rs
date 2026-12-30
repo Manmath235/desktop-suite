@@ -31,9 +31,10 @@ pub enum PopupKind {
     /// A reminder from the Calendar tab.
     /// `link` joins its meeting on a click.
     Reminder { what: String, when: String, link: Option<String> },
-    /// `aumid`: the app it came from, opened by a click (empty: unknown).
-    Notification { app: String, title: String, body: String, aumid: String },
-    /// Something the Tools tab has done (or couldn't do).
+    /// `aumid`: the app it came from, opened by a click (empty: unknown);
+    /// `id`: Windows' own number for it.
+    Notification { id: u32, app: String, title: String, body: String, aumid: String },
+    /// Something the Screenshots tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
 }
 

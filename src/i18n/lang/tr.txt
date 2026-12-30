@@ -5,14 +5,10 @@
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
 # Don't translate AsterDock, Windows, or names of other products.
-+{} background	+{} arka planda
 +{} more	+{} daha
-0 min	0 dk
 1 event	1 etkinlik
-7 days	7 gün
 A note before events	Etkinliklerden önce hatırlatma
 A thin strip at the end of the dock	Dock'un sonunda ince bir şerit
-AI	Yapay zekâ
 About this PC	Hakkında
 Accent colour	Vurgu rengi
 Accessibility	Erişilebilirlik
@@ -28,10 +24,8 @@ Alt+`	Alt+`
 Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
-Anime	Anime
 App	Uygulama
 Appearance	Görünüm
-Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
 Apps on each screen	Her ekrandaki uygulamalar
 Apps, Windows settings and your files, by name	Uygulamalar, Windows ayarları ve dosyalarınız, ada göre
 Area	Alan
@@ -75,16 +69,13 @@ Cancel	İptal
 Caps Lock	Caps Lock
 Cast	Yayınla
 Change	Değiştir
-Changing…	Değiştiriliyor…
 Checking the link…	Bağlantı denetleniyor…
 Choose files	Dosya seçin
-City	Şehir
 Clear	Temizle
 Clear all	Tümünü temizle
 Clear all?	Tümü temizlensin mi?
 Clear sky	Açık
 Clear unpinned?	Sabitlenmemişler temizlensin mi?
-Clear?	Temizlensin mi?
 Clicking an item also pastes it where you were typing	Bir öğeye tıklamak onu yazdığınız yere de yapıştırır
 Clipboard	Pano
 Clipboard history	Pano geçmişi
@@ -100,7 +91,6 @@ Closed corners	Köşeler (kapalı)
 Closed height	Yükseklik (kapalı)
 Clock size	Saat boyutu
 Closed width	Genişlik (kapalı)
-Closing…	Kapatılıyor…
 Cloudy	Bulutlu
 Color filters	Renk filtreleri
 Colors	Renkler
@@ -111,7 +101,6 @@ Connected, secured	Bağlı, güvenli
 Convert	Dönüştür
 Convert files	Dosyaları dönüştür
 Converted	Dönüştürüldü
-Copied, and kept in the Tools tab	Kopyalandı ve Araçlar sekmesinde saklandı
 Copy	Kopyala
 Copy screenshots	Ekran görüntülerini kopyala
 Copy text, links, pictures or files and they show up here	Metin, bağlantı, resim veya dosya kopyalayın; burada görünürler
@@ -119,15 +108,10 @@ Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Ba
 Copy the link, then press Paste link.	Bağlantıyı kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy “Secret address in iCal format”, then press Paste link.	“iCal biçimindeki gizli adres”i kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Couldn't be opened	Açılamadı
-Couldn't keep a copy of your own wallpaper, so nothing was changed	Kendi duvar kağıdınızın kopyası saklanamadı, bu yüzden hiçbir şey değiştirilmedi
-Couldn't save the picture	Resim kaydedilemedi
-Couldn't save the picture: {}	Resim kaydedilemedi: {}
 Counts an app's new notifications on its icon	Bir uygulamanın yeni bildirimlerini simgesinde sayar
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
 Ctrl+Space	Ctrl+Space
-DISK	DİSK
-Daily	Günlük
 Data & about	Veriler ve hakkında
 Data folder	Veri klasörü
 Data usage	Veri kullanımı
@@ -149,14 +133,12 @@ Drop pictures, videos or documents here	Resim, video veya belgeleri buraya bıra
 Duplicate	Çoğalt
 Dynamic Island and dock	Dynamic Island ve dock
 Empty pill	Boş kapsül
-End	Sonlandır
 End task	Görevi sonlandır
 Energy saver	Enerji tasarrufu
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter açar  ·  Ctrl+Enter klasörü gösterir  ·  Esc kapatır
 Events from the calendars you use	Kullandığınız takvimlerdeki etkinlikler
 Every screen	Her ekran
 Extend	Genişlet
-Fetched from LRCLIB using only the song title and artist	Yalnızca şarkı adı ve sanatçı kullanılarak LRCLIB'den alındı
 File shelf	Dosya rafı
 Files	Dosyalar
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	“Calendar Subscription URL” öğesini (veya bir projedeki “Project calendar feed” öğesini) bulun.
@@ -172,22 +154,17 @@ Folder with {} items	{} öğe içeren klasör
 Follow mouse	Fareyi izle
 Fonts	Yazı tipleri
 For the weather in the Widgets tab	Pencere öğeleri sekmesindeki hava durumu için
-Force end	Zorla sonlandır
 Forest	Orman
 Found 1 event in {} ✓	{} içinde 1 etkinlik bulundu ✓
 Found {} events in {} ✓	{1} içinde {0} etkinlik bulundu ✓
-From the section you switch "Daily" on for in the Wallpapers tab	Duvar kağıtları sekmesinde “Günlük” seçeneğini açtığınız bölümden
 Full over maximised windows	Ekranı kaplayan pencerelerde tam
 Full width	Tam genişlik
-GPU	GPU
 Game Mode	Oyun Modu
 Games and videos get the whole screen	Oyunlar ve videolar tüm ekranı kullanır
 Gap from edge	Kenara uzaklık
 Gap from top	Üste uzaklık
 General	Genel
 Get LibreOffice	LibreOffice'i edinin
-Getting today's pictures…	Bugünün resimleri alınıyor…
-Ghibli	Ghibli
 GitHub couldn't be asked	GitHub'a ulaşılamadı
 Glass	Cam
 Google Calendar, Outlook or Todoist, by their secret link	Gizli bağlantılarıyla Google Takvim, Outlook veya Todoist
@@ -219,18 +196,15 @@ Install	Yükle
 Install and restart	Yükle ve yeniden başlat
 Install update	Güncellemeyi yükle
 Installed apps	Yüklü uygulamalar
-Installing. Windows asks for your permission for notifications…	Yükleniyor. Windows bildirimler için izninizi istiyor…
 Installing…	Yükleniyor…
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
 Into another format	Başka bir biçime
 Island	Ada
-Island in the music's colour	Müziğin renginde ada
 It couldn't be put in that folder: {}	O klasöre konamadı: {}
 It couldn't be saved	Kaydedilemedi
 It couldn't be started: {}	Başlatılamadı: {}
 It is in {}	Konumu: {}
 It starts with Windows, for this account only.	Yalnızca bu hesap için Windows ile başlar.
-It stays on your PC. Off in Settings, Tabs.	Veriler bilgisayarınızda kalır. Takibi Ayarlar › Sekmeler bölümünden kapatabilirsiniz.
 Items to keep	Saklanacak öğe sayısı
 Its settings and history are gone too.	Ayarları ve geçmişi de silindi.
 Its settings are kept for the next time.	Ayarları bir sonraki sefer için saklandı.
@@ -239,12 +213,9 @@ Keep password copies	Parola kopyalarını sakla
 Keep pill	Kapsülü koru
 Keep room for the island	Ada için yer ayır
 Keep what you copy	Kopyaladıklarınızı saklayın
-Kept in the Tools tab	Araçlar sekmesinde saklandı
 Keyboard language	Klavye dili
 Language	Dil
 Language and region	Dil ve bölge
-Last: {}	Son çalan: {}
-Last: {} · {}	Son çalan: {} · {}
 Left	Sol
 Length	Uzunluk
 LibreOffice couldn't convert that file	LibreOffice bu dosyayı dönüştüremedi
@@ -261,20 +232,16 @@ Looking outside…	Hava durumu alınıyor…
 Looking…	Aranıyor…
 Looking… Windows may ask for your location first	Aranıyor… Windows önce konumunuzu sorabilir
 Lower shows more of what is behind the island and the dock	Düşürdükçe ada ve dock'un arkası daha çok görünür
-Lyrics and colours while something plays	Bir şey çalarken şarkı sözleri ve renkler
 Magnifier	Büyüteç
 Main screen	Ana ekran
 Make it…	Dönüştür…
 Make them… (one PDF for all)	Dönüştür… (hepsi tek PDF)
 Maximised and snapped windows stop below it	Büyütülmüş ve kenara yaslanmış pencereler adanın altında başlar
-Measuring…	Ölçülüyor…
-Memory	Bellek
 Microphone	Mikrofon
 Microphone in use	Mikrofon kullanımda
 Microphone is muted	Mikrofon sessiz
 Microphone mute	Mikrofonu sessize al
 Microphone on the dock	Dock'ta mikrofon
-Minimal	Minimal
 Mirror Windows notifications in the island	Windows bildirimlerini adada göster
 Mobile hotspot	Mobil etkin nokta
 Mobile hotspot isn't available on this connection	Bu bağlantıda mobil etkin nokta kullanılamıyor
@@ -290,13 +257,9 @@ Mostly clear	Çoğunlukla açık
 Mouse	Fare
 Move	Taşı
 Multitasking	Çoklu görev
-Music	Müzik
 Muted	Sessiz
 Muted apps	Sessize alınan uygulamalar
-NET	AĞ
-NPU	NPU
 Narrator	Ekran Okuyucusu
-Nature	Doğa
 Nearby sharing	Yakındaki paylaşım
 Needs Office or LibreOffice (free)	Office veya LibreOffice (ücretsiz) gerekir
 Needs a password: opening Windows' Wi-Fi list	Parola gerekiyor: Windows Wi-Fi listesi açılıyor
@@ -305,14 +268,12 @@ Network on the dock	Dock'ta ağ
 Never	Hiçbir zaman
 New notifications drop down from the island	Yeni bildirimler adadan aşağı açılır
 New notifications from your apps show up here	Uygulamalarınızdan gelen yeni bildirimler burada görünür
-New wallpaper every day	Her gün yeni duvar kağıdı
 Next to the original, which is unchanged	Orijinal dosya değişmez. Yeni dosya yanına kaydedilir
 Next: {}	Sıradaki: {}
 Night light	Gece ışığı
 Night light can't be changed on this Windows build	Bu Windows derlemesinde gece ışığı değiştirilemez
 No Wi-Fi adapter	Wi-Fi bağdaştırıcısı yok
 No app is playing sound	Ses çalan uygulama yok
-No lyrics for this track	Bu parça için şarkı sözü yok
 No matches	Eşleşme yok
 No networks found	Ağ bulunamadı
 No output device	Çıkış cihazı yok
@@ -331,7 +292,6 @@ Not converted	Dönüştürülmedi
 Not converted: {}	Dönüştürülmedi: {}
 Not converted: {} and {} more	Dönüştürülmedi: {} ve {} tane daha
 Not read yet	Henüz okunmadı
-Not set up	Ayarlanmadı
 Not saved. Cannot write to the data folder: {}	Not saved. Cannot write to the data folder: {}
 Not saved. There is a mistake in config.toml.	Kaydedilmedi. config.toml dosyasında bir hata var.
 Not supported on this Windows build	Bu Windows derlemesinde desteklenmiyor
@@ -339,20 +299,12 @@ Not there now	Artık orada değil
 Notch	Çentik
 Nothing came out of that file	Dönüştürme sonucunda dosya oluşturulamadı
 Nothing copied yet	Henüz bir şey kopyalanmadı
-Nothing counted here yet	Henüz ekran süresi kaydedilmedi
 Nothing on this day	Bu günde bir şey yok
-Nothing playing	Çalan bir şey yok
 Notification access is off	Bildirim erişimi kapalı
 Notifications	Bildirimler
-Notifications aren't set up: {}. You can do it later in the Notifications tab.	Bildirimler ayarlanmadı: {}. Bunu daha sonra Bildirimler sekmesinde yapabilirsiniz.
-Notifications couldn't be set up: {}	Bildirimler ayarlanamadı: {}
-Notifications in the island	Adada bildirimler
-Notifications: not set up yet: see the Notifications tab	Bildirimler: henüz ayarlanmadı: Bildirimler sekmesine bakın
-Notifications: set up	Bildirimler: ayarlandı
 Ocean	Okyanus
 Of the words in the island, the dock and Settings	Ada, dock ve Ayarlar'daki metinlerin dili
 Off	Kapalı
-Off: nothing is counted. It never leaves your PC.	Kapalıyken süre kaydedilmez. Veriler yalnızca bilgisayarınızda kalır.
 Office couldn't be started	Office başlatılamadı
 Office couldn't convert that file	Office bu dosyayı dönüştüremedi
 Office took too long	Office çok uzun sürdü
@@ -360,7 +312,6 @@ On	Açık
 On the island, 10 minutes before each one starts	Adada, her biri başlamadan 10 dakika önce
 On the left, under “Settings for my calendars”, pick a calendar.	Solda, “Takvimlerimin ayarları” altında bir takvim seçin.
 One moment	Bir saniye
-Only icons on the buttons	Düğmelerde yalnızca simgeler
 Only open apps	Yalnızca açık olanlar
 Read-only: your calendar will not be changed.	Read-only: your calendar will not be changed.
 Only that screen's	Yalnızca o ekrandakiler
@@ -387,8 +338,6 @@ Paste link	Bağlantıyı yapıştır
 Paste on click	Tıklayınca yapıştır
 Pause notch	Çentiği duraklat
 Paused	Duraklatıldı
-Permission wasn't given	İzin verilmedi
-Photos	Fotoğraflar
 Pick an area or a window, from any app	Herhangi bir uygulamadan bir alan veya pencere seçin
 Pin to taskbar	Görev çubuğuna sabitle
 Pinned items are always kept	Sabitlenen öğeler her zaman saklanır
@@ -432,9 +381,7 @@ Right	Sağ
 Rose	Gül
 Same as Windows	Windows ile aynı
 Saved as {}	{} olarak kaydedildi
-Say Yes when Windows asks	Windows sorduğunda Evet deyin
 Screen	Ekran
-Screen time	Ekran süresi
 Screens	Ekranlar
 Screenshot	Ekran görüntüsü
 Screenshot key	Ekran görüntüsü tuşu
@@ -445,7 +392,6 @@ Search key	Arama tuşu
 Search the web for “{}”	Web'de ara: “{}”
 Second screen only	Yalnızca ikinci ekran
 Secured	Güvenli
-Setting up	Ayarlanıyor
 Settings	Ayarlar
 Settings and clipboard history live here	Ayarlar ve pano geçmişi burada durur
 Settings error	Ayar hatası
@@ -472,7 +418,6 @@ Some files are still in use: {}	Bazı dosyalar hâlâ kullanımda: {}
 Sound	Ses
 Sound devices	Ses aygıtları
 Sound output	Ses çıkışı
-Space	Uzay
 Space between an island dock and the screen edge	Ada biçimli dock ile ekran kenarı arasındaki boşluk
 Speakers	Hoparlörler
 Start	Başlat
@@ -485,12 +430,9 @@ Sticky keys aren't available	Yapışkan Tuşlar kullanılamıyor
 Stopped; the rest wasn't converted	Durduruldu; kalanlar dönüştürülmedi
 Storage	Depolama
 Sunset	Gün batımı
-Synced lyrics	Eşitlenmiş şarkı sözleri
 System properties	Sistem özellikleri
 Tabs	Sekmeler
 Task Manager	Görev Yöneticisi
-Task Manager order	Görev Yöneticisi sırası
-Task Manager rows	Görev Yöneticisi satırları
 Taskbar	Görev çubuğu
 Taskbar settings	Görev çubuğu ayarları
 Tasks	Görevler
@@ -511,15 +453,11 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Bu b
 That picture couldn't be written	Bu resim yazılamadı
 That time is over	Bu saat geçti
 The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde veya Windows mavisinde Windows logosu
-The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
-Song title on the closed island	Kapalı adada şarkı adı
 Themes without an accent of their own use it, and follow when it changes	Kendi vurgusu olmayan temalar bunu kullanır ve değişince onu izler
-Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The last ones show here	Son ekran görüntüleri burada görünür
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.
 The notch already shows the time when nothing is playing	Hiçbir şey çalmıyorken çentik zaten saati gösterir
-The picture service didn't answer	Resim hizmeti yanıt vermedi
 The shelf is full	Raf dolu
 The update couldn't be put in place. Nothing has changed.	Güncelleme uygulanamadı. Hiçbir değişiklik yapılmadı.
 The weather service didn't answer	Hava durumu hizmeti yanıt vermedi
@@ -530,11 +468,9 @@ Themes	Temalar
 Then go to another folder or app and drag them out again	Sonra başka bir klasöre veya uygulamaya gidip yeniden dışarı sürükleyin
 There is no room for the pictures	Resimler için yer yok
 There is no room to work in	Geçici çalışma klasörü oluşturulamadı
-There is no wallpaper of your own to go back to	Geri dönülecek kendi duvar kağıdınız yok
 These never pop up	Bu uygulamaların bildirimleri açılır pencerede gösterilmez
 Thin line	İnce çizgi
 Thin line thickness	İnce çizgi kalınlığı
-Thin line while music plays	Müzik çalarken ince çizgi
 This file can't be made into that format	Bu dosya o biçime dönüştürülemez
 This file can't be read: {}	Bu dosya okunamıyor: {}
 This file couldn't be converted	Bu dosya dönüştürülemedi
@@ -548,14 +484,12 @@ To drag out again anywhere	İstediğiniz yere yeniden sürüklemek için
 To {}  ·  {}%	{} biçimine  ·  %{}
 Today	Bugün
 Today {} to {}	Bugün {} / {}
-Today's	Bugünün
 Tomorrow	Yarın
 Tools	Araçlar
 Top	Üst
 Touchpad	Dokunmatik yüzey
 Town or city	İlçe veya şehir
 Troubleshoot	Sorun giderme
-Try again	Yeniden dene
 Try another word, or another tab	Başka bir sözcük veya başka bir sekme deneyin
 Turn auto-hide off	Otomatik gizlemeyi kapat
 Turn auto-hide on	Otomatik gizlemeyi aç
@@ -564,8 +498,6 @@ Turn on the color filter shortcut in Settings once	Ayarlar'da renk filtresi kıs
 Type your town to see it here	Hava durumunu görmek için şehrinizi yazın
 Typing	Yazma
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	“Takvim yayımla” altında bir takvim ve “Tüm ayrıntıları görüntüleyebilir” seçeneğini seçin, ardından Yayımla'ya basın.
-Under the record: the apps' icons, without their names	Plağın altında: uygulamaların simgeleri, adları olmadan
-Unknown title	Bilinmeyen başlık
 Unpin from taskbar	Görev çubuğundan sabitlemeyi kaldır
 Unread badges	Okunmamış rozetleri
 Until {}	{} saatine kadar
@@ -588,18 +520,15 @@ Volume with the wheel	Tekerlekle ses düzeyi
 Volume, Wi-Fi and more in one click	Ses düzeyi, Wi-Fi ve fazlası tek tıkla
 Wait for this one first	Önce bunun bitmesini bekleyin
 Wallpaper	Duvar kağıdı
-Wallpapers	Duvar kağıtları
 Weather	Hava durumu
 What drops down from the island	Adadan aşağı açılanlar
 What the closed island shows	Kapalı adanın gösterdiği
 What you copy, kept for later	Kopyaladıklarınız, sonrası için saklanır
-Whatever you start shows up here	Başlattığınız her şey burada görünür
 When nothing is playing	Hiçbir şey çalmıyorken
 Choose installation folder	Choose installation folder
 Where things are kept, and the version	Verilerin saklandığı yer ve sürüm
 Which monitor shows the island	Adanın gösterileceği monitör
 Which tabs the open island has, and their keys	Açık adadaki sekmeler ve tuşları
-While something plays	Bir şey çalarken
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi veya kablolu bağlantı hızını görmek için tıklayın
@@ -612,8 +541,6 @@ Windows	Windows
 Windows Security	Windows Güvenliği
 Windows Update	Windows Update
 Windows accent colour	Windows vurgu rengi
-Windows asks for your permission once	Windows izninizi bir kez ister
-Windows behind don't show through; music colours still do	Arkadaki pencereler görünmez; müzik renkleri yine görünür
 Windows blue	Windows mavisi
 Windows can't read that picture	Windows bu resmi okuyamıyor
 Windows couldn't join {}	Windows şu ağa bağlanamadı: {}
@@ -621,7 +548,6 @@ Windows couldn't list Wi-Fi networks	Windows Wi-Fi ağlarını listeleyemedi
 Windows couldn't switch the display mode	Windows ekran modunu değiştiremedi
 Windows didn't allow it just now	Windows buna şu anda izin vermedi
 Windows didn't change the mobile hotspot	Windows mobil etkin noktayı değiştirmedi
-Windows didn't take the picture	Windows resmi kabul etmedi
 Windows didn't turn {} on	Windows şunu açmadı: {}
 Windows features	Windows özellikleri
 Windows go under the dock	Pencereler dock'un altına uzanır
@@ -649,28 +575,20 @@ You're all caught up	Yeni bildirim yok
 Your calendars	Takvimleriniz
 Your info	Bilgileriniz
 Your {} minute timer	{} dakikalık zamanlayıcınız
-Yours	Sizinki
-admin	yönetici
 min	dk
 not on this PC yet	henüz bu bilgisayarda değil
 now	şimdi
-permission wasn't given	izin verilmedi
 there is no app to update	güncellenecek uygulama yok
-under 1 min	1 dk'dan az
 {} PDFs	{} PDF
-{} a day	Günde {}
 {} bytes	{} bayt
 {} days ago	{} gün önce
 {} documents	{} belge
 {} events	{} etkinlik
 {} files saved	{} dosya kaydedildi
 {} free	{} boş
-{} h	{} sa
-{} h {} min	{} sa {} dk
 {} is out of range	{} kapsama alanı dışında
 {} is ready	{} hazır
 {} is taken by another app. Pick other keys in Settings.	{} başka bir uygulama tarafından kullanılıyor. Ayarlar'dan başka tuşlar seçin.
-{} min	{} dk
 {} more, scroll here	{} tane daha, buradan kaydırın
 {} on the shelf	Rafta {}
 {} pictures	{} resim
@@ -689,30 +607,16 @@ Their copies stay out of the history	Bu uygulamalardan kopyaladıklarınız pano
 None. Use the button on a clipboard item to skip its app.	Henüz yok. Bir uygulamayı hariç tutmak için o uygulamadan kopyaladığınız pano öğesinin yanındaki düğmeyi kullanın.
 Ready to paste; each one is saved in your Screenshots folder too	Yapıştırmaya hazır; her biri Ekran Görüntüleri klasörünüze de kaydedilir
 Without it, right-click the island for Settings and Quit	Kapalıyken Ayarlar ve Çıkış için adaya sağ tıklayın
-Find an app	Uygulama bul
-No app matches	Eşleşen uygulama yok
-AI apps on this PC, a website, or any program	Bu bilgisayardaki yapay zekâ uygulamaları, bir web sitesi veya herhangi bir program
 Add a task, e.g. Pay rent friday	Görev ekleyin, ör. Kirayı öde 18:00
 Add your own	Kendininkini ekle
-Apps show up here once they play something.	Uygulamalar bir şey çaldığında burada görünür.
-Assistants	Asistanlar
-Automatic	Otomatik
-Click one to show or hide it in the AI tab	Asistanı Yapay zekâ sekmesinde göstermek veya gizlemek için üzerine tıklayın
 Click to add	Eklemek için tıklayın
-It is in the AI tab already.	Zaten yapay zekâ sekmesinde.
 Looking for apps on this PC…	Bu bilgisayardaki uygulamalar aranıyor…
-No AI apps found on this PC.	Bu bilgisayarda yapay zekâ uygulaması bulunamadı.
 Nothing to do	Yapılacak bir şey yok
 Or copy a website's link or a program's path, then press Paste link.	Bir site bağlantısı veya program yolu da kopyalayabilirsiniz. Ardından “Bağlantıyı yapıştır” düğmesine basın.
 Other screen	Diğer ekran
-Player to follow	İzlenecek oynatıcı
-The AI tab is full: hide one to add another.	Yapay zekâ sekmesi dolu. Yeni asistan eklemek için mevcut asistanlardan birini gizleyin.
 The clipboard has no link or program path.	Panoda bağlantı veya program yolu yok.
-The one playing	Çalan
 Website	Web sitesi
 Weekday	Gün
-When several apps have music, the island shows this one	Birden çok uygulamada müzik varken ada bunu gösterir
-Which assistants the AI tab shows	Yapay zekâ sekmesinin gösterdiği asistanlar
 Pop up when Windows' banners are off	Windows bildirim bantları kapalıyken de göster
 Turn off an app's banners in Windows to see it only here	Bildirimleri yalnızca burada görmek için uygulamanın bildirim bantlarını Windows’ta kapatın
 Search on the dock	Görev çubuğunda arama
@@ -721,8 +625,6 @@ Start on the dock	Dock'ta Başlat
 Off: the Windows key still opens Start	Kapalı: Windows tuşu Başlat'ı yine açar
 Todo	Yapılacaklar
 {} done	{} tamamlandı
-Clock while music plays	Müzik çalarken saat
-On the closed island, between the cover and the bars	Kapalı adada, kapak ile çubukların arasında
 Disconnected	Bağlantı kesildi
 When a network connects or disconnects	Bir ağa bağlanıldığında veya bağlantı kesildiğinde
 Bluetooth devices disconnecting	Bluetooth cihazlarının bağlantısı kesildiğinde
@@ -734,9 +636,6 @@ Centred	Ortada
 From the top	Üstte
 Icons on a side dock	Dikey dock'ta simgeler
 Start at the top and add below, or centred along the side	Üstten başlar, yenileri altına eklenir; ya da kenarın ortasında durur
-Player doesn't report progress	Oynatıcı ilerleme bilgisi bildirmiyor
-Lyrics on closed island	Kapalı adada şarkı sözleri
-Show the current line on the closed island while playing	Oynatma sırasında mevcut satırı kapalı adada göster
 Always show clock in fullscreen	Tam ekranda saati her zaman göster
 Keeps the clock pill visible even when a fullscreen app is open	Tam ekran bir uygulama açıkken bile saat kapsülünü görünür tutar
 IME mode	IME modu
@@ -766,33 +665,8 @@ Local activity · Review permissions in desktop dialog or terminal	Local activit
 Review in desktop dialog or coding tool	Review in desktop dialog or coding tool
 Run the optional hook setup, then start a coding session.	Run the optional hook setup, then start a coding session.
 Startup and where the island shows	Startup and where the island shows
-Windows banners remain available; a signed package is needed.	Windows banners remain available; a signed package is needed.
-Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working
 {} working · {} waiting	{} working · {} waiting
-A small companion that lives on the desktop	A small companion that lives on the desktop
-Cat	Cat
-Charger, low battery, coding agents and a finished timer	Charger, low battery, coding agents and a finished timer
-Click through it	Click through it
-Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
-Comet	Comet
-Fox	Tilki
-Santa	Noel Baba
-Desktop pet	Desktop pet
-Hide pet	Hide pet
-How often it finds something to do	How often it finds something to do
-Liveliness	Liveliness
-Lively	Lively
-Planet	Planet
-React to what happens	React to what happens
-Show pet	Show pet
-Show the pet	Show the pet
-Sprout	Sprout
-Also on the dock and in Quick Controls. It hides while something is full screen.	Also on the dock and in Quick Controls. It hides while something is full screen.
-Off: it stays at the side you drag it to	Off: it stays at the side you drag it to
-Pet button	Pet button
-Roam the screen	Roam the screen
-Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
@@ -816,12 +690,118 @@ Unavailable	Unavailable
 Add	Add
 At the left, beside the desktop's icons	At the left, beside the desktop's icons
 It is here already	It is here already
-Paste or type a link	Paste or type a link
 Status panel	Status panel
-That isn't a link	That isn't a link
 Leave it empty for where you are	Leave it empty for where you are
 Location is off in Windows: type your town	Location is off in Windows: type your town
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
 Join	Katıl
+1 event today, at {}.	Bugün 1 etkinlik var, saat {}.
+1 new mail	1 yeni e-posta
+1 other message	1 başka ileti
+1 reminder	1 anımsatıcı
+1 to-do is due today.	1 yapılacak işin süresi bugün doluyor.
+1 to-do is open	1 yapılacak iş var
+1 to-do is open.	1 yapılacak iş var.
+All quiet	Her şey sakin
+Any app on this PC, or a website	Bu bilgisayardaki herhangi bir uygulama ya da bir web sitesi
+Apps and websites a click away	Bir tık uzağınızdaki uygulamalar ve web siteleri
+Apps it gets up for	Ayağa kalktığı uygulamalar
+Apps show up here once they have sent a notification	Uygulamalar bir bildirim gönderdikten sonra burada görünür
+At the start	Başlangıçta
+Back to work, then.	Öyleyse işe dönelim.
+Battery is at {}%	Pil: %{}
+Click one to show or hide it, or × to remove your own	Göstermek veya gizlemek için tıklayın, kendi eklediğinizi × ile kaldırın
+Copied, and kept in the Screenshots tab	Kopyalandı ve Ekran görüntüleri sekmesinde saklandı
+Get yourself some water, too.	Siz de biraz su için.
+Gets up when something needs you	Size ihtiyaç olduğunda ayağa kalkar
+Give it a name	Bir ad verin
+Glad to hear it	Buna sevindim
+Good	İyi
+Good afternoon	İyi günler
+Good evening	İyi akşamlar
+Good morning	Günaydın
+Hide robot	Robotu gizle
+How is it going?	Nasıl gidiyor?
+How large the robot is	Robotun büyüklüğü
+I'll keep an eye on your messages.	Mesajlarınıza ben bakarım.
+I'll tell you when something needs you.	Size ihtiyaç olduğunda haber veririm.
+I'm having a coffee	Kahve içiyorum
+In the Tools tab	Araçlar sekmesinde
+Is due now	Süresi şimdi doldu
+Is starting now	Şimdi başlıyor
+It is getting late	Geç oluyor
+It is in the Tools tab already.	Zaten Araçlar sekmesinde.
+It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Toplantılarınızı, e-postalarınızı, kod aracılarınızı ve yapılacaklarınızı söyler. Ekranın alt kenarı boyunca sürükleyin.
+It types, has a coffee, goes for a walk and sleeps when you are away	Yazar, kahve içer, yürüyüşe çıkar ve siz yokken uyur
+Just checking in on you.	Sadece halinizi sormak istedim.
+Keep it up!	Böyle devam!
+Kept in the Screenshots tab	Ekran görüntüleri sekmesinde saklandı
+Later	Daha sonra
+Moves about	Hareket eder
+Much better!	Çok daha iyi!
+No apps found on this PC.	Bu bilgisayarda uygulama bulunamadı.
+No such app or link	Böyle bir uygulama ya da bağlantı yok
+Nothing happened while you were away.	Siz yokken bir şey olmadı.
+Now and then it asks how you are, or reminds you of a break	Ara sıra halinizi sorar ya da mola vermenizi hatırlatır
+OK	Tamam
+Quiet for 1 hour	1 saat sessiz
+Review	İncele
+Robot	Robot
+Save	Kaydet
+Screenshots	Ekran görüntüleri
+Shall we get it done?	Hadi bitirelim mi?
+Shall we look at them?	Bir göz atalım mı?
+Show the robot	Robotu göster
+Show {} more	{} tane daha göster
+Skip	Atla
+Speak again	Yeniden konuş
+Starts in a minute	Bir dakika içinde başlıyor
+Starts in {} minutes	{} dakika içinde başlıyor
+Stretch	Esneme
+Take five minutes	Beş dakika ayırın
+Talks to you	Sizinle konuşur
+The Tools tab is full: hide one to add another.	Araçlar sekmesi dolu: yenisini eklemek için birini gizleyin.
+The latest: {}	En yenisi: {}
+The others are only counted: the number on its desk	Diğerleri yalnızca sayılır: masasındaki sayı
+The rest can wait until tomorrow.	Gerisi yarına kalabilir.
+They started {} minutes ago	{} dakika önce başladı
+Time for a break?	Mola zamanı mı?
+Tired	Yorgun
+Turn on the Notifications tab: that is how it hears from your apps	Bildirimler sekmesini açın: uygulamalarınızı böyle duyar
+Type an app's name, or paste a link	Bir uygulamanın adını yazın ya da bağlantı yapıştırın
+Welcome back	Yeniden hoş geldiniz
+Windows behind don't show through	Arkadaki pencereler görünmez
+You have been working for {} minutes. Stretch with me.	{} dakikadır çalışıyorsunuz. Benimle esneyin.
+Your meeting is in {} minutes. Plug in.	Toplantınız {} dakika sonra. Şarja takın.
+Your next event is at {}.	Sonraki etkinliğiniz saat {}.
+{} events today, the first at {}.	Bugün {} etkinlik var, ilki saat {}.
+{} is done	{} bitirdi
+{} is waiting for you	{} sizi bekliyor
+{} mailed you	{} size e-posta gönderdi
+{} needs your OK	{} onayınızı bekliyor
+{} new mails	{} yeni e-posta
+{} other messages	{} başka ileti
+{} reminders	{} anımsatıcı
+{} to-dos are due today.	{} yapılacak işin süresi bugün doluyor.
+{} to-dos are open	{} yapılacak iş var
+{} to-dos are open.	{} yapılacak iş var.
+Allow	İzin ver
+Allow and Deny	İzin ver ve Reddet
+Answer Claude Code on the robot's message. Adds an entry to Claude Code's settings.	Claude Code'u robotun mesajında yanıtlayın. Claude Code ayarlarına bir girdi ekler.
+Claude Code's next question comes with Allow and Deny.	Claude Code'un sonraki sorusu İzin ver ve Reddet ile gelecek.
+Claude Code's questions are answered in Claude again.	Claude Code'un soruları yine Claude'da yanıtlanır.
+Claude Code's settings couldn't be changed.	Claude Code ayarları değiştirilemedi.
+Deny	Reddet
+Ready	Hazır
+Switched off	Kapatıldı
+There is more to it. Look at it in Claude first.	Devamı var. Önce Claude'da bakın.
+{} wants to change this file	{} bu dosyayı değiştirmek istiyor
+{} wants to open this page	{} bu sayfayı açmak istiyor
+{} wants to read this file	{} bu dosyayı okumak istiyor
+{} wants to run this	{} bunu çalıştırmak istiyor
+{} wants to search the web	{} web'de arama yapmak istiyor
+{} wants to use {}	{} {} kullanmak istiyor
+{} wants to write this file	{} bu dosyayı yazmak istiyor
+Hides Windows' taskbar while it runs	Çalışırken Windows görev çubuğunu gizler

@@ -9,13 +9,14 @@ use windows::Networking::Connectivity::{NetworkInformation, NetworkStatusChanged
 
 use crate::calendar::dates::{Day, distance};
 use crate::calendar::ics::Event;
+use crate::calendar::meeting;
 use crate::calendar::remind::Reminder;
 use crate::calendar::words::DAY_MIN;
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
 use crate::taskbar::bar::Net;
 use crate::taskbar::clock::time_of;
-use crate::taskmgr::sys;
+use crate::sys;
 use crate::widgets::weather::{Report, Trouble};
 
 /// The connections, read in the background.
@@ -171,7 +172,9 @@ fn say(f: &Found, now: i64) -> Next {
         Some(e) if e > f.start && e - f.start < DAY_MIN => format!("{day} · {} – {}", minute(f.start), minute(e)),
         _ => format!("{day} · {}", minute(f.start)),
     };
-    Next { title: f.title.trim().to_string(), when, on, link: f.link.cloned() }
+    // No button all day: only when it is time to join.
+    let link = f.link.filter(|_| meeting::step(f.start, now).is_some()).cloned();
+    Next { title: f.title.trim().to_string(), when, on, link }
 }
 
 const MINUTE: u64 = 60_000;
@@ -279,8 +282,9 @@ mod tests {
     #[test]
     fn the_next_meeting_brings_its_own_link() {
         let with = |title: &str, from, link: &str| Event { link: Some(link.into()), ..event(title, from, from + 30) };
-        let (a, b) = (with("A", 60, "https://zoom.us/j/1"), with("B", 120, "https://zoom.us/j/2"));
-        assert_eq!(next(NOW, &[b, a], &[]).unwrap().link.as_deref(), Some("https://zoom.us/j/1"));
+        let (a, b) = (with("A", 5, "https://zoom.us/j/1"), with("B", 120, "https://zoom.us/j/2"));
+        assert_eq!(next(NOW, &[b, a.clone()], &[]).unwrap().link.as_deref(), Some("https://zoom.us/j/1"));
+        assert_eq!(next(NOW - 1, &[a], &[]).unwrap().link, None, "6 minutes before is too early");
         assert_eq!(next(NOW, &[event("C", 5, 10)], &[]).unwrap().link, None);
     }
 

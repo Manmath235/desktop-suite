@@ -4,6 +4,32 @@
 
 const LONGEST: usize = 2048;
 
+/// From this long before its start until this long after it (minutes) a
+/// meeting can be joined with one click; the rest of the day no button is
+/// in the way.
+pub const JOIN_BEFORE: i64 = 5;
+pub const JOIN_AFTER: i64 = 10;
+/// Whoever isn't there this long after the start (minutes) is told once more.
+const LATE: i64 = 5;
+
+/// How far a meeting is that can be joined now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Step {
+    Soon,
+    Now,
+    Late,
+}
+
+/// `start`, `now`: local minutes. `None`: too early, or too late.
+pub fn step(start: i64, now: i64) -> Option<Step> {
+    match now - start {
+        since if since < -JOIN_BEFORE || since >= JOIN_AFTER => None,
+        ..0 => Some(Step::Soon),
+        0..LATE => Some(Step::Now),
+        _ => Some(Step::Late),
+    }
+}
+
 /// The first meeting link in `text` (a link, or a description with one).
 pub fn link_in(text: &str) -> Option<String> {
     text.match_indices("https://").find_map(|(at, _)| {
@@ -47,6 +73,12 @@ pub fn join(link: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn it_can_be_joined_from_five_minutes_before_until_ten_after() {
+        let at = |since: i64| step(1000, 1000 + since);
+        assert_eq!([-6, -5, -1, 0, 4, 5, 9, 10].map(at), [None, Some(Step::Soon), Some(Step::Soon), Some(Step::Now), Some(Step::Now), Some(Step::Late), Some(Step::Late), None]);
+    }
 
     #[test]
     fn the_usual_invitations_have_a_link() {

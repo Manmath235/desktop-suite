@@ -6,15 +6,10 @@
 # Lines starting with # are comments. Text with no line here shows in English.
 # Don't translate AsterDock, Windows, or names of other products.
 # Terms follow Windows 11 in Hebrew. The island is "האי", the dock is "תחנת העגינה".
-+{} background	+{} ברקע
 +{} more	+{} נוספים
-0 min	0 דק'
 1 event	אירוע אחד
-7 days	7 ימים
 A note before events	תזכורת לפני אירועים
 A thin strip at the end of the dock	פס דק בקצה תחנת העגינה
-AI	בינה מלאכותית
-AI apps on this PC, a website, or any program	יישומי בינה מלאכותית במחשב זה, אתר אינטרנט או כל תוכנה
 About this PC	אודות
 Accent colour	צבע הדגשה
 Accessibility	נגישות
@@ -32,19 +27,14 @@ Alt+`	Alt+`
 Alt+Space	Alt+רווח
 Always	תמיד
 Animation speed	מהירות הנפשה
-Anime	אנימה
 App	יישום
 Appearance	מראה
-Apps listed in the Task Manager tab	היישומים שמוצגים בכרטיסיית מנהל המשימות
 Apps not kept	יישומים שלא נשמרים
 Apps on each screen	יישומים בכל מסך
-Apps show up here once they play something.	יישומים יופיעו כאן כשהם ינגנו משהו.
 Apps, Windows settings and your files, by name	יישומים, הגדרות Windows והקבצים שלך, לפי שם
 Area	אזור
-Assistants	עוזרים
 Auto	אוטומטי
 Auto-hide	הסתרה אוטומטית
-Automatic	אוטומטי
 Background	רקע
 Battery opens	לחיצה על הסוללה פותחת
 Behaviour	התנהגות
@@ -69,17 +59,13 @@ Cancel	ביטול
 Caps Lock	Caps Lock
 Cast	העברה
 Change	שנה
-Changing…	משנה…
 Checking the link…	בודק את הקישור…
 Choose files	בחר קבצים
-City	עיר
 Clear	נקה
 Clear all	נקה הכול
 Clear all?	לנקות הכול?
 Clear sky	שמיים בהירים
 Clear unpinned?	לנקות את מה שלא הוצמד?
-Clear?	לנקות?
-Click one to show or hide it in the AI tab	לחץ על אחד כדי להציג או להסתיר אותו בכרטיסיית הבינה המלאכותית
 Click to add	לחץ כדי להוסיף
 Clicking an item also pastes it where you were typing	לחיצה על פריט גם מדביקה אותו במקום שבו הקלדת
 Clipboard	לוח העתקה
@@ -88,7 +74,6 @@ Clipboard history, screenshots and wallpapers	היסטוריית לוח ההעת
 Clipboard settings	הגדרות לוח ההעתקה
 Clock	שעון
 Clock on the dock	שעון בתחנת העגינה
-Clock while music plays	שעון בזמן נגינת מוזיקה
 Close	סגור
 Close after leaving	סגירה אחרי יציאה
 Close all windows	סגור את כל החלונות
@@ -97,7 +82,6 @@ Closed corners	פינות במצב סגור
 Closed height	גובה במצב סגור
 Clock size	גודל השעון
 Closed width	רוחב במצב סגור
-Closing…	סוגר…
 Cloudy	מעונן
 Color filters	מסנני צבע
 Colors	צבעים
@@ -108,7 +92,6 @@ Connected, secured	מחובר, מאובטח
 Convert	המר
 Convert files	המרת קבצים
 Converted	הומר
-Copied, and kept in the Tools tab	הועתק ונשמר בכרטיסיית הכלים
 Copy	העתק
 Copy screenshots	העתק צילומי מסך
 Copy text, links, pictures or files and they show up here	העתק טקסט, קישורים, תמונות או קבצים והם יופיעו כאן
@@ -116,16 +99,11 @@ Copy the ICS link, then press Paste link.	העתק את קישור ה-ICS ולא
 Copy the link, then press Paste link.	העתק את הקישור ולאחר מכן לחץ על "הדבק קישור".
 Copy “Secret address in iCal format”, then press Paste link.	העתק את "כתובת סודית בפורמט iCal" ולאחר מכן לחץ על "הדבק קישור".
 Couldn't be opened	לא ניתן היה לפתוח
-Couldn't keep a copy of your own wallpaper, so nothing was changed	לא ניתן היה לשמור עותק של תמונת הרקע שלך, ולכן לא שונה דבר
-Couldn't save the picture	לא ניתן היה לשמור את התמונה
-Couldn't save the picture: {}	לא ניתן היה לשמור את התמונה: {}
 Counts an app's new notifications on its icon	סופר את ההודעות החדשות של יישום על הסמל שלו
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
 Ctrl+Shift+Space	Ctrl+Shift+רווח
 Ctrl+Space	Ctrl+רווח
-DISK	דיסק
-Daily	יומי
 Data & about	נתונים ואודות
 Data folder	תיקיית הנתונים
 Data usage	שימוש בנתונים
@@ -149,7 +127,6 @@ Drop pictures, videos or documents here	שחרר כאן תמונות, סרטונ
 Duplicate	שכפל
 Dynamic Island and dock	אי דינמי ותחנת עגינה
 Empty pill	גלולה ריקה
-End	סיים
 End task	סיים משימה
 Energy saver	חיסכון באנרגיה
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter פותח  ·  Ctrl+Enter מציג את התיקייה  ·  Esc סוגר
@@ -157,10 +134,8 @@ Environment variables	משתני סביבה
 Events from the calendars you use	אירועים מלוחות השנה שבהם אתה משתמש
 Every screen	כל המסכים
 Extend	הרחב
-Fetched from LRCLIB using only the song title and artist	מתקבלות מ-LRCLIB לפי שם השיר והאמן בלבד
 File shelf	מדף קבצים
 Files	קבצים
-Find an app	חפש יישום
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	מצא את "Calendar Subscription URL" (או את "Project calendar feed" של פרויקט).
 Fit	מותאם
 Fitted to its apps, or along the whole edge like Windows' taskbar	לפי היישומים, או לאורך כל הקצה כמו ב-Windows
@@ -174,23 +149,18 @@ Folder with {} items	תיקייה עם {} פריטים
 Follow mouse	עקוב אחר העכבר
 Fonts	גופנים
 For the weather in the Widgets tab	למזג האוויר בכרטיסיית הווידג'טים
-Force end	סיים בכוח
 Forest	יער
 Found 1 event in {} ✓	נמצא אירוע אחד ב-{} ✓
 Found {} events in {} ✓	נמצאו {} אירועים ב-{} ✓
 Frequent	תכופים
-From the section you switch "Daily" on for in the Wallpapers tab	מהקטגוריה שבה הפעלת "יומי" בכרטיסיית תמונות הרקע
 Full over maximised windows	מלא מעל חלונות מוגדלים
 Full width	רוחב מלא
-GPU	GPU
 Game Mode	מצב משחק
 Games and videos get the whole screen	משחקים וסרטונים מקבלים את כל המסך
 Gap from edge	מרווח מהקצה
 Gap from top	מרווח מלמעלה
 General	כללי
 Get LibreOffice	הורד את LibreOffice
-Getting today's pictures…	מוריד את התמונות של היום…
-Ghibli	ג'יבלי
 GitHub couldn't be asked	לא ניתן היה לפנות ל-GitHub
 Glass	זכוכית
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, ‏Outlook או Todoist, לפי הקישור הסודי שלהם
@@ -225,19 +195,15 @@ Install	התקן
 Install and restart	התקן והפעל מחדש
 Install update	התקן עדכון
 Installed apps	יישומים מותקנים
-Installing. Windows asks for your permission for notifications…	מתקין. Windows מבקש את הרשאתך להודעות…
 Installing…	מתקין…
 Into Word it needs Office or LibreOffice	להמרה ל-Word נדרש Office או LibreOffice
 Into another format	לפורמט אחר
 Island	אי
-Island in the music's colour	האי בצבע המוזיקה
 It couldn't be put in that folder: {}	לא ניתן היה להתקין בתיקייה זו: {}
 It couldn't be saved	לא ניתן היה לשמור
 It couldn't be started: {}	לא ניתן היה להפעיל: {}
-It is in the AI tab already.	הוא כבר נמצא בכרטיסיית הבינה המלאכותית.
 It is in {}	הוא נמצא ב-{}
 It starts with Windows, for this account only.	הוא מופעל עם Windows, בחשבון זה בלבד.
-It stays on your PC. Off in Settings, Tabs.	הוא נשאר במחשב שלך. ניתן לכבות בהגדרות, כרטיסיות.
 Items to keep	פריטים לשמירה
 Its level; a click opens the volume, the wheel over it turns it	העוצמה; לחיצה פותחת את עוצמת הקול, גלגלת העכבר מעליו משנה אותה
 Its settings and history are gone too.	גם ההגדרות וההיסטוריה שלו נמחקו.
@@ -247,12 +213,9 @@ Keep password copies	שמור העתקות של סיסמאות
 Keep pill	השאר גלולה
 Keep room for the island	שמור מקום לאי
 Keep what you copy	שמור את מה שאתה מעתיק
-Kept in the Tools tab	נשמר בכרטיסיית הכלים
 Keyboard language	שפת המקלדת
 Language	שפה
 Language and region	שפה ואזור
-Last: {}	אחרון: {}
-Last: {} · {}	אחרון: {} · {}
 Left	שמאל
 Length	אורך
 LibreOffice couldn't convert that file	LibreOffice לא הצליח להמיר את הקובץ
@@ -271,20 +234,16 @@ Looking outside…	בודק מה קורה בחוץ…
 Looking…	מחפש…
 Looking… Windows may ask for your location first	מחפש… ייתכן ש-Windows יבקש קודם את המיקום שלך
 Lower shows more of what is behind the island and the dock	ערך נמוך יותר מראה יותר ממה שמאחורי האי ותחנת העגינה
-Lyrics and colours while something plays	מילים וצבעים בזמן שמשהו מתנגן
 Magnifier	זכוכית מגדלת
 Main screen	המסך הראשי
 Make it…	המר ל…
 Make them… (one PDF for all)	המר ל… (PDF אחד לכולם)
 Maximised and snapped windows stop below it	חלונות מוגדלים ומוצמדים נעצרים מתחתיו
-Measuring…	מודד…
-Memory	זיכרון
 Microphone	מיקרופון
 Microphone in use	המיקרופון בשימוש
 Microphone is muted	המיקרופון מושתק
 Microphone mute	השתקת מיקרופון
 Microphone on the dock	מיקרופון בתחנת העגינה
-Minimal	מינימליסטי
 Mirror Windows notifications in the island	שיקוף הודעות Windows באי
 Mobile hotspot	נקודה חמה לנייד
 Mobile hotspot isn't available on this connection	נקודה חמה לנייד אינה זמינה בחיבור זה
@@ -300,13 +259,9 @@ Mostly clear	בהיר ברובו
 Mouse	עכבר
 Move	העבר
 Multitasking	ריבוי משימות
-Music	מוזיקה
 Muted	מושתק
 Muted apps	יישומים מושתקים
-NET	רשת
-NPU	NPU
 Narrator	קריין
-Nature	טבע
 Nearby sharing	שיתוף בקרבת מקום
 Needs Office or LibreOffice (free)	נדרש Office או LibreOffice (חינמי)
 Needs a password: opening Windows' Wi-Fi list	נדרשת סיסמה: פותח את רשימת ה-Wi-Fi של Windows
@@ -317,16 +272,12 @@ Network speed always shown	מהירות הרשת מוצגת תמיד
 Never	אף פעם
 New notifications drop down from the island	הודעות חדשות יורדות מהאי
 New notifications from your apps show up here	הודעות חדשות מהיישומים שלך יופיעו כאן
-New wallpaper every day	תמונת רקע חדשה בכל יום
 Next to the original, which is unchanged	ליד המקור, שנשאר ללא שינוי
 Next: {}	הבא: {}
 Night light	אור לילה
 Night light can't be changed on this Windows build	לא ניתן לשנות את אור הלילה בגרסת Windows זו
-No AI apps found on this PC.	לא נמצאו יישומי בינה מלאכותית במחשב זה.
 No Wi-Fi adapter	אין מתאם Wi-Fi
 No app is playing sound	אף יישום לא משמיע קול
-No app matches	אין יישום מתאים
-No lyrics for this track	אין מילים לשיר הזה
 No matches	אין תוצאות
 No networks found	לא נמצאו רשתות
 No output device	אין התקן פלט
@@ -346,7 +297,6 @@ Not converted	לא הומר
 Not converted: {}	לא הומר: {}
 Not converted: {} and {} more	לא הומרו: {} ועוד {}
 Not read yet	עדיין לא נקרא
-Not set up	לא הוגדר
 Not saved. Cannot write to the data folder: {}	Not saved. Cannot write to the data folder: {}
 Not saved. There is a mistake in config.toml.	לא נשמר. יש שגיאה ב-config.toml.
 Not supported on this Windows build	לא נתמך בגרסת Windows זו
@@ -354,31 +304,21 @@ Not there now	לא נמצא כרגע
 Notch	מגרעת
 Nothing came out of that file	לא התקבל דבר מהקובץ
 Nothing copied yet	עדיין לא הועתק דבר
-Nothing counted here yet	עדיין לא נספר כאן דבר
 Nothing on this day	אין דבר ביום זה
-Nothing playing	שום דבר לא מתנגן
 Nothing to do	אין מה לעשות
 Notification access is off	הגישה להודעות כבויה
 Notifications	הודעות
-Notifications aren't set up: {}. You can do it later in the Notifications tab.	ההודעות לא הוגדרו: {}. אפשר לעשות זאת מאוחר יותר בכרטיסיית ההודעות.
-Notifications couldn't be set up: {}	לא ניתן היה להגדיר הודעות: {}
-Notifications in the island	הודעות באי
-Notifications: not set up yet: see the Notifications tab	הודעות: עדיין לא הוגדרו: ראה את כרטיסיית ההודעות
-Notifications: set up	הודעות: הוגדרו
 Ocean	אוקיינוס
 Of the words in the island, the dock and Settings	של המילים באי, בתחנת העגינה ובהגדרות
 Off	כבוי
-Off: nothing is counted. It never leaves your PC.	כבוי: שום דבר לא נספר. המידע לעולם לא יוצא מהמחשב שלך.
 Off: the Windows key still opens Start	כבוי: מקש Windows ממשיך לפתוח את התחל
 Office couldn't be started	לא ניתן היה להפעיל את Office
 Office couldn't convert that file	Office לא הצליח להמיר את הקובץ
 Office took too long	Office לקח יותר מדי זמן
 On	מופעל
-On the closed island, between the cover and the bars	באי הסגור, בין העטיפה לפסים
 On the island, 10 minutes before each one starts	באי, 10 דקות לפני תחילת כל אחד
 On the left, under “Settings for my calendars”, pick a calendar.	בצד שמאל, תחת "Settings for my calendars", בחר לוח שנה.
 One moment	רגע אחד
-Only icons on the buttons	סמלים בלבד על הלחצנים
 Read-only: your calendar will not be changed.	Read-only: your calendar will not be changed.
 Only that screen's	רק של אותו מסך
 Opacity	אטימות
@@ -409,8 +349,6 @@ Paste link	הדבק קישור
 Paste on click	הדבקה בלחיצה
 Pause notch	השהה את האי
 Paused	מושהה
-Permission wasn't given	ההרשאה לא ניתנה
-Photos	תמונות
 Pick an area or a window, from any app	בחר אזור או חלון, מכל יישום
 Pin to taskbar	הצמד לשורת המשימות
 Pinned	מוצמד
@@ -425,7 +363,6 @@ The application isn't in that folder any more	The application isn't in that fold
 Requires Windows 11, or Windows 10 version 2004 or later.	Requires Windows 11, or Windows 10 version 2004 or later.
 Island controls, or Windows' quick settings	Island controls, or Windows' quick settings
 Floating application dock	Floating application dock
-Player to follow	נגן למעקב
 Point at the closed island, or click it	הצבע על האי הסגור, או לחץ עליו
 Pop up when Windows' banners are off	הצג גם כשהבאנרים של Windows כבויים
 Popup time	משך החלון הקופץ
@@ -461,9 +398,7 @@ Right	ימין
 Rose	ורד
 Same as Windows	כמו ב-Windows
 Saved as {}	נשמר בשם {}
-Say Yes when Windows asks	לחץ "כן" כש-Windows ישאל
 Screen	מסך
-Screen time	זמן מסך
 Screen {}	מסך {}
 Screens	מסכים
 Screenshot	צילום מסך
@@ -476,7 +411,6 @@ Search on the dock	חיפוש בתחנת העגינה
 Search the web for “{}”	חפש באינטרנט את "{}"
 Second screen only	מסך שני בלבד
 Secured	מאובטח
-Setting up	מגדיר
 Settings	הגדרות
 Settings and clipboard history live here	ההגדרות והיסטוריית לוח ההעתקה נשמרות כאן
 Settings error	שגיאה בהגדרות
@@ -499,12 +433,10 @@ Size	גודל
 Snow	שלג
 Solid when closed	אטום במצב סגור
 Some files are still in use: {}	חלק מהקבצים עדיין בשימוש: {}
-Song title on the closed island	שם השיר באי הסגור
 Sound	קול
 Sound devices	התקני שמע
 Sound on the dock	קול בתחנת העגינה
 Sound output	פלט קול
-Space	חלל
 Space between an island dock and the screen edge	המרווח בין תחנת עגינה צפה לקצה המסך
 Speakers	רמקולים
 Start	התחל
@@ -518,12 +450,9 @@ Sticky keys aren't available	מקשים דביקים אינם זמינים
 Stopped; the rest wasn't converted	נעצר; השאר לא הומר
 Storage	אחסון
 Sunset	שקיעה
-Synced lyrics	מילים מסונכרנות
 System properties	מאפייני מערכת
 Tabs	כרטיסיות
 Task Manager	מנהל המשימות
-Task Manager order	סדר במנהל המשימות
-Task Manager rows	שורות במנהל המשימות
 Taskbar	שורת המשימות
 Taskbar settings	הגדרות שורת המשימות
 Tasks	משימות
@@ -543,16 +472,12 @@ That kind of file can't be converted	לא ניתן להמיר קובץ מסוג 
 That link gives a web page, not a calendar: copy the secret (iCal) address.	הקישור מוביל לדף אינטרנט ולא ללוח שנה: העתק את הכתובת הסודית (iCal).
 That picture couldn't be written	לא ניתן היה לשמור את התמונה
 That time is over	הזמן הזה כבר עבר
-The AI tab is full: hide one to add another.	כרטיסיית הבינה המלאכותית מלאה: הסתר אחד כדי להוסיף אחר.
 The Windows logo in your accent colour, or in Windows' blue	הסמל של Windows בצבע ההדגשה שלך, או בכחול של Windows
 The clipboard has no link or program path.	אין בלוח ההעתקה קישור או נתיב של תוכנה.
-The closed island stays a thin line; hover it to see the music	האי הסגור נשאר קו דק; רחף מעליו כדי לראות את המוזיקה
 The dock sits in the middle of this edge	תחנת העגינה ממוקמת באמצע הקצה הזה
 The last ones show here	האחרונים מוצגים כאן
 The link didn't answer: check the internet connection, or copy it again.	הקישור לא הגיב: בדוק את החיבור לאינטרנט, או העתק אותו שוב.
 The notch already shows the time when nothing is playing	האי כבר מציג את השעה כששום דבר לא מתנגן
-The one playing	זה שמתנגן
-The picture service didn't answer	שירות התמונות לא הגיב
 The shelf is full	המדף מלא
 The update couldn't be put in place. Nothing has changed.	לא ניתן היה להתקין את העדכון. לא שונה דבר.
 The weather service didn't answer	שירות מזג האוויר לא הגיב
@@ -565,11 +490,9 @@ Themes without an accent of their own use it, and follow when it changes	ערכ�
 Then go to another folder or app and drag them out again	לאחר מכן עבור לתיקייה או ליישום אחר וגרור אותם החוצה שוב
 There is no room for the pictures	אין מקום לתמונות
 There is no room to work in	אין מספיק מקום פנוי לעבודה
-There is no wallpaper of your own to go back to	אין תמונת רקע משלך לחזור אליה
 These never pop up	אלה לעולם לא קופצים
 Thin line	קו דק
 Thin line thickness	עובי הקו הדק
-Thin line while music plays	קו דק בזמן נגינת מוזיקה
 This file can't be made into that format	לא ניתן להמיר את הקובץ לפורמט הזה
 This file can't be read: {}	לא ניתן לקרוא את הקובץ: {}
 This file couldn't be converted	לא ניתן היה להמיר את הקובץ
@@ -583,7 +506,6 @@ To drag out again anywhere	כדי לגרור החוצה שוב לכל מקום
 To {}  ·  {}%	ל-{}  ·  {}%
 Today	היום
 Today {} to {}	היום {} עד {}
-Today's	של היום
 Todo	מטלות
 Tomorrow	מחר
 Tools	כלים
@@ -592,7 +514,6 @@ Touchpad	משטח מגע
 Town or city	יישוב או עיר
 Tray icons	סמלים במגש המערכת
 Troubleshoot	פתרון בעיות
-Try again	נסה שוב
 Try another word, or another tab	נסה מילה אחרת, או כרטיסייה אחרת
 Turn auto-hide off	בטל הסתרה אוטומטית
 Turn auto-hide on	הפעל הסתרה אוטומטית
@@ -601,9 +522,7 @@ Turn on location for desktop apps to see networks	הפעל מיקום עבור �
 Turn on the color filter shortcut in Settings once	הפעל פעם אחת את קיצור הדרך למסנן הצבע בהגדרות
 Type your town to see it here	הקלד את שם היישוב שלך כדי לראות אותו כאן
 Typing	הקלדה
-Under the record: the apps' icons, without their names	מתחת לתקליט: סמלי היישומים, ללא שמותיהם
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	תחת "Publish a calendar", בחר לוח שנה ואת "Can view all details", ולאחר מכן Publish.
-Unknown title	כותרת לא ידועה
 Unpin from taskbar	בטל הצמדה משורת המשימות
 Unread badges	סימוני הודעות שלא נקראו
 Until {}	עד {}
@@ -626,33 +545,25 @@ Volume with the wheel	עוצמת קול עם הגלגלת
 Volume, Wi-Fi and more in one click	עוצמת קול, Wi-Fi ועוד בלחיצה אחת
 Wait for this one first	המתן קודם לזה
 Wallpaper	תמונת רקע
-Wallpapers	תמונות רקע
 Weather	מזג אוויר
 Website	אתר אינטרנט
 What drops down from the island	מה יורד מהאי
 What the closed island shows	מה האי הסגור מציג
 What you copy, kept for later	מה שאתה מעתיק, שמור לאחר כך
-Whatever you start shows up here	כל מה שתפעיל יופיע כאן
 When a network connects or disconnects	כשרשת מתחברת או מתנתקת
 When nothing is playing	כששום דבר לא מתנגן
-When several apps have music, the island shows this one	כשכמה יישומים מנגנים מוזיקה, האי מציג את זה
 Choose installation folder	Choose installation folder
 Where things are kept, and the version	איפה הדברים נשמרים, והגרסה
-Which assistants the AI tab shows	אילו עוזרים מוצגים בכרטיסיית הבינה המלאכותית
 Which monitor shows the island	באיזה צג האי מוצג
 Which tabs the open island has, and their keys	אילו כרטיסיות יש באי הפתוח, ומקשי הקיצור שלהן
-While something plays	בזמן שמשהו מתנגן
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi כבוי
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi או כבל; לחיצה מציגה את המהירות
-Wider while music plays, with the title and artist beside the cover	רחב יותר בזמן נגינת מוזיקה, עם שם השיר והאמן ליד העטיפה
 Widgets	ווידג'טים
 Windows	Windows
 Windows Security	אבטחת Windows
 Windows Update	Windows Update
 Windows accent colour	צבע ההדגשה של Windows
-Windows asks for your permission once	Windows מבקש את הרשאתך פעם אחת
-Windows behind don't show through; music colours still do	חלונות מאחור לא נראים דרכו; צבעי המוזיקה עדיין כן
 Windows blue	כחול של Windows
 Windows can't read that picture	Windows לא יכול לקרוא את התמונה
 Windows couldn't join {}	Windows לא הצליח להתחבר אל {}
@@ -660,7 +571,6 @@ Windows couldn't list Wi-Fi networks	Windows לא הצליח להציג רשתו
 Windows couldn't switch the display mode	Windows לא הצליח להחליף את מצב התצוגה
 Windows didn't allow it just now	Windows לא אפשר זאת כרגע
 Windows didn't change the mobile hotspot	Windows לא שינה את הנקודה החמה לנייד
-Windows didn't take the picture	Windows לא קיבל את התמונה
 Windows didn't turn {} on	Windows לא הפעיל את {}
 Windows features	תכונות Windows
 Windows go under the dock	חלונות נכנסים מתחת לתחנת העגינה
@@ -689,16 +599,11 @@ You're all caught up	אין הודעות חדשות
 Your calendars	לוחות השנה שלך
 Your info	המידע שלך
 Your {} minute timer	הטיימר שלך ל-{} דקות
-Yours	שלך
-admin	מנהל
 min	דק'
 not on this PC yet	עדיין לא במחשב זה
 now	עכשיו
-permission wasn't given	ההרשאה לא ניתנה
 there is no app to update	אין יישום לעדכן
-under 1 min	פחות מדקה
 {} PDFs	{} קובצי PDF
-{} a day	{} ביום
 {} bytes	{} בתים
 {} days ago	לפני {} ימים
 {} documents	{} מסמכים
@@ -706,12 +611,9 @@ under 1 min	פחות מדקה
 {} events	{} אירועים
 {} files saved	{} קבצים נשמרו
 {} free	{} פנויים
-{} h	{} שע'
-{} h {} min	{} שע' {} דק'
 {} is out of range	{} מחוץ לטווח
 {} is ready	{} מוכן
 {} is taken by another app. Pick other keys in Settings.	{} תפוס על ידי יישום אחר. בחר מקשים אחרים בהגדרות.
-{} min	{} דק'
 {} more, scroll here	עוד {}, גלול כאן
 {} on the shelf	{} על המדף
 {} pictures	{} תמונות
@@ -729,15 +631,12 @@ Centred	ממורכז
 From the top	מלמעלה
 Icons on a side dock	סמלים בדוק צדדי
 Start at the top and add below, or centred along the side	להתחיל מלמעלה ולהוסיף מתחת, או למרכז לאורך הצד
-Player doesn't report progress	הנגן אינו מדווח על התקדמות
 Date on the island's clock	התאריך בשעון האי
 Day and month	יום וחודש
 Only open apps	פתוחים בלבד
 Other screen	מסך אחר
 Shown beside the time; Windows means your short date	מוצג לצד השעה; Windows פירושו התאריך הקצר שלך
 Weekday	יום בשבוע
-Lyrics on closed island	מילים באי הסגורה
-Show the current line on the closed island while playing	הצגת השורה הנוכחית באי הסגורה בזמן הניגון
 Always show clock in fullscreen	הצג שעון תמיד במסך מלא
 Keeps the clock pill visible even when a fullscreen app is open	שומר את גלולת השעון גלויה גם כשיישום במסך מלא פתוח
 IME mode	מצב IME
@@ -767,33 +666,8 @@ Local activity · Review permissions in desktop dialog or terminal	Local activit
 Review in desktop dialog or coding tool	Review in desktop dialog or coding tool
 Run the optional hook setup, then start a coding session.	Run the optional hook setup, then start a coding session.
 Startup and where the island shows	Startup and where the island shows
-Windows banners remain available; a signed package is needed.	Windows banners remain available; a signed package is needed.
-Windows notifications unavailable in portable preview	Windows notifications unavailable in portable preview
 Working	Working
 {} working · {} waiting	{} working · {} waiting
-A small companion that lives on the desktop	A small companion that lives on the desktop
-Cat	Cat
-Charger, low battery, coding agents and a finished timer	Charger, low battery, coding agents and a finished timer
-Click through it	Click through it
-Clicks go to what is behind it, so it can't be moved	Clicks go to what is behind it, so it can't be moved
-Comet	Comet
-Fox	שועל
-Santa	סנטה
-Desktop pet	Desktop pet
-Hide pet	Hide pet
-How often it finds something to do	How often it finds something to do
-Liveliness	Liveliness
-Lively	Lively
-Planet	Planet
-React to what happens	React to what happens
-Show pet	Show pet
-Show the pet	Show the pet
-Sprout	Sprout
-Also on the dock and in Quick Controls. It hides while something is full screen.	Also on the dock and in Quick Controls. It hides while something is full screen.
-Off: it stays at the side you drag it to	Off: it stays at the side you drag it to
-Pet button	Pet button
-Roam the screen	Roam the screen
-Switches the desktop pet on and off	Switches the desktop pet on and off
 Battery	Battery
 Choose your town	Choose your town
 Date	Date
@@ -817,12 +691,118 @@ Unavailable	Unavailable
 Add	Add
 At the left, beside the desktop's icons	At the left, beside the desktop's icons
 It is here already	It is here already
-Paste or type a link	Paste or type a link
 Status panel	Status panel
-That isn't a link	That isn't a link
 Leave it empty for where you are	Leave it empty for where you are
 Location is off in Windows: type your town	Location is off in Windows: type your town
 Where you are, or for a town typed in the Widgets tab	Where you are, or for a town typed in the Widgets tab
 Windows settings	Windows settings
 Your location	Your location
 Join	הצטרפות
+1 event today, at {}.	אירוע אחד היום, בשעה {}.
+1 new mail	דואר חדש אחד
+1 other message	הודעה אחת נוספת
+1 reminder	תזכורת אחת
+1 to-do is due today.	משימה אחת לביצוע היום.
+1 to-do is open	משימה אחת פתוחה
+1 to-do is open.	משימה אחת פתוחה.
+All quiet	הכול שקט
+Any app on this PC, or a website	כל יישום במחשב זה, או אתר אינטרנט
+Apps and websites a click away	יישומים ואתרים במרחק לחיצה
+Apps it gets up for	יישומים שהוא קם בשבילם
+Apps show up here once they have sent a notification	יישומים מופיעים כאן לאחר ששלחו התראה
+At the start	בהתחלה
+Back to work, then.	אז בחזרה לעבודה.
+Battery is at {}%	הסוללה ב-{}%
+Click one to show or hide it, or × to remove your own	לחצו כדי להציג או להסתיר, או × כדי להסיר את שלכם
+Copied, and kept in the Screenshots tab	הועתק ונשמר בלשונית צילומי מסך
+Get yourself some water, too.	כדאי לשתות גם קצת מים.
+Gets up when something needs you	קם כשמשהו צריך אתכם
+Give it a name	תנו לזה שם
+Glad to hear it	שמח לשמוע
+Good	טוב
+Good afternoon	צהריים טובים
+Good evening	ערב טוב
+Good morning	בוקר טוב
+Hide robot	הסתרת הרובוט
+How is it going?	איך הולך?
+How large the robot is	גודל הרובוט
+I'll keep an eye on your messages.	אני אשגיח על ההודעות.
+I'll tell you when something needs you.	אעדכן כשמשהו יצטרך אתכם.
+I'm having a coffee	אני שותה קפה
+In the Tools tab	בלשונית הכלים
+Is due now	הגיע המועד
+Is starting now	מתחיל עכשיו
+It is getting late	נעשה מאוחר
+It is in the Tools tab already.	זה כבר בלשונית הכלים.
+It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	הוא מודיע על פגישות, דואר, סוכני קוד ומשימות. גררו אותו לאורך תחתית המסך.
+It types, has a coffee, goes for a walk and sleeps when you are away	הוא מקליד, שותה קפה, יוצא להליכה וישן כשאינכם ליד המחשב
+Just checking in on you.	רק רציתי לשאול לשלומכם.
+Keep it up!	המשיכו כך!
+Kept in the Screenshots tab	נשמר בלשונית צילומי מסך
+Later	אחר כך
+Moves about	זז ומסתובב
+Much better!	הרבה יותר טוב!
+No apps found on this PC.	לא נמצאו יישומים במחשב זה.
+No such app or link	אין יישום או קישור כזה
+Nothing happened while you were away.	שום דבר לא קרה בזמן שלא הייתם.
+Now and then it asks how you are, or reminds you of a break	מדי פעם הוא שואל לשלומכם או מזכיר לצאת להפסקה
+OK	אישור
+Quiet for 1 hour	שקט לשעה אחת
+Review	בדיקה
+Robot	רובוט
+Save	שמירה
+Screenshots	צילומי מסך
+Shall we get it done?	נסיים אותה?
+Shall we look at them?	נעבור עליהן?
+Show the robot	הצגת הרובוט
+Show {} more	הצגת {} נוספים
+Skip	דילוג
+Speak again	לדבר שוב
+Starts in a minute	מתחיל בעוד דקה
+Starts in {} minutes	מתחיל בעוד {} דקות
+Stretch	להתמתח
+Take five minutes	קחו חמש דקות
+Talks to you	מדבר איתכם
+The Tools tab is full: hide one to add another.	לשונית הכלים מלאה: הסתירו פריט כדי להוסיף אחר.
+The latest: {}	האחרון: {}
+The others are only counted: the number on its desk	השאר רק נספרים: המספר על השולחן שלו
+The rest can wait until tomorrow.	השאר יכול לחכות למחר.
+They started {} minutes ago	התחיל לפני {} דקות
+Time for a break?	זמן להפסקה?
+Tired	עייפות
+Turn on the Notifications tab: that is how it hears from your apps	הפעילו את לשונית ההתראות: כך הוא שומע מהיישומים שלכם
+Type an app's name, or paste a link	הקלידו שם יישום או הדביקו קישור
+Welcome back	ברוכים השבים
+Windows behind don't show through	חלונות מאחור אינם נראים דרכו
+You have been working for {} minutes. Stretch with me.	אתם עובדים כבר {} דקות. בואו נתמתח יחד.
+Your meeting is in {} minutes. Plug in.	הפגישה שלכם בעוד {} דקות. חברו למטען.
+Your next event is at {}.	האירוע הבא שלכם בשעה {}.
+{} events today, the first at {}.	{} אירועים היום, הראשון בשעה {}.
+{} is done	{} סיים
+{} is waiting for you	{} ממתין לכם
+{} mailed you	דואר חדש מאת {}
+{} needs your OK	{} צריך את אישורכם
+{} new mails	{} הודעות דואר חדשות
+{} other messages	{} הודעות נוספות
+{} reminders	{} תזכורות
+{} to-dos are due today.	{} משימות לביצוע היום.
+{} to-dos are open	{} משימות פתוחות
+{} to-dos are open.	{} משימות פתוחות.
+Allow	אישור
+Allow and Deny	אישור ודחייה
+Answer Claude Code on the robot's message. Adds an entry to Claude Code's settings.	ענו ל-Claude Code בהודעה של הרובוט. מוסיף רשומה להגדרות של Claude Code.
+Claude Code's next question comes with Allow and Deny.	השאלה הבאה של Claude Code תגיע עם אישור ודחייה.
+Claude Code's questions are answered in Claude again.	על השאלות של Claude Code עונים שוב ב-Claude.
+Claude Code's settings couldn't be changed.	לא ניתן היה לשנות את ההגדרות של Claude Code.
+Deny	דחייה
+Ready	מוכן
+Switched off	כבוי
+There is more to it. Look at it in Claude first.	יש עוד. בדקו קודם ב-Claude.
+{} wants to change this file	{} רוצה לשנות את הקובץ הזה
+{} wants to open this page	{} רוצה לפתוח את הדף הזה
+{} wants to read this file	{} רוצה לקרוא את הקובץ הזה
+{} wants to run this	{} רוצה להריץ את זה
+{} wants to search the web	{} רוצה לחפש באינטרנט
+{} wants to use {}	{} רוצה להשתמש ב-{}
+{} wants to write this file	{} רוצה לכתוב את הקובץ הזה
+Hides Windows' taskbar while it runs	מסתיר את שורת המשימות של Windows בזמן שהוא פועל

@@ -28,7 +28,7 @@ pub const WM_APP_NUMBER: u32 = WM_APP + 8;
 /// For the file preview: a `preview::Signal` in wParam.
 pub const WM_APP_PREVIEW: u32 = WM_APP + 9;
 
-/// From the screenshot picker: a `tools::picker::Signal` in wParam.
+/// From the screenshot picker: a `screenshots::picker::Signal` in wParam.
 pub const WM_APP_PICKER: u32 = WM_APP + 10;
 
 /// End the app (once nothing of it is running any more).
@@ -48,6 +48,8 @@ pub const WM_APP_GPU_LOST: u32 = WM_APP + 16;
 pub enum AppEvent {
     ConfigChanged,
     AgentActivity(Vec<crate::agents::Session>),
+    /// Claude Code asks something the robot can answer.
+    Question(crate::robot::pipe::News),
     /// A bar along a screen edge took, moved or gave back its space.
     WorkArea,
     ShowRequested,
@@ -66,9 +68,6 @@ pub enum AppEvent {
     /// The default audio device changed; re-bind volume watchers.
     AudioDeviceChanged,
     /// The media session to show changed (None: nothing is playing anywhere).
-    Media(Option<crate::music::MediaSnapshot>),
-    /// Lyrics for (title, artist); empty when none were found.
-    Lyrics { key: (String, String), lines: Vec<crate::music::lyrics::LyricLine> },
     /// The weather at `place` (as the user typed it), or why there is none.
     Weather { place: String, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
     /// What the places called `asked` are called in full, to choose from.
@@ -88,15 +87,14 @@ pub enum AppEvent {
     /// The followed calendars were fetched again.
     CalendarsChanged,
     /// A calendar event starts soon (local minutes).
-    /// `link` joins its meeting.
-    EventSoon { what: String, at: i64, link: Option<String> },
-    Wallpaper(crate::wallpaper::News),
+    /// `link` joins its meeting; one with it is told of again once it began.
+    EventSoon { what: String, at: i64, link: Option<String>, step: crate::calendar::meeting::Step },
+    /// A to-do was ticked off outside its tab.
+    TodosChanged,
+    /// The apps on this PC have been read (for the Tools tab).
+    AppsListed,
     /// The colours taken from the desktop's picture are others now.
     WallpaperColours,
-    /// Time to see whether there is a new picture of the day.
-    DailyWallpaper,
-    /// A task manager sample (only while the task manager panel is open).
-    TaskSample(crate::taskmgr::sampler::SystemSample),
     /// The Windows clipboard changed (read it on the UI thread).
     ClipboardChanged,
     /// Every notification Windows currently holds.
@@ -115,8 +113,8 @@ pub enum AppEvent {
     Search(crate::search::News),
     /// A file was loaded for the preview.
     Preview(crate::preview::News),
-    /// For the Tools tab.
-    Tool(crate::tools::News),
+    /// For the Screenshots tab.
+    Tool(crate::screenshots::News),
     Shelf(crate::shelf::News),
     /// Take a screenshot once the island is out of the way: of the whole
     /// screen, or of what is picked.
@@ -125,8 +123,6 @@ pub enum AppEvent {
     CloseIsland,
     /// What looking for an update has found.
     Update(crate::update::Status),
-    /// Notifications were set up from their tab, or not.
-    Identity(crate::setup::identity::Outcome),
     /// An app added, changed or removed a tray icon.
     TrayChanged,
 }

@@ -13,8 +13,8 @@ use crate::clipboard::dragout;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::taskbar::drop::dropped_files;
-use crate::tools;
-use crate::tools::convert::kind_of;
+use crate::screenshots;
+use crate::screenshots::convert::kind_of;
 
 /// Which of the two tabs that take files there are.
 static SHELF: AtomicBool = AtomicBool::new(false);
@@ -68,7 +68,7 @@ impl IDropTarget_Impl for Target_Impl {
         self.convert.store(convert, Ordering::Relaxed);
         self.good.store(convert || (shelf && !files.is_empty()), Ordering::Relaxed);
         if convert && !shelf {
-            self.tx.send(AppEvent::Tool(tools::News::DragIn));
+            self.tx.send(AppEvent::Tool(screenshots::News::DragIn));
         }
         self.over(pt, true);
         self.set(effect);
@@ -95,7 +95,7 @@ impl IDropTarget_Impl for Target_Impl {
         self.tx.send(if SHELF.load(Ordering::Relaxed) {
             AppEvent::Shelf(News::Dropped { files, x: pt.x, y: pt.y, convert: self.convert.load(Ordering::Relaxed) })
         } else {
-            AppEvent::Tool(tools::News::Files(files))
+            AppEvent::Tool(screenshots::News::Files(files))
         });
         Ok(())
     }

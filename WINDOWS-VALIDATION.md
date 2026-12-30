@@ -1,6 +1,6 @@
 # Claude handoff | Windows build and validation
 
-You are working on AsterDock 0.4.1, a native Rust island/dock with an optional WPF companion. Read AGENTS.md, CLAUDE.md, README.md and FEATURE-MATRIX.md before editing. Goal: compile and refine the original Midnight Glass Windows enhancement suite, retaining safe opt-in features.
+You are working on AsterDock 0.5.0, a native Rust island/dock with an optional WPF companion. Read AGENTS.md, CLAUDE.md, README.md and FEATURE-MATRIX.md before editing. Goal: compile and refine the original Midnight Glass Windows enhancement suite, retaining safe opt-in features.
 
 ## First build
 1. Inspect Windows version, architecture, installed Rust/MSVC/SDK and Node 22+. Keep the original source ZIP intact.
@@ -13,7 +13,8 @@ You are working on AsterDock 0.4.1, a native Rust island/dock with an optional W
 - [ ] Native island shows, expands, moves, renders text at 100/125/150% DPI and closes.
 - [ ] Dock opt-in, zoom, auto-hide, click, drag pins, restore taskbar after quit and crash. No changes until explicitly enabled.
 - [ ] Companion top strip and hub launch; settings buttons, tray, hide/reopen, quit. Reopen with saved settings.
-- [ ] Orbit moves smoothly, drag and left/right placement, low battery state; reduced motion no bounce.
+- [ ] Robot: stands on the taskbar or dock at 100/125/150% DPI, drag, both sides, second screen; a meeting, a mail, a coding agent waiting and a due to-do each get it up; its card's buttons; quiet for an hour; full screen. Getting up and sitting down without a jump. At rest: typing, coffee, stretching, a walk to both sides (clicks go through it), asleep after 3 minutes and awake again; its small talk and the answers.
+- [ ] Robot, Allow and Deny: turn the switch on and off, look at Claude Code's settings.json and its copy; Allow, Deny and Review by hand, in the Claude app and in a terminal; an answer given in Claude takes the message away; quit AsterDock while something is asked. Without a hand: `live_answers` and `live_hook` in src/robot/pipe.rs.
 - [ ] Real plug/unplug triggers an accurate power overlay once, correct actual percentage. No alert on launch or desktop without battery.
 - [ ] Search installed shortcuts and launch selected. Verify native search and file shelf.
 - [ ] Window list and snap on normal non-elevated windows; test multiple monitors and DPI. Verify minimized/elevated windows are not inadvertently manipulated. Reduced motion should skip animation. Fix focus conflicts.
@@ -21,7 +22,8 @@ You are working on AsterDock 0.4.1, a native Rust island/dock with an optional W
 - [ ] AI metric loader disabled by default. Use fixture then actual user-authorized local logs. Stale/absent metrics explicit; no tokens/credentials or provider network calls.
 - [ ] Verify hooks install/remove and backups on temporary configs before enabling on real user profile. Update providers if event schemas differ.
 - [ ] Opt-in one-time permission review in disposable project: allow, deny, terminal fallback, insufficient/incomplete input, oversized input, unsupported tool, closing window, expiration, parallel requests, disabled marker, and missing PowerShell. Confirm output exactly matches supported provider schema. No automatic or permanent permissions.
-- [ ] Validate notification identity separately; never reuse upstream certificates or suppress system notifications.
+- [ ] Notifications: the robot and the tab hear them with Windows' permission, and nothing breaks without it. Never reuse upstream certificates or suppress system notifications.
+- [ ] Signing in starts it once (Run key); turning Start with Windows off, and uninstalling, removes the entry.
 - [ ] Measure idle CPU, memory, battery use; avoid polling improvements that increase wakeups. Test restart, Explorer restart, suspend, fullscreen and quitting both tray processes.
 - [ ] Record genuine test results; fix defects rather than label untested features complete. Final installer/signing is outside this phase.
 

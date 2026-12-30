@@ -14,7 +14,6 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Deserializer};
 
-use crate::wallpaper::sources::Section;
 use crate::window::hotkeys::Hotkey;
 
 /// An RGBA colour, written in the config as `"#RRGGBB"` or `"#RRGGBBAA"`.
@@ -125,22 +124,15 @@ pub enum Backdrop {
     Solid,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum SortBy {
-    #[default]
-    Cpu,
-    Memory,
-}
-
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct General {
+    /// On unless it is turned off: the dock and the robot are there at once.
     pub start_with_windows: bool,
     /// Look for new versions on GitHub.
     pub updates: bool,
-    /// The tray (notification area) icon. Off: the commands it offers stay on
-    /// the dock's right-click menu.
+    /// The tray (notification area) icon. Off: the commands it offers are on
+    /// the island's and the dock's right-click menus.
     pub show_tray_icon: bool,
     pub follow: FollowMode,
     pub fixed_monitor: Option<String>,
@@ -155,8 +147,19 @@ pub struct General {
 
 impl Default for General {
     fn default() -> Self {
-        Self { start_with_windows: false, updates: false, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
+        Self { start_with_windows: true, updates: false, show_tray_icon: false, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
     }
+}
+
+/// A setting of a feature that was taken out. Older files still have it, and
+/// must go on working: whatever it says is read and left.
+type Gone = serde::de::IgnoredAny;
+
+/// `status_order`, without the pet's button older files may list.
+fn status_items<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<StatusItem>, D::Error> {
+    use serde::de::IntoDeserializer;
+    let names = Vec::<String>::deserialize(d)?;
+    names.iter().filter(|n| *n != "pet").map(|n| StatusItem::deserialize(n.as_str().into_deserializer())).collect()
 }
 
 /// Island geometry. All sizes are in DIPs (scaled by monitor DPI at runtime).
@@ -186,21 +189,18 @@ pub struct IslandCfg {
     pub slim_w: f32,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
-    /// doesn't show through (the music's colour still does).
+    /// doesn't show through.
     pub solid: bool,
     /// How solid the island and the dock are, in percent, whatever the theme
     /// says (#150). Not there: as the theme has it.
     pub opacity: Option<f32>,
-    /// The closed island stays a thin line while music plays too.
-    pub music_line: bool,
-    /// While music plays, the closed island is wider and shows the song's
-    /// title and artist between the cover and the bars (#47).
-    pub music_title: bool,
     /// Windows keeps a strip at the top free for the island, so maximised
     /// and snapped windows stop below it (#28).
     pub reserve: bool,
     /// Size of the closed idle clock, in percent (`100..=150`) (#62).
     pub clock_size: f32,
+    pub music_line: Gone,
+    pub music_title: Gone,
 }
 
 /// Bounds for `[island] clock_size` (percent).
@@ -238,10 +238,10 @@ impl Default for IslandCfg {
             slim_h: 6.0,
             solid: false,
             opacity: None,
-            music_line: false,
-            music_title: false,
             reserve: false,
             clock_size: CLOCK_SIZE_MIN,
+            music_line: Gone::default(),
+            music_title: Gone::default(),
         }
     }
 }
@@ -298,15 +298,20 @@ impl Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 15] = [
-    "music", "search", "agents", "ai", "calendar", "todo", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 11] = [
+    "search", "agents", "tools", "calendar", "todo", "widgets", "screenshots", "shelf", "clipboard", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
-pub const PANELS_VERSION: u32 = 2;
+pub const PANELS_VERSION: u32 = 3;
 
 /// Tabs that came later, and with which version.
-const LATER_PANELS: [(&str, u32); 3] = [("shelf", 1), ("screentime", 1), ("todo", 2)];
+/// (the robot's list of what it only counted is "notifications").
+const LATER_PANELS: [(&str, u32); 3] = [("shelf", 1), ("todo", 2), ("notifications", 3)];
+
+/// Tabs that have another name since version 3: "tools" was the screenshots
+/// and the converter, "ai" the apps to open.
+const RENAMED_PANELS: [(&str, &str); 2] = [("tools", "screenshots"), ("ai", "tools")];
 
 /// `list` with the tab `name` after the one it usually comes after (or the
 /// next one before that which is there).
@@ -390,31 +395,12 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub struct MusicCfg {
-    /// Synced lyrics from LRCLIB. The only network feature; off by default.
-    pub lyrics: bool,
-    /// Show the current synced lyric line on the closed island while playing.
-    pub closed_lyrics: bool,
-    /// The island takes on the music's colour while it plays.
-    pub tint: bool,
-    /// The player the island follows when several have music: its
-    /// AppUserModelID as Windows' media controls give it; "" = the one
-    /// playing (#27).
-    pub player: String,
-    /// The buttons under the record show only the app icons, no names.
-    pub icons_only: bool,
-    /// The time between the cover and the bars on the closed island (#57).
-    pub clock: bool,
-}
-
-/// The AI tab (#27): which of the well-known assistants it shows, and the
+/// The Tools tab (#27): which of the well-known assistants it shows, and the
 /// user's own, apps on this PC or websites.
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct AiCfg {
-    /// Built-in assistants left out, by their id (`crate::ai::Link::id`).
+    /// Built-in assistants left out, by their id (`crate::tools::Link::id`).
     pub hidden: Vec<String>,
     /// Display order of tiles, by key (`Link::id` or `app:<target>`).
     pub order: Vec<String>,
@@ -630,8 +616,6 @@ pub enum BarShape {
 #[serde(rename_all = "lowercase")]
 pub enum StatusItem {
     Tray,
-    /// The pet's on/off button.
-    Pet,
     Mic,
     Network,
     Sound,
@@ -641,8 +625,8 @@ pub enum StatusItem {
     Clock,
 }
 
-pub const DEFAULT_STATUS_ORDER: [StatusItem; 9] = [
-    StatusItem::Tray, StatusItem::Pet, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
+pub const DEFAULT_STATUS_ORDER: [StatusItem; 8] = [
+    StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
     StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Clock,
 ];
 
@@ -657,7 +641,7 @@ pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
     order
 }
 
-pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 9] {
+pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 8] {
     normalize_status_order(configured).try_into().expect("each status item appears once")
 }
 
@@ -708,8 +692,6 @@ pub struct TaskbarCfg {
     pub sound: bool,
     /// The quick settings button; a click does what the battery's does.
     pub quick: QuickButton,
-    /// A button that switches the pet on and off.
-    pub pet: bool,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
     /// The keyboard language, when there is more than one (#21).
@@ -742,7 +724,9 @@ pub struct TaskbarCfg {
     /// The tray icons on the dock in the order they were dragged into (#34).
     pub tray_order: Vec<String>,
     /// Items after the divider, before the Show desktop strip (#70).
+    #[serde(deserialize_with = "status_items")]
     pub status_order: Vec<StatusItem>,
+    pub pet: Gone,
 }
 
 impl Default for TaskbarCfg {
@@ -771,7 +755,6 @@ impl Default for TaskbarCfg {
             net_speed: false,
             sound: true,
             quick: QuickButton::Auto,
-            pet: true,
             battery: BatteryOpens::Island,
             language: true,
             ime: false,
@@ -787,6 +770,7 @@ impl Default for TaskbarCfg {
             windows_pins: None,
             tray_order: Vec::new(),
             status_order: Vec::new(),
+            pet: Gone::default(),
         }
     }
 }
@@ -820,19 +804,6 @@ impl TaskbarCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct TaskMgrCfg {
-    pub rows: usize,
-    pub sort: SortBy,
-}
-
-impl Default for TaskMgrCfg {
-    fn default() -> Self {
-        Self { rows: 8, sort: SortBy::Cpu }
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum TempUnit {
@@ -861,100 +832,36 @@ pub struct WidgetsCfg {
     pub units: TempUnit,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub struct WallpapersCfg {
-    /// Put a new picture on the desktop every day by itself.
-    pub daily: bool,
-    /// The section of the Wallpapers tab it comes from.
-    pub from: Section,
-}
-
-impl WallpapersCfg {
-    /// Where a new picture comes from every day, if that is on.
-    pub fn section(&self) -> Option<Section> {
-        self.daily.then_some(self.from)
-    }
-}
-
-/// What the desktop pet looks like.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum PetLook {
-    #[default]
-    Fox,
-    Santa,
-    Planet,
-    Comet,
-    Cat,
-    Sprout,
-}
-
-impl PetLook {
-    pub fn name(self) -> &'static str {
-        match self {
-            PetLook::Fox => "fox",
-            PetLook::Santa => "santa",
-            PetLook::Planet => "planet",
-            PetLook::Comet => "comet",
-            PetLook::Cat => "cat",
-            PetLook::Sprout => "sprout",
-        }
-    }
-
-    /// A person or an animal: it stays on its feet, where the made-up ones
-    /// roll over and swing from side to side.
-    pub fn upright(self) -> bool {
-        matches!(self, PetLook::Fox | PetLook::Santa | PetLook::Cat)
-    }
-}
-
-/// How often the pet finds something to do.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum PetPace {
-    Calm,
-    #[default]
-    Normal,
-    Lively,
-}
-
-impl PetPace {
-    pub fn name(self) -> &'static str {
-        match self {
-            PetPace::Calm => "calm",
-            PetPace::Normal => "normal",
-            PetPace::Lively => "lively",
-        }
-    }
-}
-
-/// The desktop pet (src/pet).
+/// The robot in the corner that says what needs the user (src/robot).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct PetCfg {
+pub struct RobotCfg {
     pub enabled: bool,
-    pub look: PetLook,
-    /// Percent of its usual size, which is small.
+    /// Percent of its usual size.
     pub size: f32,
-    /// Goes about the screen by itself.
-    pub roam: bool,
-    /// Reacts to the charger, the battery, coding agents and the timer.
-    pub reactions: bool,
-    pub pace: PetPace,
-    /// Clicks always go to what is behind it.
-    pub click_through: bool,
+    /// Apps (by their names in Windows' notifications) it gets up for besides
+    /// mail apps and coding agents.
+    pub more_apps: Vec<String>,
+    /// Mail apps and coding agents it only counts.
+    pub fewer_apps: Vec<String>,
+    /// Types, has a coffee, walks and sleeps while nothing is to be told.
+    pub lively: bool,
+    /// Says something of its own accord now and then.
+    pub chats: bool,
+    /// Claude Code's questions can be allowed and denied on its message
+    /// (src/robot/hook.rs). Only ever turned on by the user.
+    pub answers: bool,
 }
 
-impl PetCfg {
+impl RobotCfg {
     pub fn percent(&self) -> f32 {
-        self.size.clamp(60.0, 300.0)
+        if self.size.is_finite() { self.size.clamp(70.0, 160.0) } else { 100.0 }
     }
 }
 
-impl Default for PetCfg {
+impl Default for RobotCfg {
     fn default() -> Self {
-        Self { enabled: true, look: PetLook::default(), size: 100.0, roam: true, reactions: true, pace: PetPace::default(), click_through: false }
+        Self { enabled: true, size: 100.0, more_apps: Vec::new(), fewer_apps: Vec::new(), lively: true, chats: true, answers: false }
     }
 }
 
@@ -1042,20 +949,21 @@ pub struct Config {
     /// added to it, those left out on purpose aren't.
     pub panels_version: u32,
     pub popups: PopupsCfg,
-    pub music: MusicCfg,
+    pub pet: Gone,
+    pub music: Gone,
+    pub taskmgr: Gone,
+    pub wallpapers: Gone,
     pub calendar: CalendarCfg,
     pub clipboard: ClipboardCfg,
     pub notifications: NotificationsCfg,
-    pub taskmgr: TaskMgrCfg,
     pub taskbar: TaskbarCfg,
     pub widgets: WidgetsCfg,
-    pub wallpapers: WallpapersCfg,
     pub search: SearchCfg,
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
-    pub pet: PetCfg,
     pub topbar: TopbarCfg,
+    pub robot: RobotCfg,
 }
 
 impl Default for Config {
@@ -1068,20 +976,21 @@ impl Default for Config {
             panels: PANELS.map(String::from).to_vec(),
             panels_version: 0,
             popups: PopupsCfg::default(),
-            music: MusicCfg::default(),
+            pet: Gone::default(),
+            music: Gone::default(),
+            taskmgr: Gone::default(),
+            wallpapers: Gone::default(),
             calendar: CalendarCfg::default(),
             clipboard: ClipboardCfg::default(),
             notifications: NotificationsCfg::default(),
-            taskmgr: TaskMgrCfg::default(),
             taskbar: TaskbarCfg::default(),
             widgets: WidgetsCfg::default(),
-            wallpapers: WallpapersCfg::default(),
             search: SearchCfg::default(),
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
-            pet: PetCfg::default(),
             topbar: TopbarCfg::default(),
+            robot: RobotCfg::default(),
         };
         c.add_builtin_themes();
         c
@@ -1103,10 +1012,19 @@ impl Config {
         built_in.into_iter().chain(own).collect()
     }
 
-    /// Adds the tabs that are newer than the user's list of them.
+    /// Brings an older list of tabs up to date: their new names, and the tabs
+    /// that came since.
     fn add_later_panels(&mut self) {
         if self.panels.is_empty() {
             return;
+        }
+        // The defaults have the new names, though no version.
+        if self.panels_version < 3 && self.panels != PANELS {
+            for p in &mut self.panels {
+                if let Some((_, new)) = RENAMED_PANELS.iter().find(|(old, _)| p.eq_ignore_ascii_case(old)) {
+                    *p = new.to_string();
+                }
+            }
         }
         for (name, since) in LATER_PANELS {
             if since > self.panels_version && !self.panels.iter().any(|p| p.eq_ignore_ascii_case(name)) {
@@ -1162,9 +1080,12 @@ pub fn data_dir() -> PathBuf {
     if let Some(dir) = crate::store::folder() {
         return dir;
     }
-    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("data")));
+    let exe = std::env::current_exe().ok();
+    let beside = exe.as_ref().and_then(|p| p.parent().map(|d| d.join("data")));
     let dir = beside.unwrap_or_else(|| PathBuf::from("data"));
-    let _ = std::fs::create_dir_all(&dir);
+    if !exe.is_some_and(|e| crate::setup::is_passing(&e)) {
+        let _ = std::fs::create_dir_all(&dir);
+    }
     dir
 }
 
@@ -1222,8 +1143,8 @@ mod tests {
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Pet];
-        assert_eq!(t.status_order, order[..8]);
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language];
+        assert_eq!(t.status_order, order);
         assert_eq!(resolved_status_order(&t.status_order), order);
     }
 
@@ -1231,14 +1152,14 @@ mod tests {
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Pet, Mic, Language, Network, Quick, Battery]);
+        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Pet, Mic, Language, Sound, Quick, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Clock]);
     }
 
     #[test]
@@ -1302,22 +1223,6 @@ mod tests {
     }
 
     #[test]
-    fn the_clock_beside_the_music_is_off_until_chosen() {
-        assert!(!MusicCfg::default().clock);
-        assert!(parse("[music]
-clock = true
-").unwrap().music.clock);
-    }
-
-    #[test]
-    fn the_music_colour_on_the_island_is_off_until_chosen() {
-        assert!(!MusicCfg::default().tint);
-        assert!(parse("[music]
-tint = true
-").unwrap().music.tint);
-    }
-
-    #[test]
     fn the_docks_speed_and_show_desktop_are_read() {
         let d = TaskbarCfg::default();
         assert_eq!((d.speed, d.desktop), (BarSpeed::Normal, false));
@@ -1358,9 +1263,8 @@ speed = \"quick\"
         assert!(d.taskbar.desktop_line, "Show desktop keeps its line");
         assert!(!d.taskbar.under, "maximised windows stop beside a dock that stays");
         assert!(!d.taskbar.wheel_volume, "the wheel over the dock does nothing");
-        assert!(!d.island.music_line, "music shows on the closed island");
-        let c = parse("[taskbar]\ndesktop_line = false\nunder = true\nwheel_volume = true\n[island]\nmusic_line = true").unwrap();
-        assert!(!c.taskbar.desktop_line && c.taskbar.under && c.taskbar.wheel_volume && c.island.music_line);
+        let c = parse("[taskbar]\ndesktop_line = false\nunder = true\nwheel_volume = true").unwrap();
+        assert!(!c.taskbar.desktop_line && c.taskbar.under && c.taskbar.wheel_volume);
     }
 
     #[test]
@@ -1378,9 +1282,11 @@ speed = \"quick\"
     }
 
     #[test]
-    fn the_tray_icon_shows_until_it_is_turned_off() {
-        assert!(parse("").unwrap().general.show_tray_icon);
-        assert!(!parse("[general]\nshow_tray_icon = false\n").unwrap().general.show_tray_icon);
+    fn it_starts_with_windows_and_keeps_out_of_the_tray_until_told_otherwise() {
+        let g = parse("").unwrap().general;
+        assert!(g.start_with_windows && !g.show_tray_icon);
+        let g = parse("[general]\nstart_with_windows = false\nshow_tray_icon = true\n").unwrap().general;
+        assert!(!g.start_with_windows && g.show_tray_icon);
     }
 
     #[test]
@@ -1407,11 +1313,16 @@ speed = \"quick\"
     }
 
     #[test]
-    fn bundled_preview_profile_parses_and_is_safe_by_default() {
+    fn shipped_profiles_parse_and_only_the_installed_one_takes_the_taskbar() {
         let c = parse(include_str!("../../portable/data/config.toml")).unwrap();
+        let installed = parse(include_str!("../../installer/dock.toml")).unwrap();
+        for c in [&c, &installed] {
+            assert_eq!(c.panels.len(), PANELS.len(), "every tab, under its present name");
+            assert!(c.general.start_with_windows && !c.general.show_tray_icon && c.robot.enabled && c.notifications.enabled);
+        }
+        assert!(installed.taskbar.enabled);
         assert_eq!(c.active_theme().accent, Rgba(0xB9, 0xAC, 0xFF, 0xFF));
-        assert!(c.panels.iter().any(|p| p == "agents"));
-        assert!(!c.taskbar.enabled && !c.general.updates && !c.general.start_with_windows);
+        assert!(!c.taskbar.enabled && !c.general.updates);
         assert!(c.search.key.is("ctrl+alt+space"));
         assert!(!c.clipboard.enabled && !c.clipboard.capture_private && !c.preview.enabled);
     }
@@ -1421,19 +1332,27 @@ speed = \"quick\"
         let c = parse("").unwrap();
         assert_eq!(c.panels, PANELS);
         assert_eq!(c.theme, "glass");
-        assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
         assert_eq!(c.island.collapsed_w, 200.0);
         assert_eq!(c.island.shape, Shape::Hanging);
     }
 
     #[test]
-    fn new_tabs_join_an_older_list_once() {
+    fn an_older_list_of_tabs_gets_new_names_and_new_tabs_once() {
         let panels = |text: &str| parse(text).unwrap().panels;
-        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["controls", "calendar", "todo", "shelf", "screentime", "clipboard"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "todo", "tools", "shelf", "screentime"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "todo", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "tools"]);
+        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["controls", "calendar", "todo", "shelf", "clipboard", "notifications"]);
+        assert_eq!(panels("panels = [\"ai\", \"tools\"]"), ["tools", "todo", "screenshots", "shelf", "notifications"]);
+        assert_eq!(panels("panels = [\"ai\", \"tools\"]\npanels_version = 2"), ["tools", "screenshots", "notifications"]);
+        assert_eq!(panels("panels = [\"tools\"]\npanels_version = 3"), ["tools"], "the new names stay");
+    }
+
+    #[test]
+    fn settings_of_what_is_gone_are_no_error() {
+        let c = parse("panels = [\"music\", \"search\"]\npanels_version = 2\n[pet]\nlook = \"santa\"\nsize = 80\n[music]\nclock = true\n[taskmgr]\nrows = 4\n[wallpapers]\ndaily = true\n[island]\nmusic_title = true\nmusic_line = false\n[taskbar]\npet = true\nstatus_order = [\"pet\", \"clock\"]").unwrap();
+        assert_eq!(c.taskbar.status_order, [StatusItem::Clock]);
+        assert_eq!(crate::panels::panel_order(&c.panels), [crate::panels::PanelId::Search, crate::panels::PanelId::Notifications]);
+        // A slip of the pen still is one.
+        assert!(parse("[muzik]\nclock = true").is_err());
     }
 
     #[test]
@@ -1521,11 +1440,5 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
         assert_eq!(parse("[island]\nclock_size = 135").unwrap().island.clock_scale(), 1.35);
         assert_eq!(parse("[island]\nclock_size = 50").unwrap().island.clock_scale(), 1.0);
         assert_eq!(parse("[island]\nclock_size = 250").unwrap().island.clock_scale(), 1.5);
-    }
-
-    #[test]
-    fn closed_lyrics_defaults_off_and_parses() {
-        assert!(!parse("").unwrap().music.closed_lyrics);
-        assert!(parse("[music]\nclosed_lyrics = true\n").unwrap().music.closed_lyrics);
     }
 }

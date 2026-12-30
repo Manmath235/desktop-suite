@@ -12,7 +12,7 @@ try{$owned=$mutex.WaitOne(0)}catch [Threading.AbandonedMutexException]{$owned=$t
 if(!$owned){ $mutex.Dispose(); return }
 $script:settingsPath=Join-Path $data 'desktop.json'
 $script:permissionFlag=Join-Path $local 'desktop-permissions.enabled'
-$defaults=@{TopBar=$true;Pet=$true;Charging=$true;Usage=$false;Hotkey=$false;Motion='Normal';Theme='Midnight';PetPosition='Right';Opacity=94;DriveClientWork='';DriveClientPersonal='';DriveMountWork='';DriveMountPersonal='';DrivePinsWork=@();DrivePinsPersonal=@()}
+$defaults=@{TopBar=$true;Charging=$true;Usage=$false;Hotkey=$false;Motion='Normal';Theme='Midnight';Opacity=94;DriveClientWork='';DriveClientPersonal='';DriveMountWork='';DriveMountPersonal='';DrivePinsWork=@();DrivePinsPersonal=@()}
 $script:cfg=@{};foreach($k in $defaults.Keys){$script:cfg[$k]=$defaults[$k]}
 try{if(Test-Path $settingsPath){$old=Get-Content -Raw $settingsPath|ConvertFrom-Json;foreach($k in $defaults.Keys){if($null -ne $old.$k){$script:cfg[$k]=$old.$k}}}}catch{}
 $themes=@{
@@ -23,7 +23,7 @@ $themes=@{
 }
 if($cfg.Theme -ne 'System' -and !$themes.ContainsKey([string]$cfg.Theme)){$cfg.Theme='Midnight'}
 if($cfg.Motion -notin @('Reduced','Normal','Expressive')){$cfg.Motion='Normal'}
-$script:main=$null;$script:pet=$null;$script:bar=$null;$script:charge=$null;$script:active=$null
+$script:main=$null;$script:bar=$null;$script:charge=$null;$script:active=$null
 $script:usageJob=$null;$script:lastUsage=[DateTime]::MinValue;$script:usageText='AI usage is off. Enable local metrics in Settings.'
 $script:quit=$false;$script:hotkeyId=8131;$script:hotkeyRegistered=$false
 function Save-Config { $cfg|ConvertTo-Json|Set-Content -Encoding UTF8 -Path $settingsPath }
@@ -85,25 +85,6 @@ function Poll-Usage {
  finally{$usageJob.Dispose();$script:usageJob=$null}
 }
 . (Join-Path $PSScriptRoot 'Drive.ps1')
-function Show-Pet {
- Close-Win $script:pet;$script:pet=$null;if(!$cfg.Pet){return}
- $script:pet=New-Window 116 136;$script:pet.Topmost=$false;$script:pet.ShowActivated=$false
- $pet.Content.Padding='8'
- $stack=New-Object Windows.Controls.StackPanel;$stack.HorizontalAlignment='Center'
- $canvas=New-Object Windows.Controls.Canvas;$canvas.Width=84;$canvas.Height=93
- # The fox has its own colors, not the palette's: it stays visible on every theme.
- $fox=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet.xaml')))
- $fox.RenderTransform=New-Object Windows.Media.MatrixTransform 0.9,0,0,0.9,38,88
- [void]$canvas.Children.Add($fox)
- $script:petMood=New-Label 'Orbit | idle' 11;$petMood.HorizontalAlignment='Center';[void]$stack.Children.Add($canvas);[void]$stack.Children.Add($petMood);$pet.Content.Child=$stack
- $pet.Add_MouseLeftButtonDown({try{$script:pet.DragMove()}catch{}})
- if($cfg.Motion -ne 'Reduced'){
-  $transform=New-Object Windows.Media.TranslateTransform;$canvas.RenderTransform=$transform
-  $bob=[Windows.Media.Animation.DoubleAnimation]::new(0.0,-5.0,[Windows.Duration]([TimeSpan]::FromSeconds(1.6)));$bob.AutoReverse=$true;$bob.RepeatBehavior=[Windows.Media.Animation.RepeatBehavior]::Forever
-  $transform.BeginAnimation([Windows.Media.TranslateTransform]::YProperty,$bob)
- }
- Fit-Screen $pet $cfg.PetPosition;$pet.Show()
-}
 function Show-Charge([bool]$plugged,[int]$percent){
  Close-Win $script:charge;$script:charge=New-Window 340 152;$charge.ShowActivated=$false
  $sp=New-Object Windows.Controls.StackPanel
@@ -162,12 +143,12 @@ function Add-Tab($tabs,[string]$title){
 function Hint($sp,[string]$s){$l=New-Label $s 13;$l.Margin='0,5,0,12';[void]$sp.Children.Add($l)}
 function Toggle($sp,[string]$label,[string]$key){
  $c=New-Object Windows.Controls.CheckBox;$c.Content=$label;$c.Foreground=Brush (Palette).Text;$c.Margin='0,7';$c.IsChecked=[bool]$cfg[$key];$c.Tag=$key
- $c.Add_Click({param($sender,$e) $k=[string]$sender.Tag;$cfg[$k]=[bool]$sender.IsChecked;Save-Config;switch($k){'TopBar'{Show-Bar}'Pet'{Show-Pet}'Hotkey'{Set-Hotkey}'Usage'{if(!$cfg.Usage){$script:usageText='AI usage is off.'}else{$script:lastUsage=[DateTime]::MinValue;Refresh-Usage}}}})
+ $c.Add_Click({param($sender,$e) $k=[string]$sender.Tag;$cfg[$k]=[bool]$sender.IsChecked;Save-Config;switch($k){'TopBar'{Show-Bar}'Hotkey'{Set-Hotkey}'Usage'{if(!$cfg.Usage){$script:usageText='AI usage is off.'}else{$script:lastUsage=[DateTime]::MinValue;Refresh-Usage}}}})
  [void]$sp.Children.Add($c)
 }
 function Choice($sp,[string]$label,[string]$key,$values){
  Hint $sp $label;$c=New-Object Windows.Controls.ComboBox;$c.ItemsSource=$values;$c.SelectedItem=$cfg[$key];$c.Tag=$key;$c.Margin='0,0,0,8'
- $c.Add_SelectionChanged({param($sender,$e)if(!$sender.SelectedItem){return};$cfg[[string]$sender.Tag]=[string]$sender.SelectedItem;Save-Config;Show-Bar;Show-Pet})
+ $c.Add_SelectionChanged({param($sender,$e)if(!$sender.SelectedItem){return};$cfg[[string]$sender.Tag]=[string]$sender.SelectedItem;Save-Config;Show-Bar})
  [void]$sp.Children.Add($c)
 }
 function Set-Hotkey {
@@ -210,29 +191,28 @@ function Show-Hub([string]$tab='Home'){
  [void]$ai.Children.Add((New-Button 'Refresh local metrics' {$script:lastUsage=[DateTime]::MinValue;Refresh-Usage}))
  Drive-BuildTab $tabs
  $settings=Add-Tab $tabs 'Settings'
- Toggle $settings 'Top status strip' 'TopBar';Toggle $settings 'Orbit desktop pet' 'Pet';Toggle $settings 'Charging transition' 'Charging';Toggle $settings 'Read local Claude and Codex usage logs' 'Usage';Toggle $settings 'Ctrl+Alt+J opens desktop hub' 'Hotkey'
+ Toggle $settings 'Top status strip' 'TopBar';Toggle $settings 'Charging transition' 'Charging';Toggle $settings 'Read local Claude and Codex usage logs' 'Usage';Toggle $settings 'Ctrl+Alt+J opens desktop hub' 'Hotkey'
  $perm=New-Object Windows.Controls.CheckBox;$perm.Content='Enable one-time AI permission review (Claude / Codex hooks)';$perm.Foreground=Brush (Palette).Text;$perm.Margin='0,7';$perm.IsChecked=Test-Path $permissionFlag
  $perm.Add_Click({param($s,$e)if($s.IsChecked){if([Windows.MessageBox]::Show('The opted-in hook will display full supported tool requests locally and can return a one-time approval. No approval is automatic. Enable?','AI permissions','YesNo','Warning') -eq 'Yes'){[IO.File]::WriteAllText($permissionFlag,'explicit-opt-in-v1')}else{$s.IsChecked=$false}}else{Remove-Item -LiteralPath $permissionFlag -ErrorAction SilentlyContinue}})
  [void]$settings.Children.Add($perm)
  Choice $settings 'Desktop theme (System follows Windows on restart)' 'Theme' @('Midnight','Aurora','Frost','Ember','System')
  Choice $settings 'Animation intensity' 'Motion' @('Reduced','Normal','Expressive')
- Choice $settings 'Pet placement' 'PetPosition' @('Left','Right')
  Hint $settings 'Quick profiles (companion only; restart hub to refresh checkboxes)'
  $profiles=New-Object Windows.Controls.WrapPanel
  foreach($name in @('Work','Relax','Minimal')){
   $b=New-Button $name {param($s,$e)
    switch([string]$s.Tag){
-    'Work'{$cfg.TopBar=$true;$cfg.Pet=$false;$cfg.Charging=$true;$cfg.Motion='Reduced'}
-    'Relax'{$cfg.TopBar=$true;$cfg.Pet=$true;$cfg.Charging=$true;$cfg.Motion='Expressive'}
-    'Minimal'{$cfg.TopBar=$false;$cfg.Pet=$false;$cfg.Charging=$false;$cfg.Motion='Reduced'}
+    'Work'{$cfg.TopBar=$true;$cfg.Charging=$true;$cfg.Motion='Reduced'}
+    'Relax'{$cfg.TopBar=$true;$cfg.Charging=$true;$cfg.Motion='Expressive'}
+    'Minimal'{$cfg.TopBar=$false;$cfg.Charging=$false;$cfg.Motion='Reduced'}
    }
-   Save-Config;Show-Bar;Show-Pet;[void][Windows.MessageBox]::Show('Profile applied. Settings checkboxes refresh when you restart the companion.','Desktop controls')
+   Save-Config;Show-Bar;[void][Windows.MessageBox]::Show('Profile applied. Settings checkboxes refresh when you restart the companion.','Desktop controls')
   };$b.Tag=$name;[void]$profiles.Children.Add($b)
  }
  [void]$settings.Children.Add($profiles)
  Hint $settings 'Companion background opacity'
  $opacity=New-Object Windows.Controls.Slider;$opacity.Minimum=65;$opacity.Maximum=100;$opacity.TickFrequency=5;$opacity.IsSnapToTickEnabled=$true;$opacity.Value=[double]$cfg.Opacity
- $opacity.Add_ValueChanged({param($s,$e)$cfg.Opacity=[int]$s.Value;Save-Config;if($main){$main.Content.Background.Opacity=$s.Value/100};if($bar){$bar.Content.Background.Opacity=$s.Value/100};if($pet){$pet.Content.Background.Opacity=$s.Value/100}})
+ $opacity.Add_ValueChanged({param($s,$e)$cfg.Opacity=[int]$s.Value;Save-Config;if($main){$main.Content.Background.Opacity=$s.Value/100};if($bar){$bar.Content.Background.Opacity=$s.Value/100}})
  [void]$settings.Children.Add($opacity)
  Hint $settings 'Native island appearance, dock size and auto-hide are configured separately through the native tray menu.'
  foreach($entry in @(@('Windows personalization','ms-settings:personalization'),@('Colors and transparency','ms-settings:personalization-colors'),@('Wallpaper','ms-settings:personalization-background'),@('Windows animation effects','ms-settings:easeofaccess-visualeffects'),@('Taskbar settings','ms-settings:taskbar'))){$b=New-Button $entry[0] {param($sender,$e) Open-SettingsUri $sender.Tag};$b.Tag=$entry[1];[void]$settings.Children.Add($b)}
@@ -253,7 +233,6 @@ $timer.Add_Tick({
   $online=$power.PowerLineStatus -eq 'Online';$pct=[int][Math]::Round($power.BatteryLifePercent*100)
   if($hasBattery -and $power.PowerLineStatus -ne 'Unknown'){if($null -ne $script:lastPower -and $script:lastPower -ne $online -and $cfg.Charging){Show-Charge $online $pct};$script:lastPower=$online}else{$script:lastPower=$null}
   if($bar){$clock.Text=(Get-Date -Format 'HH:mm')+$(if($hasBattery){"  |  $pct%"}else{''})}
-  if($pet){$petMood.Text=$(if($hasBattery -and $pct -lt 20 -and !$online){'Orbit | sleepy'}elseif($hasBattery -and $online){'Orbit | powered'}else{'Orbit | idle'})}
   if($charge -and [DateTime]::UtcNow -gt $script:chargeUntil){Close-Win $script:charge;$script:charge=$null}
   Drive-Poll;Poll-Usage;if($script:usageLabel){$script:usageLabel.Text=$script:usageText}
  }catch{}
@@ -261,10 +240,10 @@ $timer.Add_Tick({
 $tray=New-Object System.Windows.Forms.NotifyIcon;$tray.Icon=[Drawing.SystemIcons]::Application;$tray.Text='Desktop controls';$tray.Visible=$true
 $menu=New-Object System.Windows.Forms.ContextMenuStrip;[void]$menu.Items.Add('Open desktop hub',$null,[EventHandler]{Show-Hub});[void]$menu.Items.Add('Quit companion',$null,[EventHandler]{$script:quit=$true;[Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown()});$tray.ContextMenuStrip=$menu;$tray.Add_DoubleClick({Show-Hub})
 try{
- Show-Bar;Show-Pet;Show-Hub;$timer.Start();[Windows.Threading.Dispatcher]::Run()
+ Show-Bar;Show-Hub;$timer.Start();[Windows.Threading.Dispatcher]::Run()
 }finally{
  $timer.Stop();Drive-Cancel;if($script:snapTimer){$script:snapTimer.Stop()};$script:quit=$true
  if($hotkeyRegistered -and $main){try{[void][AsterDockDesktop.Native]::UnregisterHotKey(([Windows.Interop.WindowInteropHelper]::new($main)).Handle,$hotkeyId)}catch{}}
  if($usageJob){try{if(!$usageJob.HasExited){$usageJob.Kill()};$usageJob.Dispose()}catch{}}
- Close-Win $charge;Close-Win $pet;Close-Win $bar;Close-Win $main;$tray.Visible=$false;$tray.Dispose();$mutex.ReleaseMutex();$mutex.Dispose()
+ Close-Win $charge;Close-Win $bar;Close-Win $main;$tray.Visible=$false;$tray.Dispose();$mutex.ReleaseMutex();$mutex.Dispose()
 }

@@ -31,34 +31,27 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Hide Windows taskbar, restore on exit or crash | Requires testing | `taskbar/explorer.rs`, `watchdog.rs` |
 | Custom icon packs | Missing | |
 
-## Desktop pet (screenshots 2, 7, 8)
+## Robot
 | Requirement | Status | Where / gap |
 |---|---|---|
-| Floating character, no window around it, smooth edges | Implemented | `src/pet`; seen on the desktop |
-| Appearances: Planet, Comet, Cat, Sprout | Implemented | Planet and Cat seen on the desktop, all four in drawn pictures |
-| Size, change while running | Implemented | 60% to 300%; 100% is half the first version's size |
-| Reacts to an agent waiting or finishing | Implemented | Seen with a made-up session file; not yet with a real agent |
-| Petting, dragging, hiding | Requires testing | Pass in a live window test with simulated mouse messages; not tried by hand |
-| Rests only at a side of the screen, on the ground; the side is kept between runs | Implemented | Measured on the desktop; `data/pet.json` |
-| Walks along the bottom of the screen with stops, and returns to its side; falls when dropped in the air | Requires testing | Never floats across the screen |
-| Dances, spins, bounces, hearts, peeks round the edge, runs after the pointer | Requires testing | Behaviour and pictures tested; motion not watched |
-| Breathing, blinking, looking, sitting, yawning, stretching, napping | Requires testing | Behaviour tested; motion not watched |
-| On/off button on the dock, in the dock's menu, Quick Controls and the tray menu; stays off after a restart | Requires testing | Switching the setting seen on the running app, dock button included; not yet clicked with a real mouse |
-| Sleeps after 3 minutes idle | Implemented | Seen on the desktop |
-| Charger and low battery | Requires testing | Needs the charger plugged and unplugged |
-| Celebrates a finished focus timer | Requires testing | Uses the timer in the Widgets tab |
-| Hides for full screen, games and presentations | Requires testing | |
-| Click-through, liveliness, roaming and reactions switches | Requires testing | Settings > Desktop pet |
-| Still when Windows' animations are off, slower on battery saver | Requires testing | |
+| Figure at its desk, on the ground, dragged along the bottom edge; its place is kept | Implemented | `src/robot/mod.rs`, `data/robot.json` |
+| Meetings: 5 minutes before, at the start, once more when 5 minutes late; Join only from 5 minutes before to 10 after | Requires testing | `calendar/meeting.rs`, `robot/mind.rs`; the rules are tested, no real meeting yet |
+| Coding agent waits for an OK or is done | Requires testing | From the hooks, or the Claude app's own notifications |
+| Review opens the Claude session that asked | Partially implemented | `robot/claude.rs`; the notification names no session, so it is found by when it went still. With Allow and Deny on, the question names it |
+| Allow and Deny on the message, off until turned on in Settings > Robot | Requires testing | `robot/hook.rs`, `robot/ask.rs`, `robot/pipe.rs`; both answers tried with the real Claude Code and a stand-in for its server, the click by hand not yet. Claude Code only || Types, blinks, has a coffee, stretches, walks, sleeps while you are away | Implemented | `robot/life.rs`, `robot/moves.rs` (getting up, a walk with swinging arms), `robot/walk.rs`; off with Settings > Robot > Moves about |
+| Says something of its own now and then, with quick answers | Requires testing | `robot/chat.rs`; every 35 to 60 minutes at most, off with Talks to you |
+| New mail | Requires testing | Mail apps' notifications only. A mail site in a browser tab can't be told from other sites; installed as an app it can |
+| Due to-dos, low battery before a meeting | Requires testing | |
+| Greeting, and what came while you were away | Requires testing | |
+| Everything else is a number on its desk; which apps, in Settings > Robot | Requires testing | |
+| Quiet for an hour; away while something fills the screen, told afterwards | Requires testing | |
 
 ## Island (screenshots 1, 7, 8)
 | Requirement | Status | Where / gap |
 |---|---|---|
 | Collapsed, popup and expanded states | Requires testing | `layout.rs`, `render/island.rs` |
 | Shortcut bar over the panel, as in the screenshots | Requires testing | A pill of its own above the panel (`ui/tabs.rs`, `render/island.rs`) |
-| Music with title, controls, progress | Requires testing | `music/panel.rs`; the closed island has the song, its time and previous, play and next. Not yet tried with real music |
 | Frosted glass: light from above, fine bright edge | Implemented | `render/island.rs` (`Shine`), shared by the island, top bar and dock; the first two seen on the desktop |
-| Visualiser | Partially implemented | Moving bars, not driven by the real sound |
 | Volume, brightness, microphone, Bluetooth, Wi-Fi popups | Requires testing | `popups/` |
 | Power connected and low battery | Missing | WPF only |
 
@@ -72,11 +65,11 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | Focus timer pill and ring | Partially implemented | A plain timer in the Widgets tab |
 | Calendar, to-do, clipboard, shelf as desktop widgets | Partially implemented | They exist only as island tabs |
 
-## AI (screenshot 1)
+## Tools and coding agents (screenshot 1)
 | Requirement | Status | Where / gap |
 |---|---|---|
-| ChatGPT and Claude open their app, or their page without one | Requires testing | `ai/mod.rs`; both apps are found on this PC |
-| Own bookmarks: add, reorder, remove | Requires testing | `ai/panel.rs`, the Add tile |
+| ChatGPT, Claude and Notion open their app, or their page without one | Requires testing | `tools/mod.rs`; the Claude and Notion apps are found on this PC |
+| Add any app on the PC or a website under a name of your own, rename, reorder, remove any tile | Requires testing | `tools/panel.rs`, the Add tile: type an app's name or paste a link, then its name |
 | Sessions and states | Requires testing | `agents.rs`; hooks are opt-in |
 | Activity timeline | Missing | |
 | Codex limits and reset | Partially implemented | `hooks/usage-snapshot.cjs`; WPF only |
@@ -114,13 +107,13 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | App and file search | Requires testing | `search/` |
 | Calendar, reminders, to-do | Requires testing | `calendar/`, `todo/`. The Notes tab is gone: To-do does its work. Old `notes.json` files are kept |
 | Clipboard history, file shelf | Requires testing | `clipboard/`, `shelf/` |
-| Notifications from other apps | Requires integration | Windows allows this only for a signed package |
+| Notifications from other apps | Requires testing | `notifications/listener.rs`; read on this PC without a signed package |
 
 ## Across the app
 | Requirement | Status | Where / gap |
 |---|---|---|
 | Reduced motion | Partially implemented | Follows Windows' animation setting in some places |
 | Battery-saving mode | Missing | |
-| Low use of the processor | Implemented | Measured: about 3% of one core while the pet roams, about 1% while it naps |
+| Low use of the processor | Implemented | 28 s at rest on Windows 11, robot showing, portable settings: 0.3 % of one core, 48 MB private memory; the version before this one 2.4 % and 69 MB |
 | No product name in the dock and island | Partially implemented | The logo is on the program, shortcuts, installer, tray and Settings window |
-| Installer, certificate, signing | Missing | An installer exists in `setup/` but is switched off |
+| Installer, certificate, signing | Partially implemented | `installer/dock.iss` (Inno Setup), unsigned; not run on this PC |

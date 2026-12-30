@@ -2,7 +2,7 @@ name: Windows portable preview
 on:
   workflow_dispatch:
   push:
-    branches: [main, christmas-pet]
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -43,18 +43,6 @@ jobs:
         run: cargo test --locked --target x86_64-pc-windows-msvc i18n::keys
       - name: Test the dock
         run: cargo test --locked --target x86_64-pc-windows-msvc -- calendar topbar popups joins_it taskbar::strip taskbar::lens taskbar::bar settings::model
-      - name: Test the pet and keep its pictures
-        if: always()
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force shots | Out-Null
-          $env:NP_SHOTS = Join-Path $PWD 'shots'
-          cargo test --locked --target x86_64-pc-windows-msvc pet::
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pet-pictures
-          path: shots/
   build:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -73,10 +61,10 @@ jobs:
           name: AsterDock-Windows-x64
           path: dist/AsterDock/
           if-no-files-found: error
-      - name: Make the installers
+      - name: Make the installer
         shell: pwsh
         run: ./scripts/build-installers.ps1
-      - name: Install, start, end and remove both
+      - name: Install, start, end and remove it
         shell: pwsh
         run: ./scripts/test-installers.ps1
       - uses: actions/upload-artifact@v4

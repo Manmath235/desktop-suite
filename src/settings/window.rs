@@ -95,6 +95,8 @@ thread_local! {
 #[derive(Clone, Debug)]
 enum Hit {
     Nav(usize),
+    /// The robot gets up for this app, or no longer.
+    RobotApp(String, bool),
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
     Language(&'static str),
@@ -426,7 +428,7 @@ impl Win {
                 self.redraw();
             }
             WM_TIMER if wparam.0 == TIMER_APPS => {
-                if !apps::looking() {
+                if !crate::tools::looking() {
                     unsafe {
                         let _ = KillTimer(Some(self.hwnd), TIMER_APPS);
                     }
@@ -569,7 +571,7 @@ impl Win {
                 self.view.page = i;
                 self.view.scroll = 0.0;
                 self.view.apps_said = None;
-                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
+                if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::ToolsAdd)) {
                     // What was installed since is found too.
                     apps::look_again();
                     unsafe {
@@ -601,6 +603,10 @@ impl Win {
             Hit::Unmute(app) => {
                 let list: Vec<String> = self.view.cfg.notifications.muted_apps.iter().filter(|a| **a != app).cloned().collect();
                 self.write("notifications", "muted_apps", &toml_array(&list));
+            }
+            Hit::RobotApp(app, on) => {
+                let (more, fewer) = crate::robot::notice::switched(&self.view.cfg.robot, &app, on);
+                self.write_all("robot", &[("more_apps", &toml_array(&more)), ("fewer_apps", &toml_array(&fewer))]);
             }
             Hit::Unskip(app) => {
                 let list: Vec<String> = self.view.cfg.clipboard.skip_apps.iter().filter(|a| **a != app).cloned().collect();
@@ -640,31 +646,31 @@ impl Win {
         let cfg = &self.view.cfg;
         let add = |w: &mut Self, new: config::AiApp| match apps::apps_after_adding(&w.view.cfg, new) {
             Some(list) => {
-                w.write("ai", "apps", &crate::ai::apps_toml(&list));
+                w.write("ai", "apps", &crate::tools::apps_toml(&list));
                 w.view.apps_said = None;
             }
-            None => w.view.apps_said = Some(k!("It is in the AI tab already.")),
+            None => w.view.apps_said = Some(k!("It is in the Tools tab already.")),
         };
         match h {
             AppsHit::Show(id, show) => {
-                if let Some(list) = apps::hidden_after(cfg, id, show) {
+                if let Some(list) = crate::tools::hidden_after(&cfg.ai, id, show) {
                     self.write("ai", "hidden", &toml_array(&list));
                 }
             }
             AppsHit::Remove(i) => {
                 let list: Vec<config::AiApp> = cfg.ai.apps.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, a)| a.clone()).collect();
-                self.write("ai", "apps", &crate::ai::apps_toml(&list));
+                self.write("ai", "apps", &crate::tools::apps_toml(&list));
             }
             AppsHit::Add(new) => add(self, new),
+            AppsHit::All => apps::show_all(),
             AppsHit::Paste => {
                 // Only on a press: the clipboard is read once and not kept.
                 let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
-                match crate::ai::from_paste(&text) {
+                match crate::tools::from_paste(&text) {
                     Some(new) => add(self, new),
                     None => self.view.apps_said = Some(k!("The clipboard has no link or program path.")),
                 }
             }
-            AppsHit::Player(id) => self.write("music", "player", &toml_string(&id)),
         }
     }
 
@@ -845,7 +851,7 @@ impl View {
         let open = RectF { w: isl.expanded_w * k, h: isl.expanded_h * k, x: r.x + r.w * 0.72 - isl.expanded_w * k / 2.0, y: r.y + 12.0 };
         p.round_rect(open, isl.radius_expanded * k, fill);
         let st = TextStyle { size: 11.0, align: Align::Center, ..TextStyle::default() };
-        p.text(&format!("{} · {} · {}", tr("Music"), tr("Tasks"), tr("Clipboard")), RectF { y: open.y + 8.0, h: 16.0, ..open }, &TextStyle { color: theme.text, ..st });
+        p.text(&format!("{} · {} · {}", tr("Search"), tr("Tasks"), tr("Clipboard")), RectF { y: open.y + 8.0, h: 16.0, ..open }, &TextStyle { color: theme.text, ..st });
         p.progress(RectF { x: open.x + 16.0, y: open.y + open.h - 22.0, w: open.w - 32.0, h: 4.0 }, 0.4, theme.accent);
     }
 
@@ -917,17 +923,17 @@ impl View {
             Control::Backup => draw_backup(p, &self.ptr, r, &backup::state(), hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
             Control::Language => self.draw_languages(p, r, hits),
+            Control::RobotApps => self.draw_robot_apps(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
                 calendars::draw(p, &self.ptr, r, self.provider, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player => {
+            Control::ToolsShown | Control::ToolsAdd => {
                 let mut got = Vec::new();
                 match row.control {
-                    Control::AiAssistants => apps::draw_assistants(p, &self.ptr, r, &self.cfg, &mut got),
-                    Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
-                    _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
+                    Control::ToolsShown => apps::draw_shown(p, &self.ptr, r, &self.cfg, &mut got),
+                    _ => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
             }
@@ -1005,6 +1011,26 @@ impl View {
             let sub = system.then(|| crate::i18n::windows_lang().native_name());
             widgets::chip(p, &self.ptr, chip, if system { tr(name) } else { name }, sub, code == chosen);
             hits.push((chip, Hit::Language(code)));
+        }
+    }
+
+    /// Every app that has sent something: lit when the robot gets up for it.
+    fn draw_robot_apps(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+        let apps = crate::robot::apps(&self.cfg.robot);
+        if apps.is_empty() {
+            let st = TextStyle { size: 12.0, color: faint(0x80), ..TextStyle::default() };
+            let hears = self.cfg.notifications.enabled && self.cfg.panels.iter().any(|p| p == "notifications");
+            let words = if hears { tr("Apps show up here once they have sent a notification") } else { tr("Turn on the Notifications tab: that is how it hears from your apps") };
+            p.text(words, RectF { x: r.x + INSET, y: r.y + LANG_TOP, w: r.w - 2.0 * INSET, h: 20.0 }, &st);
+            return;
+        }
+        let in_row = languages_in_row(r.w);
+        let w = (r.w - 2.0 * INSET - (in_row - 1) as f32 * LANG_GAP) / in_row as f32;
+        for (i, (app, on)) in apps.into_iter().enumerate() {
+            let x = r.x + INSET + (i % in_row) as f32 * (w + LANG_GAP);
+            let chip = RectF { x, y: r.y + LANG_TOP + (i / in_row) as f32 * LANG_STEP, w, h: LANG_H };
+            widgets::chip(p, &self.ptr, chip, &app, None, on);
+            hits.push((chip, Hit::RobotApp(app, !on)));
         }
     }
 
@@ -1120,7 +1146,12 @@ fn languages_in_row(w: f32) -> usize {
 
 /// The language row's height in a card this wide.
 fn language_height(w: f32) -> f32 {
-    LANG_TOP + languages().len().div_ceil(languages_in_row(w)) as f32 * LANG_STEP - LANG_GAP + 20.0
+    chips_height(languages().len(), w)
+}
+
+/// The same for a row of `n` chips of the languages' size.
+fn chips_height(n: usize, w: f32) -> f32 {
+    LANG_TOP + n.div_ceil(languages_in_row(w)) as f32 * LANG_STEP - LANG_GAP + 20.0
 }
 
 /// How many fit side by side in a row this wide.
@@ -1131,11 +1162,10 @@ fn themes_in_row(w: f32) -> usize {
 fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
     match r.control {
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
-        Control::AiAssistants => apps::assistants_height(cfg, w),
-        Control::AiAdd => apps::add_height(cfg, w),
-        Control::Player => apps::player_height(cfg, w),
+        Control::ToolsShown => apps::shown_height(cfg, w),
+        Control::ToolsAdd => apps::add_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
-        Control::DataFolder => 150.0,
+        Control::DataFolder => 130.0,
         Control::Backup => if backup_words(&backup::state()).is_some() { 134.0 } else { 108.0 },
         Control::Updates => {
             let rows = button_rows(&update_buttons(&crate::update::status()).map(|(label, _)| label), w - 2.0 * INSET).last().map_or(0, |last| *last);
@@ -1143,6 +1173,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         }
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
+        Control::RobotApps => chips_height(crate::robot::apps(&cfg.robot).len().max(1), w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
     }
@@ -1172,9 +1203,6 @@ fn draw_data(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hi
     let dir = config::data_dir();
     p.text(&dir.to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 58.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
     draw_buttons(p, ptr, r.x + INSET, r.y + 86.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
-    let ident = if crate::notifications::listener::has_package_identity() { tr("Notifications: set up") } else { tr("Notifications: not set up yet: see the Notifications tab") };
-    let st = TextStyle { size: 11.5, color: faint(0x88), ..TextStyle::default() };
-    p.text(ident, RectF { x: r.x + INSET, y: r.y + 124.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
 }
 
 fn draw_buttons<const N: usize>(p: &mut Painter, ptr: &Pointer, mut x: f32, y: f32, all: [(&str, Hit); N], hits: &mut Vec<(RectF, Hit)>) {
@@ -1354,7 +1382,7 @@ mod tests {
     #[test]
     fn every_page_draws_inside_the_window() {
         for page in pages() {
-            let hits = drawn("settings-any", &view(page.title, Pointer::default()));
+            let hits = drawn(&format!("settings-page-{}", page.title.to_lowercase().replace(' ', "-")), &view(page.title, Pointer::default()));
             assert!(hits.iter().any(|(_, h)| !matches!(h, Hit::Nav(_))), "{}", page.title);
             for (r, h) in &hits {
                 assert!(r.x >= 0.0 && r.x + r.w <= W && r.y + r.h > 0.0, "{}: {h:?} at {r:?}", page.title);
@@ -1418,21 +1446,18 @@ mod tests {
 
     #[test]
     #[ignore = "pictures to look at"]
-    fn picture_settings_ai() {
-        let mut v = view("AI", Pointer::default());
+    fn picture_settings_tools() {
+        let mut v = view("Tools", Pointer::default());
         v.cfg.ai.hidden = vec!["poe".into(), "kimi".into()];
         v.cfg.ai.apps = vec![
             config::AiApp { name: "Claude".into(), target: r"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude".into() },
             config::AiApp { name: "Phind".into(), target: "https://www.phind.com/".into() },
         ];
         v.apps_said = Some("The clipboard has no link or program path.");
-        drawn("settings-ai", &v);
+        drawn("settings-tools", &v);
         v.scroll = f32::MAX;
         v.clamp_scroll();
-        drawn("settings-ai-end", &v);
-        let mut m = view("Music", Pointer::default());
-        m.cfg.music.player = "Spotify.exe".into();
-        drawn("settings-music", &m);
+        drawn("settings-tools-end", &v);
     }
 
     #[test]

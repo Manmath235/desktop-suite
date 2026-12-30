@@ -35,6 +35,16 @@ pub enum Job {
     Trust(bool),
 }
 
+fn named(exe: &Path, what: &str) -> bool {
+    exe.file_stem().is_some_and(|n| n.to_string_lossy().to_lowercase().contains(what))
+}
+
+/// Not the app but its setup, in a folder that is none of ours: it leaves
+/// nothing there.
+pub fn is_passing(exe: &Path) -> bool {
+    named(exe, "setup") || named(exe, "uninstall")
+}
+
 /// What this start is for; None: it is the app. `args` without the program.
 pub fn job(exe: &Path, args: &[String]) -> Option<Job> {
     if crate::store::STORE {
@@ -50,7 +60,7 @@ pub fn job(exe: &Path, args: &[String]) -> Option<Job> {
         Some(UNTRUST) => Some(Job::Trust(false)),
         Some(_) => None,
         // Browsers add a number to a second download's name.
-        None => exe.file_stem().is_some_and(|n| n.to_string_lossy().to_lowercase().contains("setup")).then_some(Job::Install),
+        None => named(exe, "setup").then_some(Job::Install),
     }
 }
 
@@ -69,7 +79,7 @@ pub fn run(job: Job) -> i32 {
     let done = match job {
         Job::Install => window::show(window::Page::install()),
         Job::UninstallFrom(dir) => window::show(window::Page::remove(dir)),
-        Job::InstallTo(dir) => install::install(&dir, false).map(|_| ()),
+        Job::InstallTo(dir) => install::install(&dir, false),
         Job::Update(dir) => install::update(&dir),
         Job::Uninstall => install::leave_and_uninstall(),
         Job::Trust(on) => identity::trust(on).map_err(|e| e.to_string()),
@@ -97,7 +107,16 @@ mod tests {
         assert_eq!(asked(r"C:\D\AsterDock-Setup.exe", &[]), Some(Job::Install));
         assert_eq!(asked(r"C:\D\asterdock-setup (2).exe", &[]), Some(Job::Install));
         assert_eq!(asked(r"C:\Setup\asterdock.exe", &[]), None);
+        assert!(is_passing(Path::new(r"C:\D\AsterDock-Setup (2).exe")) && is_passing(Path::new(r"C:\T\AsterDock-Uninstall.exe")));
+        assert!(!is_passing(Path::new(r"C:\Setup\AsterDock.exe")));
         assert_eq!(asked(r"C:\P\asterdock.exe", &["--settings"]), None);
+    }
+
+    #[test]
+    fn windows_is_told_the_same_version() {
+        let (rc, v) = (include_str!("../../res/app.rc"), env!("CARGO_PKG_VERSION"));
+        assert_eq!(rc.matches(&format!("\"{v}\"")).count(), 2);
+        assert_eq!(rc.matches(&format!("VERSION {},0", v.replace('.', ","))).count(), 2);
     }
 
     #[test]
