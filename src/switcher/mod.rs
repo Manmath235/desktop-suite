@@ -1,8 +1,8 @@
 //! Alt+Tab as a wheel: the open windows' apps in a ring of glass. Hold Alt
 //! and press Tab to open it and go round (Shift goes back; the pointer and
 //! the arrow keys choose too), let go to switch. A quick Alt+Tab goes to the
-//! window before without showing it. In the centre is a live picture of the
-//! chosen window: a browser's shows the tab that is open. Off until it is
+//! window before without showing it. Outside the wheel, beside the chosen
+//! slice, is a live picture of the chosen window (`view`). Off until it is
 //! switched on.
 //!
 //! The keys come from a hook on its own thread (`keys`), which only posts
@@ -12,11 +12,12 @@
 mod draw;
 mod keys;
 mod ring;
+mod view;
 
 use std::sync::Once;
 
 use windows::Foundation::Numerics::Vector2;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_HOSTBACKDROPBRUSH, DwmSetWindowAttribute};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -30,17 +31,18 @@ use windows::core::{BOOL, PCWSTR, Result, w};
 
 use crate::config::Theme;
 use crate::events::WM_APP_WHEEL;
+use crate::layout::RectI;
 use crate::log;
 use crate::monitors;
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
 use crate::taskbar::icons::{IconCache, native_icon_px};
-use crate::taskbar::peek::{Thumb, fitted};
 use crate::taskbar::{buttons::icon_sources, winwatch};
 use crate::ui::painter::{TextCache, draw_on};
 use draw::{Chosen, Face};
 use keys::Keys;
 use ring::{App, Choice, Place, Recent, Ring, by_app};
+use view::View;
 
 const CLASS: PCWSTR = w!("AsterDockWheel");
 /// Alt let go sooner than this switches without showing the wheel.
@@ -74,6 +76,14 @@ impl Signal {
     }
 }
 
+/// What a message to the picture beside the wheel means.
+fn view_signal(msg: u32, wp: WPARAM) -> Option<Signal> {
+    match msg {
+        WM_LBUTTONUP => Some(Signal::Switch),
+        _ => signal(msg, wp).filter(|s| *s != Signal::Move),
+    }
+}
+
 /// What a message to the wheel's window means.
 fn signal(msg: u32, wp: WPARAM) -> Option<Signal> {
     match msg {
@@ -85,34 +95,65 @@ fn signal(msg: u32, wp: WPARAM) -> Option<Signal> {
     }
 }
 
-fn register_class() {
+fn register_classes() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe {
         let Ok(instance) = GetModuleHandleW(None) else { return };
-        let wc = WNDCLASSEXW {
+        let wheel = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
-            lpfnWndProc: Some(wndproc),
+            lpfnWndProc: Some(wheel_proc),
             hInstance: instance.into(),
             hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
             lpszClassName: CLASS,
             ..Default::default()
         };
-        RegisterClassExW(&wc);
+        RegisterClassExW(&wheel);
+        RegisterClassExW(&WNDCLASSEXW { lpfnWndProc: Some(view_proc), lpszClassName: view::CLASS, ..wheel });
     });
 }
 
-unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+unsafe extern "system" fn wheel_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    tell(hwnd, msg, wp, lp, signal)
+}
+
+unsafe extern "system" fn view_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    tell(hwnd, msg, wp, lp, view_signal)
+}
+
+/// Passes on what a message means to the island's window.
+fn tell(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM, meaning: fn(u32, WPARAM) -> Option<Signal>) -> LRESULT {
     if msg == WM_MOUSEACTIVATE {
         return LRESULT(MA_NOACTIVATE as isize);
     }
     unsafe {
-        let Some(s) = signal(msg, wp) else { return DefWindowProcW(hwnd, msg, wp, lp) };
+        let Some(s) = meaning(msg, wp) else { return DefWindowProcW(hwnd, msg, wp, lp) };
         let island = GetWindowLongPtrW(hwnd, GWLP_USERDATA);
         if island != 0 {
             let _ = PostMessageW(Some(HWND(island as *mut _)), WM_APP_WHEEL, WPARAM(s as usize), lp);
         }
     }
     LRESULT(0)
+}
+
+/// A window of glass at `at` (screen px) that never takes focus, not shown
+/// yet; its mouse goes to `island`.
+fn glass(class: PCWSTR, title: PCWSTR, at: RectI, island: HWND, theme: &Theme, visual: impl FnOnce(HWND) -> Result<IslandVisual>) -> Result<(HWND, IslandVisual)> {
+    register_classes();
+    let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP;
+    let instance = unsafe { GetModuleHandleW(None)? };
+    let hwnd = unsafe { CreateWindowExW(ex, class, title, WS_POPUP, at.left, at.top, at.width(), at.height(), None, None, Some(instance.into()), None)? };
+    let on = BOOL(1);
+    unsafe {
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, (&on as *const BOOL).cast(), size_of::<BOOL>() as u32);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, island.0 as isize);
+    }
+    let built = visual(hwnd).and_then(|mut v| v.set_theme(theme).map(|_| v));
+    if built.is_err() {
+        unsafe {
+            let _ = DestroyWindow(hwnd);
+        }
+    }
+    built.map(|v| (hwnd, v))
 }
 
 fn pointer() -> (i32, i32) {
@@ -131,19 +172,17 @@ fn owner_of(h: isize) -> isize {
 struct Pane {
     hwnd: HWND,
     visual: IslandVisual,
+    /// The chosen window's picture, beside it.
+    view: Option<View>,
     ring: Ring,
     scale: f32,
     faces: Vec<Face>,
-    /// The window in the centre and its live picture, if Windows has one.
-    /// Dropped before the window it is on.
-    picture: Option<(isize, Option<Thumb>)>,
     /// Where the pointer was as it came up, until it has moved.
     rest: Option<(i32, i32)>,
 }
 
 impl Pane {
     fn open(island: HWND, dev: &RenderDevice, theme: &Theme, icons: &mut IconCache, apps: &[App]) -> Result<Option<Pane>> {
-        register_class();
         let Some(m) = monitors::cursor_monitor() else { return Ok(None) };
         let s = m.scale;
         let ring = Ring::new(apps.len(), m.rect.width().min(m.rect.height()) as f32 / s);
@@ -152,53 +191,17 @@ impl Pane {
         let icon_px = native_icon_px(ring.icon, s);
         let icon = |a: &App| -> Option<ID2D1Bitmap1> { icons.get(dev, &a.key, &icon_sources(a.windows.first()?, None), icon_px) };
         let faces: Vec<Face> = apps.iter().zip(apps.iter().map(icon).collect::<Vec<_>>()).map(|(a, icon)| Face { icon, windows: a.windows.len() }).collect();
-        let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP;
-        let hwnd = unsafe { CreateWindowExW(ex, CLASS, w!("Alt+Tab"), WS_POPUP, x, y, px, px, None, None, Some(GetModuleHandleW(None)?.into()), None)? };
-        let built = (|| {
-            let on = BOOL(1);
-            unsafe {
-                let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, (&on as *const BOOL).cast(), size_of::<BOOL>() as u32);
-                SetWindowLongPtrW(hwnd, GWLP_USERDATA, island.0 as isize);
-            }
-            let mut visual = IslandVisual::beneath(dev, hwnd)?;
-            visual.set_theme(theme)?;
-            visual.resize_content(dev, px as f32, px as f32)?;
-            visual.set_shape(Vector2 { x: px as f32, y: px as f32 }, Vector2 { x: 0.0, y: 0.0 }, px as f32 / 2.0, None, 0.0, false)?;
-            Ok(visual)
-        })();
-        match built {
-            Ok(visual) => Ok(Some(Pane { hwnd, visual, ring, scale: s, faces, picture: None, rest: Some(pointer()) })),
-            Err(e) => {
-                unsafe {
-                    let _ = DestroyWindow(hwnd);
-                }
-                Err(e)
-            }
-        }
-    }
-
-    /// Puts window `h`'s live picture in the centre; false when there is none.
-    fn show_picture(&mut self, h: isize) -> bool {
-        if self.picture.as_ref().is_none_or(|(was, _)| *was != h) {
-            // The one before goes first.
-            self.picture = None;
-            self.picture = Some((h, self.picture_of(h)));
-        }
-        self.picture.as_ref().is_some_and(|(_, t)| t.is_some())
-    }
-
-    fn picture_of(&self, h: isize) -> Option<Thumb> {
-        // Of a minimised window there is only its title bar.
-        if winwatch::is_minimised(h) {
-            return None;
-        }
-        let t = Thumb::new(self.hwnd, HWND(h as *mut _))?;
-        let (s, (w, h)) = (self.scale, t.source_size()?);
-        let r = fitted((w / s, h / s), self.ring.picture());
-        let px = |v: f32| (v * s).round() as i32;
-        let r = RECT { left: px(r.x), top: px(r.y), right: px(r.x + r.w), bottom: px(r.y + r.h) };
-        t.place(r).inspect_err(|e| log::debug(&format!("wheel picture failed: {e}"))).ok()?;
-        Some(t)
+        let size = Vector2 { x: px as f32, y: px as f32 };
+        let at = RectI { left: x, top: y, right: x + px, bottom: y + px };
+        let (hwnd, visual) = glass(CLASS, w!("Alt+Tab"), at, island, theme, |h| {
+            let mut v = IslandVisual::new(dev, h)?;
+            v.resize_content(dev, size.x, size.y)?;
+            v.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, size.x / 2.0, None, 0.0, false)?;
+            Ok(v)
+        })?;
+        // The wheel is of use without its pictures too.
+        let view = View::new(island, dev, theme, m.rect, s, ring.outer()).inspect_err(|e| log::debug(&format!("wheel preview failed: {e}"))).ok();
+        Ok(Some(Pane { hwnd, visual, view, ring, scale: s, faces, rest: Some(pointer()) }))
     }
 
     fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, chosen: &Chosen) {
@@ -209,6 +212,12 @@ impl Pane {
     }
 
     fn show(&self) {
+        if crate::ui::hover::animations_on() {
+            let mid = self.ring.outer() * self.scale;
+            if let Err(e) = self.visual.pop(Vector2 { x: mid, y: mid }, true) {
+                log::debug(&format!("wheel pop failed: {e}"));
+            }
+        }
         unsafe {
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
@@ -234,7 +243,6 @@ impl Pane {
 
 impl Drop for Pane {
     fn drop(&mut self) {
-        self.picture = None;
         unsafe {
             let _ = DestroyWindow(self.hwnd);
         }
@@ -267,7 +275,7 @@ impl Turn {
 
     fn chosen(&self) -> Option<(isize, Chosen<'_>)> {
         let w = self.apps.get(self.choice.app)?.windows.get(self.choice.window())?;
-        Some((w.hwnd, Chosen { app: self.choice.app, title: &w.title, window: self.choice.window(), pictured: false }))
+        Some((w.hwnd, Chosen { app: self.choice.app, title: &w.title, window: self.choice.window() }))
     }
 }
 
@@ -331,6 +339,7 @@ impl Switcher {
         }
         if t.choice != before {
             self.draw(dev, text, theme);
+            self.preview();
         }
     }
 
@@ -356,6 +365,7 @@ impl Switcher {
         if let Some(p) = self.turn.as_ref().and_then(|t| t.pane.as_ref()) {
             p.show();
         }
+        self.preview();
     }
 
     /// Windows changed places: remembers which is in front, and is gone when
@@ -394,12 +404,22 @@ impl Switcher {
         self.recent.note(h);
     }
 
-    fn draw(&mut self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
+    fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme) {
+        if let Some(t) = &self.turn
+            && let (Some(pane), Some((_, chosen))) = (&t.pane, t.chosen())
+        {
+            pane.draw(dev, text, theme, &chosen);
+        }
+    }
+
+    /// Shows the chosen window's picture beside the wheel, once that is there.
+    fn preview(&mut self) {
         let Some(t) = &mut self.turn else { return };
-        let Some(h) = t.chosen().map(|(h, _)| h) else { return };
-        let pictured = t.pane.as_mut().is_some_and(|p| p.show_picture(h));
-        if let (Some(pane), Some((_, chosen))) = (&t.pane, t.chosen()) {
-            pane.draw(dev, text, theme, &Chosen { pictured, ..chosen });
+        let Some((h, slice)) = t.chosen().map(|(h, c)| (h, c.app)) else { return };
+        if let Some(pane) = &mut t.pane
+            && let Some(view) = &mut pane.view
+        {
+            view.show(h, slice, pane.ring.angle(slice));
         }
     }
 
@@ -427,6 +447,13 @@ mod tests {
             assert_eq!(Signal::from_id(s as usize), Some(s));
         }
         assert_eq!(Signal::from_id(0), None);
+    }
+
+    #[test]
+    fn a_click_on_the_picture_switches_and_resting_on_it_chooses_nothing() {
+        assert_eq!(view_signal(WM_LBUTTONUP, WPARAM(0)), Some(Signal::Switch));
+        assert_eq!(view_signal(WM_MOUSEMOVE, WPARAM(0)), None);
+        assert_eq!(view_signal(WM_MOUSEWHEEL, WPARAM((-120i16 as u16 as usize) << 16)), Some(Signal::NextWindow));
     }
 
     #[test]

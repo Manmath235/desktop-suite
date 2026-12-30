@@ -1,6 +1,6 @@
 //! The wheel's face: the apps' icons round it, a line between each two, the
-//! chosen slice lit with the accent along its edge. In the darker centre is
-//! the chosen window's title, beneath its live picture, which Windows draws.
+//! chosen slice lit with the accent along its edge, and in the darker centre
+//! the chosen window's title.
 
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
@@ -24,9 +24,7 @@ const COUNT: f32 = 11.5;
 const COUNT_H: f32 = 16.0;
 const TITLE: f32 = 13.0;
 const TITLE_H: f32 = 18.0;
-const TITLE_LINES: usize = 2;
-/// Between the picture and the words above and beneath it.
-const GAP: f32 = 7.0;
+const TITLE_LINES: usize = 3;
 
 /// An app on the wheel.
 pub struct Face {
@@ -39,8 +37,6 @@ pub struct Chosen<'a> {
     pub app: usize,
     pub title: &'a str,
     pub window: usize,
-    /// Windows has a picture of it; else its app's icon is in that place.
-    pub pictured: bool,
 }
 
 fn with(c: Rgba, a: u8) -> Rgba {
@@ -88,27 +84,22 @@ pub fn draw(p: &mut Painter, ring: &Ring, faces: &[Face], chosen: &Chosen) {
         }
     }
 
-    // Which of the app's windows it is, the picture, and the title.
-    let face = faces.get(chosen.app);
-    let picture = ring.picture();
-    if let Some(f) = face.filter(|f| f.windows > 1) {
-        let r = RectF { x: c - 40.0, y: picture.y - GAP - COUNT_H, w: 80.0, h: COUNT_H };
-        p.text(&format!("{} / {}", chosen.window + 1, f.windows), r, &TextStyle { size: COUNT, color: theme.subtext, align: Align::Center, ..TextStyle::default() });
-    }
-    if !chosen.pictured {
-        match face.and_then(|f| f.icon.as_ref()) {
-            Some(icon) => p.crisp_image(icon, picture),
-            None => p.icon(APP_GLYPH, picture, ring.icon, theme.subtext),
-        }
-    }
+    // The title in the centre, and which of the app's windows it is.
+    let several = faces.get(chosen.app).filter(|f| f.windows > 1).map(|f| format!("{} / {}", chosen.window + 1, f.windows));
     let title = TextStyle { size: TITLE, weight: 600, color: theme.text, align: Align::Center, ellipsis: true, ..TextStyle::default() };
     let words = if chosen.title.trim().is_empty() { tr("Untitled window") } else { chosen.title };
-    let top = picture.y + picture.h + GAP;
-    // As wide as the circle is where the last line ends.
-    let w = (ring.width_at(top + TITLE_LINES as f32 * TITLE_H) - 6.0).max(60.0);
+    // As wide as the circle is at the block's top and bottom.
+    let half = (TITLE_LINES as f32 * TITLE_H + if several.is_some() { COUNT_H + 4.0 } else { 0.0 }) / 2.0;
+    let w = 2.0 * (ring.inner * ring.inner - half * half).max(0.0).sqrt() - 8.0;
     let lines = wrapped(words, TITLE_LINES, |s| p.text_width(s, &title) <= w);
-    for (i, l) in lines.iter().enumerate() {
-        p.text(l, RectF { x: c - w / 2.0, y: top + i as f32 * TITLE_H, w, h: TITLE_H }, &title);
+    let h = lines.len() as f32 * TITLE_H + if several.is_some() { COUNT_H + 4.0 } else { 0.0 };
+    let mut y = c - h / 2.0;
+    for l in &lines {
+        p.text(l, RectF { x: c - w / 2.0, y, w, h: TITLE_H }, &title);
+        y += TITLE_H;
+    }
+    if let Some(s) = several {
+        p.text(&s, RectF { x: c - w / 2.0, y: y + 4.0, w, h: COUNT_H }, &TextStyle { size: COUNT, color: theme.subtext, align: Align::Center, ..TextStyle::default() });
     }
 }
 
@@ -135,22 +126,16 @@ mod tests {
             // The glass itself, which the window gives.
             p.circle(ring.outer(), ring.outer(), ring.outer(), Rgba(0x3A, 0x40, 0x48, 0xFF));
             draw(p, &ring, &faces, &chosen);
-            // What Windows puts there.
-            if chosen.pictured {
-                let r = ring.picture();
-                let view = shot::landscape(p, 400, 250, 1);
-                p.scaled_image(&view, crate::taskbar::peek::fitted((1600.0, 1000.0), r));
-            }
         });
     }
 
     /// NP_SHOTS=folder writes them there.
     #[test]
     fn pictures() {
-        wheel("wheel-seven", &[2, 1, 1, 1, 3, 1, 1], Chosen { app: 1, title: "Budget for next year.docx - Word", window: 0, pictured: true });
-        wheel("wheel-several", &[2, 1, 1, 1, 3, 1, 1], Chosen { app: 4, title: "Holiday pictures from the mountains and the sea - File Explorer", window: 1, pictured: true });
-        wheel("wheel-one", &[1], Chosen { app: 0, title: "", window: 0, pictured: false });
-        wheel("wheel-two", &[1, 12], Chosen { app: 1, title: "Inbox", window: 9, pictured: true });
-        wheel("wheel-many", &[1; 24], Chosen { app: 7, title: "Song", window: 0, pictured: true });
+        wheel("wheel-seven", &[2, 1, 1, 1, 3, 1, 1], Chosen { app: 1, title: "Budget for next year.docx - Word", window: 0 });
+        wheel("wheel-several", &[2, 1, 1, 1, 3, 1, 1], Chosen { app: 4, title: "Holiday pictures from the mountains and the sea - File Explorer", window: 1 });
+        wheel("wheel-one", &[1], Chosen { app: 0, title: "", window: 0 });
+        wheel("wheel-two", &[1, 12], Chosen { app: 1, title: "Inbox", window: 9 });
+        wheel("wheel-many", &[1; 24], Chosen { app: 7, title: "Song", window: 0 });
     }
 }
