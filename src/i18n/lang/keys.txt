@@ -273,7 +273,7 @@ It is getting late
 It is here already
 It is in the Tools tab already.
 It is in {}
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.
 It starts with Windows, for this account only.
 It types, has a coffee, goes for a walk and sleeps when you are away
 Items to keep
@@ -605,7 +605,6 @@ The backup couldn't be saved.
 The clipboard has no link or program path.
 The dock sits in the middle of this edge
 The last ones show here
-The latest: {}
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The others are only counted: the number on its desk

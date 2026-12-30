@@ -525,7 +525,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("Gets up when something needs you"),
             colour: Rgba(0x1E, 0x9B, 0xE8, 0xFF),
             rows: vec![
-                row(k!("Show the robot"), k!("It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge."), toggle("robot", "enabled", |c| c.robot.enabled)),
+                row(k!("Show the robot"), k!("It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge."), toggle("robot", "enabled", |c| c.robot.enabled)),
                 row(k!("Size"), k!("How large the robot is"), slider("robot", "size", 70.0, 160.0, 10.0, "%", |c| c.robot.percent())),
                 row(k!("Moves about"), k!("It types, has a coffee, goes for a walk and sleeps when you are away"), toggle("robot", "lively", |c| c.robot.lively)),
                 row(k!("Talks to you"), k!("Now and then it asks how you are, or reminds you of a break"), toggle("robot", "chats", |c| c.robot.chats)),

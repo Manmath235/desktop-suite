@@ -605,8 +605,8 @@ impl Win {
                 self.write("notifications", "muted_apps", &toml_array(&list));
             }
             Hit::RobotApp(app, on) => {
-                let (more, fewer) = crate::robot::notice::switched(&self.view.cfg.robot, &app, on);
-                self.write_all("robot", &[("more_apps", &toml_array(&more)), ("fewer_apps", &toml_array(&fewer))]);
+                let fewer = crate::robot::notice::switched(&self.view.cfg.robot, &app, on);
+                self.write("robot", "fewer_apps", &toml_array(&fewer));
             }
             Hit::Unskip(app) => {
                 let list: Vec<String> = self.view.cfg.clipboard.skip_apps.iter().filter(|a| **a != app).cloned().collect();

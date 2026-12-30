@@ -34,6 +34,8 @@ const CODE_W: f32 = 312.0;
 const CODE_SIZE: f32 = 12.0;
 const CODE_ROW: f32 = 16.0;
 const CODE_PAD: f32 = 7.0;
+/// So many lines of a message; a longer one ends with "…".
+const LINES: usize = 8;
 /// The window's size at the most.
 const ROOM: (f32, f32) = (CODE_W + 2.0 * (PAD_X + MARGIN), 308.0);
 const RADIUS: f32 = 18.0;
@@ -130,28 +132,37 @@ fn outline(r: RectF, tail_right: bool) -> Vec<Vector2> {
     pts.into_iter().map(|(x, y)| Vector2 { x: r.x + if tail_right { x } else { w - x }, y: r.y + y }).collect()
 }
 
-/// Words on up to two lines; longer ones end with "…" on one.
+/// Words on up to so many lines, with "…" at the end if there are more.
 struct Lines<'a> {
     text: &'a str,
     style: TextStyle,
-    two: Option<IDWriteTextLayout>,
+    laid: Option<IDWriteTextLayout>,
     h: f32,
 }
 
 impl<'a> Lines<'a> {
-    fn new(p: &Painter, text: &'a str, w: f32, line: f32, style: TextStyle) -> Lines<'a> {
+    fn new(p: &Painter, text: &'a str, w: f32, line: f32, most: usize, style: TextStyle) -> Lines<'a> {
         if text.is_empty() {
-            return Lines { text, style, two: None, h: 0.0 };
+            return Lines { text, style, laid: None, h: 0.0 };
         }
-        let mut m = DWRITE_TEXT_METRICS::default();
-        let plain = TextStyle { ellipsis: false, ..style.clone() };
-        let two = p.lines(text, w, &plain).filter(|l| unsafe { l.GetMetrics(&mut m) }.is_ok()).filter(|_| m.height <= 2.0 * line + 2.0);
-        let h = if two.is_some() { m.height.max(line) } else { line };
-        Lines { text, style: TextStyle { ellipsis: true, ..style }, two, h }
+        let fits = |s: &str| {
+            let mut m = DWRITE_TEXT_METRICS::default();
+            let l = p.lines(s, w, &style).filter(|l| unsafe { l.GetMetrics(&mut m) }.is_ok())?;
+            (m.height <= most as f32 * line + 2.0).then_some((l, m.height.max(line)))
+        };
+        let laid = fits(text).or_else(|| {
+            // As much as there is room for; far more than that is never tried.
+            let ends: Vec<usize> = text.char_indices().map(|(i, _)| i).take(most * 90).collect();
+            let cut = |n: usize| format!("{}…", text[..ends[n]].trim_end());
+            let n = (1..ends.len()).collect::<Vec<_>>().partition_point(|n| fits(&cut(*n)).is_some());
+            fits(&cut(n))
+        });
+        let (laid, h) = laid.map_or((None, line), |(l, h)| (Some(l), h));
+        Lines { text, style, laid, h }
     }
 
     fn draw(&self, p: &mut Painter, x: f32, y: f32, w: f32) {
-        match &self.two {
+        match &self.laid {
             Some(l) => p.draw_lines(l, x, y, self.style.color),
             None => p.text(self.text, RectF { x, y, w, h: self.h }, &self.style),
         }
@@ -173,10 +184,13 @@ fn draw(p: &mut Painter, c: &Words, icon: Option<&ID2D1Bitmap1>, lit: Option<usi
     let froms = p.text_width(&c.from, &from).ceil() + 20.0;
     let wide: Vec<f32> = c.buttons.iter().map(|b| (p.text_width(b.label(), &label(theme.text)).ceil() + 26.0).max(58.0)).collect();
     let row = wide.iter().sum::<f32>() + 8.0 * wide.len().saturating_sub(1) as f32;
-    let w = [froms + whens + 14.0, p.text_width(&c.title, &title).ceil() + 1.0, p.text_width(&c.text, &body).ceil() + 1.0, row].into_iter().fold(LEAST_W, f32::max).min(MOST_W);
-    let w = if c.code.is_empty() { w } else { CODE_W };
+    let long = c.text.lines().map(|l| p.text_width(l, &body).ceil() + 1.0).fold(0.0, f32::max);
+    let w = [froms + whens + 14.0, p.text_width(&c.title, &title).ceil() + 1.0, long, row].into_iter().fold(LEAST_W, f32::max).min(MOST_W);
+    // Much to read is wider, too.
+    let much = c.text.lines().map(|l| (p.text_width(l, &body) / MOST_W).ceil().max(1.0)).sum::<f32>() > 3.0;
+    let w = if !c.code.is_empty() || (much && long > MOST_W) { CODE_W } else { w };
     let code_h = if c.code.is_empty() { 0.0 } else { 5.0 + 2.0 * CODE_PAD + CODE_ROW * c.code.len() as f32 + if c.text.is_empty() { 0.0 } else { 4.0 } };
-    let (title, body) = (Lines::new(p, &c.title, w, TITLE_H, title), Lines::new(p, &c.text, w, LINE_H, body));
+    let (title, body) = (Lines::new(p, &c.title, w, TITLE_H, 2, title), Lines::new(p, &c.text, w, LINE_H, LINES, body));
     let words_h = FROM_H + 4.0 + title.h + code_h + if body.h > 0.0 { 1.0 + body.h } else { 0.0 };
     let h = 2.0 * PAD_Y + words_h + if c.buttons.is_empty() { 0.0 } else { 9.0 + BUTTON_H };
     let bubble = RectF { x: MARGIN, y: MARGIN, w: w + 2.0 * PAD_X, h };
@@ -412,7 +426,9 @@ mod tests {
 
     /// Every kind of card, drawn into pictures (see `shot`).
     pub fn all() -> Vec<(&'static str, Alert)> {
-        let mail = |count| Alert::Mail { from: "Priya".into(), about: "December invoice".into(), aumid: String::new(), app: "Mail".into(), count };
+        let mail = |text: &str| Alert::Mail { id: 1, at: 0, from: "Priya".into(), text: text.into(), aumid: String::new(), app: "Mail".into() };
+        let message = |title: &str, text: &str| Alert::Message { ids: vec![1], at: 0, app: "WhatsApp".into(), title: title.into(), text: text.into(), aumid: String::new() };
+        let long = "The client has moved the review to Thursday, so we need the new screens and the numbers for November by Wednesday evening. ";
         vec![
             ("meeting", Alert::Meeting { what: "Design review with the whole product team".into(), at: 1005, link: Some("https://zoom.us/j/1".into()), step: Step::Soon }),
             ("approval", Alert::Approval { key: "a".into(), agent: "Claude".into(), about: "desktop-suite".into(), aumid: None, at_ms: 0, ask: None }),
@@ -420,8 +436,14 @@ mod tests {
             ("ask-long", asks("cargo build --locked --release --target x86_64-pc-windows-msvc && cp target/release/asterdock.exe dist/\ngit status --short\n漢字のファイル名をもつ長い行もここに入ります、二行になります", true)),
             ("ask-more", asks(&"W".repeat(900), true)),
             ("ask-hidden", asks("ls \\u{202e}txt.exe", false)),
-            ("mail", mail(1)),
-            ("mails", mail(4)),
+            ("mail", mail("December invoice")),
+            ("mail-long", mail("December invoice\nHi, please find the invoice for December attached. It is due on the 15th; let me know if anything is missing.")),
+            ("message", message("Amit", "Are you coming?")),
+            ("message-chat", message("Design team", "Amit: Hello\nAmit: Are you there?\nPriya: One moment, still in the other call")),
+            ("message-long", message("Amit", long.repeat(2).trim())),
+            ("message-more", message("A group with a very long name that says what all of it is about and more", &long.repeat(6))),
+            ("message-word", message("Amit", &"W".repeat(900))),
+            ("message-lines", message("Amit", &"漢字\n".repeat(30))),
             ("todo", Alert::Todo { text: "Pay rent".into(), key: 1 }),
             ("hello", words::hello(9 * 60, &[630, 700, 800], 1, None)),
             ("done", Alert::Finished { agent: "Claude".into(), project: "desktop-suite".into() }),

@@ -733,7 +733,7 @@ Is due now	现在到期
 Is starting now	现在开始
 It is getting late	时间不早了
 It is in the Tools tab already.	已在“工具”标签页中。
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	它会告诉你会议、邮件、编程助手和待办。可沿屏幕底边拖动它。
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	它会告诉你会议、消息、编程助手和待办。可沿屏幕底边拖动它。
 It types, has a coffee, goes for a walk and sleeps when you are away	它会打字、喝咖啡、散步，你离开时会睡觉
 Just checking in on you.	只是来问候一下。
 Keep it up!	继续加油！
@@ -763,7 +763,6 @@ Stretch	伸展一下
 Take five minutes	休息五分钟吧
 Talks to you	和你聊天
 The Tools tab is full: hide one to add another.	“工具”标签页已满：请先隐藏一个再添加。
-The latest: {}	最新：{}
 The others are only counted: the number on its desk	其他应用只计数：显示为它桌上的数字
 The rest can wait until tomorrow.	剩下的可以明天再做。
 They started {} minutes ago	{} 分钟前已开始

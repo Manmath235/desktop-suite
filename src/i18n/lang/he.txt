@@ -734,7 +734,7 @@ Is due now	הגיע המועד
 Is starting now	מתחיל עכשיו
 It is getting late	נעשה מאוחר
 It is in the Tools tab already.	זה כבר בלשונית הכלים.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	הוא מודיע על פגישות, דואר, סוכני קוד ומשימות. גררו אותו לאורך תחתית המסך.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	הוא מודיע על פגישות, הודעות, סוכני קוד ומשימות. גררו אותו לאורך תחתית המסך.
 It types, has a coffee, goes for a walk and sleeps when you are away	הוא מקליד, שותה קפה, יוצא להליכה וישן כשאינכם ליד המחשב
 Just checking in on you.	רק רציתי לשאול לשלומכם.
 Keep it up!	המשיכו כך!
@@ -764,7 +764,6 @@ Stretch	להתמתח
 Take five minutes	קחו חמש דקות
 Talks to you	מדבר איתכם
 The Tools tab is full: hide one to add another.	לשונית הכלים מלאה: הסתירו פריט כדי להוסיף אחר.
-The latest: {}	האחרון: {}
 The others are only counted: the number on its desk	השאר רק נספרים: המספר על השולחן שלו
 The rest can wait until tomorrow.	השאר יכול לחכות למחר.
 They started {} minutes ago	התחיל לפני {} דקות

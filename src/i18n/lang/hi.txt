@@ -733,7 +733,7 @@ Is due now	अभी करना है
 Is starting now	अभी शुरू हो रहा है
 It is getting late	देर हो रही है
 It is in the Tools tab already.	यह पहले से टूल टैब में है।
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	यह आपकी मीटिंग, मेल, कोडिंग एजेंट और काम बताता है। इसे स्क्रीन के निचले किनारे पर खींचें।
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	यह आपकी मीटिंग, मैसेज, कोडिंग एजेंट और काम बताता है। इसे स्क्रीन के निचले किनारे पर खींचें।
 It types, has a coffee, goes for a walk and sleeps when you are away	यह टाइप करता है, कॉफ़ी पीता है, टहलता है और आपके न होने पर सोता है
 Just checking in on you.	बस आपका हाल पूछ रहा हूँ।
 Keep it up!	ऐसे ही जारी रखें!
@@ -763,7 +763,6 @@ Stretch	स्ट्रेच करें
 Take five minutes	पाँच मिनट आराम कीजिए
 Talks to you	आपसे बात करता है
 The Tools tab is full: hide one to add another.	टूल टैब भर गया है: दूसरा जोड़ने के लिए एक छिपाएँ।
-The latest: {}	सबसे नया: {}
 The others are only counted: the number on its desk	बाकी सिर्फ़ गिने जाते हैं: इसकी मेज़ पर लिखी संख्या
 The rest can wait until tomorrow.	बाकी काम कल हो सकता है।
 They started {} minutes ago	{} मिनट पहले शुरू हुआ

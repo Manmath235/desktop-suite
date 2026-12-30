@@ -1,6 +1,6 @@
 [package]
 name = "asterdock"
-version = "0.5.0"
+version = "0.5.1"
 authors = ["Rover1218", "goprocker", "AsterDock contributors"]
 description = "A native Windows desktop enhancement suite"
 license = "MIT"

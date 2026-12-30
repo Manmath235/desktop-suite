@@ -43,7 +43,7 @@ Audited 2026-12-23 against the brief and the eight reference screenshots, by rea
 | New mail | Requires testing | Mail apps' notifications only. A mail site in a browser tab can't be told from other sites; installed as an app it can |
 | Due to-dos, low battery before a meeting | Requires testing | |
 | Greeting, and what came while you were away | Requires testing | |
-| Everything else is a number on its desk; which apps, in Settings > Robot | Requires testing | |
+| Every other app's notifications in full, unless they are off in Windows or for that app in Settings > Robot (then a number on its desk); one conversation is one message, longer ones stay longer, of many the newest five | Implemented | `robot/notice.rs`, `robot/mind.rs`, `robot/card.rs` |
 | Quiet for an hour; away while something fills the screen, told afterwards | Requires testing | |
 
 ## Island (screenshots 1, 7, 8)

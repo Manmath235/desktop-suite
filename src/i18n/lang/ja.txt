@@ -733,7 +733,7 @@ Is due now	期限になりました
 Is starting now	まもなく開始
 It is getting late	もう遅い時間です
 It is in the Tools tab already.	すでに [ツール] タブにあります。
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	会議、メール、コーディング エージェント、タスクを知らせます。画面の下端に沿ってドラッグできます。
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	会議、メッセージ、コーディング エージェント、タスクを知らせます。画面の下端に沿ってドラッグできます。
 It types, has a coffee, goes for a walk and sleeps when you are away	入力したり、コーヒーを飲んだり、散歩したり、席を外すと眠ったりします
 Just checking in on you.	ちょっと様子を伺いに来ました。
 Keep it up!	その調子です！
@@ -763,7 +763,6 @@ Stretch	伸びをする
 Take five minutes	5分休みましょう
 Talks to you	話しかける
 The Tools tab is full: hide one to add another.	[ツール] タブがいっぱいです。追加するには 1 つ隠してください。
-The latest: {}	最新: {}
 The others are only counted: the number on its desk	ほかは数えるだけ: 机の上の数字
 The rest can wait until tomorrow.	残りは明日にしましょう。
 They started {} minutes ago	{} 分前に開始しました
