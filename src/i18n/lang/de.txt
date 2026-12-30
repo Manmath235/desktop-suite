@@ -733,7 +733,7 @@ Is due now	Ist jetzt fällig
 Is starting now	Beginnt jetzt
 It is getting late	Es wird spät
 It is in the Tools tab already.	Ist bereits im Tab „Tools“.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Er meldet Besprechungen, E-Mails, Coding-Agenten und Aufgaben. Zieh ihn am unteren Bildschirmrand entlang.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	Er meldet Besprechungen, Nachrichten, Coding-Agenten und Aufgaben. Zieh ihn am unteren Bildschirmrand entlang.
 It types, has a coffee, goes for a walk and sleeps when you are away	Er tippt, trinkt Kaffee, geht spazieren und schläft, wenn du weg bist
 Just checking in on you.	Ich wollte nur kurz nachfragen.
 Keep it up!	Weiter so!
@@ -763,7 +763,6 @@ Stretch	Strecken
 Take five minutes	Nimm dir fünf Minuten
 Talks to you	Spricht mit dir
 The Tools tab is full: hide one to add another.	Der Tab „Tools“ ist voll: Blende etwas aus, um etwas hinzuzufügen.
-The latest: {}	Die neueste: {}
 The others are only counted: the number on its desk	Die anderen werden nur gezählt: die Zahl auf seinem Schreibtisch
 The rest can wait until tomorrow.	Der Rest kann bis morgen warten.
 They started {} minutes ago	Hat vor {} Minuten begonnen

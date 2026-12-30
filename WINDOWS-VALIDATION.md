@@ -1,6 +1,6 @@
 # Claude handoff | Windows build and validation
 
-You are working on AsterDock 0.5.0, a native Rust island/dock with an optional WPF companion. Read AGENTS.md, CLAUDE.md, README.md and FEATURE-MATRIX.md before editing. Goal: compile and refine the original Midnight Glass Windows enhancement suite, retaining safe opt-in features.
+You are working on AsterDock 0.5.1, a native Rust island/dock with an optional WPF companion. Read AGENTS.md, CLAUDE.md, README.md and FEATURE-MATRIX.md before editing. Goal: compile and refine the original Midnight Glass Windows enhancement suite, retaining safe opt-in features.
 
 ## First build
 1. Inspect Windows version, architecture, installed Rust/MSVC/SDK and Node 22+. Keep the original source ZIP intact.
@@ -13,7 +13,7 @@ You are working on AsterDock 0.5.0, a native Rust island/dock with an optional W
 - [ ] Native island shows, expands, moves, renders text at 100/125/150% DPI and closes.
 - [ ] Dock opt-in, zoom, auto-hide, click, drag pins, restore taskbar after quit and crash. No changes until explicitly enabled.
 - [ ] Companion top strip and hub launch; settings buttons, tray, hide/reopen, quit. Reopen with saved settings.
-- [ ] Robot: stands on the taskbar or dock at 100/125/150% DPI, drag, both sides, second screen; a meeting, a mail, a coding agent waiting and a due to-do each get it up; its card's buttons; quiet for an hour; full screen. Getting up and sitting down without a jump. At rest: typing, coffee, stretching, a walk to both sides (clicks go through it), asleep after 3 minutes and awake again; its small talk and the answers.
+- [ ] Robot: stands on the taskbar or dock at 100/125/150% DPI, drag, both sides, second screen; a meeting, a mail, a coding agent waiting and a due to-do each get it up; its card's buttons; quiet for an hour; full screen. Getting up and sitting down without a jump. At rest: typing, coffee, stretching, a walk to both sides (clicks go through it), asleep after 3 minutes and awake again; its small talk and the answers. A short and a long message, three in one conversation, seven at once, one that was read in its app while it waited; an app turned off in Windows says nothing.
 - [ ] Robot, Allow and Deny: turn the switch on and off, look at Claude Code's settings.json and its copy; Allow, Deny and Review by hand, in the Claude app and in a terminal; an answer given in Claude takes the message away; quit AsterDock while something is asked. Without a hand: `live_answers` and `live_hook` in src/robot/pipe.rs.
 - [ ] Real plug/unplug triggers an accurate power overlay once, correct actual percentage. No alert on launch or desktop without battery.
 - [ ] Search installed shortcuts and launch selected. Verify native search and file shelf.

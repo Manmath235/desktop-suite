@@ -507,6 +507,8 @@ struct Robot {
     todos_said: HashSet<u64>,
     /// Notifications it only counted that Windows still has.
     unread: HashSet<u32>,
+    /// All that Windows had when it last looked.
+    there: HashSet<u32>,
     battery_said: bool,
     greet_from: u64,
     calendars_read: bool,
@@ -602,6 +604,7 @@ impl Robot {
             open: 0,
             todos_said: HashSet::new(),
             unread: HashSet::new(),
+            there: HashSet::new(),
             battery_said: false,
             greet_from: now + if feeds::feeds().is_empty() { GREET_AFTER } else { GREET_LATEST },
             calendars_read: false,
@@ -706,6 +709,13 @@ impl Robot {
         let w = self.world();
         self.mind.keep(|a| !matches!(a, Alert::Approval { key, aumid: Some(_), .. } if !ids.contains(key)), w);
         self.unread.retain(|id| ids.contains(&notice_key(*id)));
+        let now: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        let gone: HashSet<u32> = std::mem::replace(&mut self.there, now).difference(&self.there).copied().collect();
+        // With nobody there, or a full screen, one that goes was not read:
+        // some only stay for a moment.
+        if !gone.is_empty() && !w.away && !w.hidden {
+            self.mind.dealt_with(&gone);
+        }
         self.follow();
     }
 
@@ -724,8 +734,8 @@ impl Robot {
             notice::Kind::Asks if claude::is_app(aumid) && self.asks.iter().any(|p| now_ms() - p.at_ms() <= SAME_MS) => return,
             notice::Kind::Asks => Alert::Approval { key: notice_key(id), agent: s(app), about: about(), aumid: Some(s(aumid)), at_ms: now_ms(), ask: None },
             notice::Kind::Done => Alert::Finished { agent: s(app), project: about() },
-            notice::Kind::Mail => Alert::Mail { from: if title.trim().is_empty() { s(app) } else { s(title.trim()) }, about: words::first_line(body), aumid: s(aumid), app: s(app), count: 1 },
-            notice::Kind::Message => Alert::Message { app: s(app), title: s(title.trim()), text: s(body), aumid: s(aumid) },
+            notice::Kind::Mail => Alert::Mail { id, at: remind::now(), from: if title.trim().is_empty() { s(app) } else { s(title.trim()) }, text: words::lines(app, "", body).join("\n"), aumid: s(aumid), app: s(app) },
+            notice::Kind::Message => Alert::Message { ids: vec![id], at: remind::now(), app: s(app), title: s(title.trim()), text: s(body.trim()), aumid: s(aumid) },
         };
         self.tell(a);
     }
@@ -944,10 +954,14 @@ impl Robot {
 
     /// Shows what the mind has decided.
     fn follow(&mut self) {
+        self.unread.extend(self.mind.passed_over());
         let shown = self.mind.shown().cloned();
         if shown != self.told {
             let was = std::mem::replace(&mut self.told, shown);
-            self.told_at = remind::now();
+            self.told_at = match &self.told {
+                Some(Alert::Mail { at, .. } | Alert::Message { at, .. }) => *at,
+                _ => remind::now(),
+            };
             if !matches!(self.told, Some(Alert::Chat(_)) | None) {
                 self.chat.hush(tick());
             }
@@ -1710,7 +1724,7 @@ pub fn takes(k: &PopupKind) -> bool {
 /// already chosen; each with whether the robot gets up for it.
 pub fn apps(cfg: &RobotCfg) -> Vec<(String, bool)> {
     let mut all = SENDERS.with_borrow(|s| s.clone());
-    all.extend(cfg.more_apps.iter().chain(&cfg.fewer_apps).cloned());
+    all.extend(cfg.fewer_apps.iter().cloned());
     all.into_iter().map(|a| (notice::rises(&a, cfg), a)).map(|(on, a)| (a, on)).collect()
 }
 

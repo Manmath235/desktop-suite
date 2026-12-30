@@ -733,7 +733,7 @@ Is due now	지금 마감입니다
 Is starting now	지금 시작합니다
 It is getting late	시간이 늦었어요
 It is in the Tools tab already.	이미 도구 탭에 있습니다.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	회의, 메일, 코딩 에이전트, 할 일을 알려 줍니다. 화면 아래쪽 가장자리를 따라 끌 수 있습니다.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	회의, 메시지, 코딩 에이전트, 할 일을 알려 줍니다. 화면 아래쪽 가장자리를 따라 끌 수 있습니다.
 It types, has a coffee, goes for a walk and sleeps when you are away	타자를 치고, 커피를 마시고, 산책하고, 자리를 비우면 잠을 잡니다
 Just checking in on you.	그냥 안부 여쭤봤어요.
 Keep it up!	계속 힘내세요!
@@ -763,7 +763,6 @@ Stretch	스트레칭
 Take five minutes	5분만 쉬세요
 Talks to you	말 걸기
 The Tools tab is full: hide one to add another.	도구 탭이 가득 찼습니다. 하나를 숨겨야 추가할 수 있습니다.
-The latest: {}	최신: {}
 The others are only counted: the number on its desk	나머지는 세기만 합니다: 책상 위의 숫자
 The rest can wait until tomorrow.	나머지는 내일 해도 돼요.
 They started {} minutes ago	{}분 전에 시작했습니다

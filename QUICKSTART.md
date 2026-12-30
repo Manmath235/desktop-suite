@@ -1,4 +1,4 @@
-# AsterDock quick start • 0.5.0
+# AsterDock quick start • 0.5.1
 
 ## The quick way
 
@@ -31,7 +31,7 @@ Copy the resulting target\x86_64-pc-windows-msvc\release\asterdock.exe into a ne
 
 - Exit Islet and PixelPerch first. Only one taskbar replacement should operate at a time.
 - Hover over the top-center floating island. Right-click it for Settings and Quit (there is no tray icon unless you turn it on).
-- The robot at the bottom of the screen tells you what needs you. Click it for the list, right-click it for Quiet for 1 hour or Hide robot; Settings > Robot chooses the apps it gets up for, and whether it moves about and talks to you.
+- The robot at the bottom of the screen tells you what needs you. Click it for the list, right-click it for Quiet for 1 hour or Hide robot. It shows the messages of every app whose notifications are on in Windows, up to eight lines each; Settings > Robot turns single apps off, and chooses whether it moves about and talks to you.
 - Settings > Robot > Allow and Deny puts both on the robot's message when Claude Code asks for something. It adds one entry to Claude Code's `settings.json` (a copy is kept beside it); the same switch takes it out. Allow only shows when the whole question fits on the message, and only a real click counts. Sessions that were already open may have to be started again.
 - The selected Midnight Glass preset includes Search, Tools, Coding activity, Calendar, To-do, Notifications, Clipboard, Screenshots, Shelf, Widgets and Controls. Settings > Tabs turns any of them off.
 - The setup asks whether the dock takes the place of the Windows taskbar; Settings > Taskbar changes it later. A portable build leaves the taskbar as it is until you turn the dock on there. Restore via the island's right-click menu or quit AsterDock.

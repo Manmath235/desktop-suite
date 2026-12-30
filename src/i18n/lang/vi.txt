@@ -733,7 +733,7 @@ Is due now	Đến hạn bây giờ
 Is starting now	Đang bắt đầu
 It is getting late	Đã muộn rồi
 It is in the Tools tab already.	Đã có trong thẻ Công cụ.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Robot báo cuộc họp, thư, tác nhân lập trình và việc cần làm. Kéo robot dọc theo cạnh dưới màn hình.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	Robot báo cuộc họp, tin nhắn, tác nhân lập trình và việc cần làm. Kéo robot dọc theo cạnh dưới màn hình.
 It types, has a coffee, goes for a walk and sleeps when you are away	Robot gõ phím, uống cà phê, đi dạo và ngủ khi bạn vắng mặt
 Just checking in on you.	Tôi chỉ hỏi thăm bạn thôi.
 Keep it up!	Cứ thế nhé!
@@ -763,7 +763,6 @@ Stretch	Vươn vai
 Take five minutes	Nghỉ năm phút nhé
 Talks to you	Trò chuyện với bạn
 The Tools tab is full: hide one to add another.	Thẻ Công cụ đã đầy: hãy ẩn một mục để thêm mục khác.
-The latest: {}	Mới nhất: {}
 The others are only counted: the number on its desk	Các ứng dụng khác chỉ được đếm: con số trên bàn của robot
 The rest can wait until tomorrow.	Việc còn lại để mai cũng được.
 They started {} minutes ago	Đã bắt đầu {} phút trước

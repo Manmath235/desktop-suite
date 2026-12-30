@@ -1,5 +1,7 @@
 //! What a Windows notification is to the robot: a mail, a question from a
-//! coding agent, or something it only counts. Windows doesn't say which app
+//! coding agent, any other message, or, from the apps the user has turned off
+//! for it, something it only counts. What is turned off in Windows never gets
+//! here (notifications::windows_settings). Windows doesn't say which app
 //! writes mails, so it goes by the app's name.
 
 use crate::config::RobotCfg;
@@ -21,7 +23,7 @@ pub enum Kind {
     Asks,
     /// An agent has finished.
     Done,
-    /// Worth getting up for, and shown as it is.
+    /// Shown as it is.
     Message,
     Counted,
 }
@@ -36,23 +38,15 @@ pub fn is_agent(app: &str) -> bool {
     has_word(app, &AGENTS)
 }
 
-fn listed(list: &[String], app: &str) -> bool {
-    list.iter().any(|a| a.eq_ignore_ascii_case(app))
-}
-
-/// Whether it gets up for `app` at all.
+/// Whether it gets up for `app` at all: unless the user has said no.
 pub fn rises(app: &str, cfg: &RobotCfg) -> bool {
-    !listed(&cfg.fewer_apps, app) && (listed(&cfg.more_apps, app) || has_word(app, &MAIL) || is_agent(app))
+    !cfg.fewer_apps.iter().any(|a| a.eq_ignore_ascii_case(app))
 }
 
-/// The two lists after `app` was switched `on` or off.
-pub fn switched(cfg: &RobotCfg, app: &str, on: bool) -> (Vec<String>, Vec<String>) {
-    let without = |list: &[String]| -> Vec<String> { list.iter().filter(|a| !a.eq_ignore_ascii_case(app)).cloned().collect() };
-    let (mut more, mut fewer) = (without(&cfg.more_apps), without(&cfg.fewer_apps));
-    if rises(app, &RobotCfg { more_apps: more.clone(), fewer_apps: fewer.clone(), ..cfg.clone() }) != on {
-        if on { &mut more } else { &mut fewer }.push(app.to_string());
-    }
-    (more, fewer)
+/// The apps it only counts after `app` was switched `on` or off.
+pub fn switched(cfg: &RobotCfg, app: &str, on: bool) -> Vec<String> {
+    let others = cfg.fewer_apps.iter().filter(|a| !a.eq_ignore_ascii_case(app)).cloned();
+    others.chain((!on).then(|| app.to_string())).collect()
 }
 
 pub fn kind(app: &str, title: &str, body: &str, cfg: &RobotCfg) -> Kind {
@@ -69,11 +63,9 @@ pub fn kind(app: &str, title: &str, body: &str, cfg: &RobotCfg) -> Kind {
     }
 }
 
-/// What an agent's notice is about: its title, unless that is only the
-/// agent's name.
+/// All that an agent's notice says, without the agent's name.
 pub fn about(app: &str, title: &str, body: &str) -> String {
-    let title = title.trim();
-    if title.is_empty() || title.eq_ignore_ascii_case(app) { super::words::first_line(body) } else { title.into() }
+    super::words::lines(app, title, body).join("\n")
 }
 
 #[cfg(test)]
@@ -87,7 +79,7 @@ mod tests {
             assert_eq!(kind(app, "Priya", "Invoice", &cfg), Kind::Mail, "{app}");
         }
         for app in ["Slack", "Microsoft Teams", "WhatsApp", "Google Chrome", "TE Work Tracker", "They", "Mailing"] {
-            assert_eq!(kind(app, "Priya", "Hello", &cfg), Kind::Counted, "{app}");
+            assert_eq!(kind(app, "Priya", "Hello", &cfg), Kind::Message, "{app}");
         }
     }
 
@@ -98,22 +90,21 @@ mod tests {
         assert_eq!(kind("Claude", "suite", "Claude is waiting for your input", &cfg), Kind::Asks);
         assert_eq!(kind("Claude", "suite", "Task finished", &cfg), Kind::Done);
         assert_eq!(kind("Claude", "suite", "Hello", &cfg), Kind::Message);
-        assert_eq!(kind("Slack", "Amit", "I need your approval", &cfg), Kind::Counted, "not an agent");
+        assert_eq!(kind("Slack", "Amit", "I need your approval", &cfg), Kind::Message, "not an agent");
         assert_eq!(about("Claude", "Claude", "\nIt waits"), "It waits");
-        assert_eq!(about("Claude", "suite", "It waits"), "suite");
+        assert_eq!(about("Claude", "suite", "It waits"), "suite\nIt waits");
     }
 
     #[test]
     fn the_user_has_the_last_word_on_every_app() {
         let mut cfg = RobotCfg::default();
-        (cfg.more_apps, cfg.fewer_apps) = switched(&cfg, "Slack", true);
-        assert_eq!((cfg.more_apps.len(), cfg.fewer_apps.len()), (1, 0));
-        assert_eq!(kind("Slack", "Amit", "Hello", &cfg), Kind::Message);
-        (cfg.more_apps, cfg.fewer_apps) = switched(&cfg, "slack", false);
-        assert_eq!((cfg.more_apps.len(), cfg.fewer_apps.len()), (0, 0), "back to how it was");
-        (cfg.more_apps, cfg.fewer_apps) = switched(&cfg, "Gmail", false);
-        assert_eq!(kind("Gmail", "Priya", "Invoice", &cfg), Kind::Counted);
-        (cfg.more_apps, cfg.fewer_apps) = switched(&cfg, "Gmail", true);
+        for app in ["Slack", "Gmail"] {
+            cfg.fewer_apps = switched(&cfg, app, false);
+            assert_eq!(kind(app, "Priya", "Invoice", &cfg), Kind::Counted);
+        }
+        cfg.fewer_apps = switched(&cfg, "slack", true);
+        assert_eq!(cfg.fewer_apps, ["Gmail"], "in any case");
+        cfg.fewer_apps = switched(&cfg, "Gmail", true);
         assert_eq!(cfg, RobotCfg::default());
     }
 }

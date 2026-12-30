@@ -1,4 +1,4 @@
-# AsterDock 0.5.0
+# AsterDock 0.5.1
 
 A dynamic island, a floating dock and a small robot assistant for the Windows desktop. Native Rust, one program of about 3 MB, no Electron and no browser in the background.
 
@@ -23,9 +23,10 @@ Rest the pointer on the island at the top of the screen to open it; right-click 
 **Robot.** Sits at its desk at the bottom of the screen and gets up when something needs you:
 - a meeting, 5 minutes before it starts, with Join
 - a coding agent that waits for your OK or is done
-- new mail, and to-dos that are due
+- new mail and messages, with their full text, from every app whose notifications are on in Windows
+- to-dos that are due
 
-Everything else is only a number on its desk. Meanwhile it types, has a coffee, stretches, goes for a walk or sleeps, and now and then it asks how you are. Drag it along the bottom edge; right-click it for an hour of quiet.
+Apps you turn off in Settings > Robot are only a number on its desk. Meanwhile it types, has a coffee, stretches, goes for a walk or sleeps, and now and then it asks how you are. Drag it along the bottom edge; right-click it for an hour of quiet.
 
 **Allow and Deny.** Answer Claude Code's questions right on the robot's message. Off until you turn it on in Settings > Robot, as it adds an entry to Claude Code's settings (a copy is kept, and the same switch removes it). Allow only shows when the whole request can be read on the message, and only a real click counts. Without an answer, Claude Code's own question stays.
 

@@ -733,7 +733,7 @@ Is due now	Срок наступил
 Is starting now	Начинается сейчас
 It is getting late	Уже поздно
 It is in the Tools tab already.	Уже есть на вкладке «Инструменты».
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Он сообщает о встречах, письмах, агентах для кода и задачах. Перетаскивайте его вдоль нижнего края экрана.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	Он сообщает о встречах, сообщениях, агентах для кода и задачах. Перетаскивайте его вдоль нижнего края экрана.
 It types, has a coffee, goes for a walk and sleeps when you are away	Он печатает, пьёт кофе, гуляет и спит, когда вас нет
 Just checking in on you.	Просто хочу узнать, как вы.
 Keep it up!	Так держать!
@@ -763,7 +763,6 @@ Stretch	Размяться
 Take five minutes	Отдохните пять минут
 Talks to you	Говорит с вами
 The Tools tab is full: hide one to add another.	Вкладка «Инструменты» заполнена: скройте что-нибудь, чтобы добавить новое.
-The latest: {}	Последнее: {}
 The others are only counted: the number on its desk	Остальные только считаются: число на его столе
 The rest can wait until tomorrow.	Остальное подождёт до завтра.
 They started {} minutes ago	Началось {} мин назад

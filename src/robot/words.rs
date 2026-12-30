@@ -70,8 +70,9 @@ pub struct Card {
     pub buttons: Vec<Button>,
 }
 
-pub fn first_line(s: &str) -> String {
-    s.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or_default().to_string()
+/// What a notification says, line by line; the app is named anyway.
+pub fn lines<'a>(app: &str, title: &'a str, body: &'a str) -> Vec<&'a str> {
+    std::iter::once(title).chain(body.lines()).map(str::trim).filter(|l| !l.is_empty() && !l.eq_ignore_ascii_case(app.trim())).collect()
 }
 
 fn starts(step: Step, at: i64, minute: i64) -> String {
@@ -117,19 +118,13 @@ pub fn card(a: &Alert, minute: i64) -> Card {
             of(tr("Robot"), '\u{E76E}', title, text, talk.buttons())
         }
         Alert::Says { title, text, .. } => of(tr("Robot"), '\u{E76E}', title.clone(), text.clone(), &[]),
-        Alert::Mail { from, about, aumid, app: name, count } => {
-            let (title, text) = match count {
-                1 => (trf("{} mailed you", &[from]), about.clone()),
-                n => (trf("{} new mails", &[n]), trf("The latest: {}", &[&join(&[from, about])])),
-            };
-            Card { app: app(aumid), ..of(name, '\u{E715}', title, text, &[Button::Open, Button::Later]) }
+        Alert::Mail { from, text, aumid, app: name, .. } => {
+            Card { app: app(aumid), ..of(name, '\u{E715}', trf("{} mailed you", &[from]), text.clone(), &[Button::Open, Button::Close, Button::Later]) }
         }
-        Alert::Message { app: name, title, text, aumid } => {
-            // The app is named above it already.
-            let said = first_line(text);
-            let mut parts = [title.trim(), said.trim()].into_iter().filter(|p| !p.is_empty() && *p != name.trim());
-            let (head, line) = (parts.next().unwrap_or(name).to_string(), parts.next().unwrap_or_default().to_string());
-            Card { app: app(aumid), ..of(name, '\u{EA8F}', head, line, &[Button::Open, Button::Later]) }
+        Alert::Message { app: name, title, text, aumid, .. } => {
+            let said = lines(name, title, text);
+            let (head, rest) = said.split_first().map_or((name.trim(), String::new()), |(h, r)| (*h, r.join("\n")));
+            Card { app: app(aumid), ..of(name, '\u{EA8F}', head.to_string(), rest, &[Button::Open, Button::Close, Button::Later]) }
         }
         Alert::Finished { agent, project } => of(agent, crate::agents::GLYPH, trf("{} is done", &[agent]), project.clone(), &[]),
     }
@@ -249,20 +244,17 @@ mod tests {
 
     #[test]
     fn mails_say_who_and_what() {
-        let mail = |count| Alert::Mail { from: "Priya".into(), about: "Invoice".into(), aumid: String::new(), app: "Mail".into(), count };
-        let one = card(&mail(1), 0);
-        assert_eq!((one.title.as_str(), one.text.as_str()), ("Priya mailed you", "Invoice"));
-        let three = card(&mail(3), 0);
-        assert_eq!((three.title.as_str(), three.text.as_str()), ("3 new mails", "The latest: Priya · Invoice"));
+        let c = card(&Alert::Mail { id: 1, at: 0, from: "Priya".into(), text: "Invoice\nPlease find it attached.".into(), aumid: String::new(), app: "Mail".into() }, 0);
+        assert_eq!((c.title.as_str(), c.text.as_str()), ("Priya mailed you", "Invoice\nPlease find it attached."));
     }
 
     #[test]
     fn a_message_doesnt_say_its_app_twice() {
         let m = |title: &str, text: &str| {
-            let c = card(&Alert::Message { app: "Slack".into(), title: title.into(), text: text.into(), aumid: String::new() }, 0);
+            let c = card(&Alert::Message { ids: vec![1], at: 0, app: "Slack".into(), title: title.into(), text: text.into(), aumid: String::new() }, 0);
             format!("{}|{}", c.title, c.text)
         };
-        assert_eq!(m("Amit", "\nHello\nthere"), "Amit|Hello");
+        assert_eq!(m("Amit", "\nHello\nthere"), "Amit|Hello\nthere", "all of it");
         assert_eq!(m("Slack", "Hello"), "Hello|");
         assert_eq!(m("Hello", ""), "Hello|");
         assert_eq!(m("", ""), "Slack|");

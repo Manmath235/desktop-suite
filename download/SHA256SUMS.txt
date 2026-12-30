@@ -1,1 +1,1 @@
-15de36d5bc674d6d150e2d8ed47748771d5bd4bbc3ad7dd7297f5433286cc903  AsterDock-Setup.exe
+c5a3947196f8e7afe03053a82de7a944b678d00525be3e0f9e535e1c1e6f0f46  AsterDock-Setup.exe

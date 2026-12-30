@@ -194,10 +194,11 @@ fn to_item(n: &UserNotification) -> windows::core::Result<NotifItem> {
     let info = n.AppInfo()?;
     let app = info.DisplayInfo().and_then(|d| d.DisplayName()).map(|s| s.to_string_lossy()).unwrap_or_default();
     let aumid = info.AppUserModelId().map(|s| s.to_string_lossy()).unwrap_or_default();
-    let lines: Vec<String> = n
-        .Notification()?
-        .Visual()?
+    let visual = n.Notification()?.Visual()?;
+    let lines: Vec<String> = visual
         .GetBinding(&KnownNotificationBindings::ToastGeneric()?)
+        // Older apps use the kinds that came before it.
+        .or_else(|_| visual.Bindings()?.GetAt(0))
         .and_then(|b| b.GetTextElements())
         .map(|els| els.into_iter().filter_map(|t| t.Text().ok()).map(|s| s.to_string_lossy()).collect())
         .unwrap_or_default();

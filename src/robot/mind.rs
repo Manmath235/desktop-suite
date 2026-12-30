@@ -21,6 +21,15 @@ const SEEN_FOR: u64 = 6 * SECOND;
 const SAID: u64 = 4 * SECOND;
 /// The most alerts kept for later; the oldest go first.
 const MOST: usize = 50;
+/// This many messages wait their turn, or are told one by one after a break;
+/// older ones are passed over and only counted.
+const FEW: usize = 5;
+/// Messages of one conversation become one, up to about this many letters and
+/// lines: the newest must be on the card.
+const TOGETHER: (usize, usize) = (320, 7);
+/// Letters read in a second, and how long a message stays at least and most.
+const READ: u64 = 14;
+const MESSAGE: (u64, u64) = (10 * SECOND, 25 * SECOND);
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Alert {
@@ -36,9 +45,11 @@ pub enum Alert {
     Timer { minutes: u32 },
     /// Its own words: a greeting, or what came in the meantime.
     Says { title: String, text: String, wave: bool },
-    /// `count`: how many mails this stands for; the words are the newest's.
-    Mail { from: String, about: String, aumid: String, app: String, count: usize },
-    Message { app: String, title: String, text: String, aumid: String },
+    /// `id`: Windows' number for its notification; `at`: when it came (local
+    /// minutes).
+    Mail { id: u32, at: i64, from: String, text: String, aumid: String, app: String },
+    /// `ids`: one for each message in `text`.
+    Message { ids: Vec<u32>, at: i64, app: String, title: String, text: String, aumid: String },
     Finished { agent: String, project: String },
     /// Its small talk: only while there is nothing else.
     Chat(Talk),
@@ -53,10 +64,10 @@ impl Alert {
             Alert::Battery { .. } => 2,
             Alert::Todo { .. } | Alert::Reminder { .. } | Alert::Timer { .. } => NORMAL,
             Alert::Says { .. } => 4,
-            Alert::Mail { .. } => 5,
-            Alert::Message { .. } => 6,
-            Alert::Finished { .. } => 7,
-            Alert::Chat(_) => 8,
+            // In the order they came.
+            Alert::Mail { .. } | Alert::Message { .. } => 5,
+            Alert::Finished { .. } => 6,
+            Alert::Chat(_) => 7,
         }
     }
 
@@ -66,11 +77,24 @@ impl Alert {
             Alert::Meeting { link: Some(_), .. } => None,
             Alert::Approval { .. } => Some(60 * SECOND),
             Alert::Meeting { .. } | Alert::Battery { .. } | Alert::Todo { .. } | Alert::Reminder { .. } | Alert::Timer { .. } => Some(30 * SECOND),
-            Alert::Says { .. } | Alert::Mail { .. } | Alert::Message { .. } => Some(10 * SECOND),
+            Alert::Says { .. } => Some(10 * SECOND),
+            Alert::Mail { text, .. } | Alert::Message { text, .. } | Alert::Finished { project: text, .. } if text.len() > 40 => {
+                Some((5 * SECOND + text.chars().count() as u64 * SECOND / READ).clamp(MESSAGE.0, MESSAGE.1))
+            }
+            Alert::Mail { .. } | Alert::Message { .. } => Some(MESSAGE.0),
             Alert::Chat(t) if !t.buttons().is_empty() => Some(20 * SECOND),
             // The answer to a click when there is nothing: one short line.
             Alert::Chat(Talk::AllQuiet(..)) => Some(3 * SECOND),
             Alert::Finished { .. } | Alert::Chat(_) => Some(6 * SECOND),
+        }
+    }
+
+    /// The notifications it stands for; empty: it is no message.
+    fn ids(&self) -> &[u32] {
+        match self {
+            Alert::Mail { id, .. } => std::slice::from_ref(id),
+            Alert::Message { ids, .. } => ids,
+            _ => &[],
         }
     }
 
@@ -79,20 +103,44 @@ impl Alert {
         match (self, other) {
             (Alert::Meeting { what: a, at: b, .. }, Alert::Meeting { what: c, at: d, .. }) => (a, b) == (c, d),
             (Alert::Approval { key: a, .. }, Alert::Approval { key: b, .. }) => a == b,
-            (Alert::Mail { .. }, Alert::Mail { .. }) | (Alert::Battery { .. }, Alert::Battery { .. }) | (Alert::Says { .. }, Alert::Says { .. }) | (Alert::Chat(_), Alert::Chat(_)) => true,
+            (Alert::Mail { id: a, .. }, Alert::Mail { id: b, .. }) => a == b,
+            // One conversation; without a name for it, each is its own.
+            (Alert::Message { aumid: a, app: b, title: c, .. }, Alert::Message { aumid: d, app: e, title: f, .. }) => (a, b, c) == (d, e, f) && !c.is_empty() && c != b,
+            (Alert::Battery { .. }, Alert::Battery { .. }) | (Alert::Says { .. }, Alert::Says { .. }) | (Alert::Chat(_), Alert::Chat(_)) => true,
             (Alert::Todo { key: a, .. }, Alert::Todo { key: b, .. }) => a == b,
             (Alert::Finished { project: a, .. }, Alert::Finished { project: b, .. }) => a == b,
             _ => self == other,
         }
     }
 
-    /// The same thing with the newer words; several mails become one.
+    /// The same thing with the newer words; a conversation keeps the older
+    /// ones above them.
     fn merged(&self, newer: Alert) -> Alert {
         match (self, newer) {
-            (Alert::Mail { count: a, .. }, Alert::Mail { from, about, aumid, app, count }) => Alert::Mail { from, about, aumid, app, count: a + count },
+            (Alert::Message { ids: was, text: old, .. }, Alert::Message { ids, at, app, title, text, aumid }) => {
+                let ids = was.iter().filter(|i| !ids.contains(i)).chain(&ids).copied().collect();
+                Alert::Message { ids, at, app, title, text: together(old, &text), aumid }
+            }
             (_, newer) => newer,
         }
     }
+}
+
+/// `old` and `new` one beneath the other. What gets too long goes from the
+/// top, the newest message stays whole.
+fn together(old: &str, new: &str) -> String {
+    // Some apps send all of the conversation each time.
+    if new.contains(old) {
+        return new.into();
+    }
+    let mut kept = new.to_string();
+    for line in old.lines().rev() {
+        if kept.chars().count() + line.chars().count() > TOGETHER.0 || kept.lines().count() >= TOGETHER.1 {
+            break;
+        }
+        kept = format!("{line}\n{kept}");
+    }
+    kept
 }
 
 const NORMAL: u8 = 3;
@@ -141,6 +189,8 @@ pub struct Mind {
     /// Approvals nobody has answered: what it said, when, and how often.
     asked: HashMap<String, (Alert, u64, u8)>,
     quiet_until: Option<u64>,
+    /// Notifications that were too many to tell.
+    passed: Vec<u32>,
 }
 
 impl Mind {
@@ -196,8 +246,35 @@ impl Mind {
             None => self.held.push(a),
         }
         if self.held.len() > MOST {
-            self.held.remove(0);
+            let oldest = self.held.remove(0);
+            self.passed.extend(oldest.ids());
         }
+    }
+
+    /// The notifications it won't tell any more, for the number on its desk.
+    pub fn passed_over(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.passed)
+    }
+
+    /// Leaves the newest `FEW` messages of `all`.
+    fn only_few(all: &mut Vec<Alert>, passed: &mut Vec<u32>) {
+        let mut over = all.iter().filter(|a| !a.ids().is_empty()).count().saturating_sub(FEW);
+        all.retain(|a| {
+            let goes = over > 0 && !a.ids().is_empty();
+            if goes {
+                over -= 1;
+                passed.extend(a.ids());
+            }
+            !goes
+        });
+    }
+
+    /// Windows no longer has these: the user has seen to them. The one it
+    /// shows stays, as some are only ever there for a moment.
+    pub fn dealt_with(&mut self, gone: &HashSet<u32>) {
+        let open = |a: &Alert| a.ids().is_empty() || a.ids().iter().any(|i| !gone.contains(i));
+        self.waiting.retain(open);
+        self.held.retain(open);
     }
 
     pub fn tell(&mut self, a: Alert, w: World) {
@@ -218,6 +295,7 @@ impl Mind {
             None => self.waiting.push(a),
         }
         self.advance(w);
+        Self::only_few(&mut self.waiting, &mut self.passed);
     }
 
     /// Whether a meeting is no longer worth a word.
@@ -245,7 +323,8 @@ impl Mind {
             && !matches!(was.alert, Alert::Chat(_))
             && !(matches!(was.alert, Alert::Says { .. }) && w.now >= was.since + SAID)
         {
-            self.waiting.push(was.alert);
+            // Before whatever else waits.
+            self.waiting.insert(0, was.alert);
         }
         if let Alert::Approval { key, .. } = &next {
             let times = self.asked.get(key).map_or(0, |(_, _, n)| *n) + 1;
@@ -261,7 +340,8 @@ impl Mind {
                 // It waits for someone to look.
                 (s.unseen, s.until) = (true, Some(w.now + LOOK_AGAIN));
             } else if std::mem::take(&mut s.unseen) && !w.away {
-                s.until = Some(w.now + SEEN_FOR);
+                let read = if s.alert.ids().is_empty() { SEEN_FOR } else { s.alert.stays().unwrap_or(SEEN_FOR) };
+                s.until = Some(w.now + read);
             } else if let Some(s) = self.shown.take()
                 && w.away
             {
@@ -285,8 +365,8 @@ impl Mind {
         self.advance(w);
     }
 
-    /// The user is back, or the screen is free again: what came meanwhile, to
-    /// be told in one go. A single thing is told as itself.
+    /// The user is back, or the screen is free again. A few things are told
+    /// one by one; of more there is one sentence, and the newest messages.
     pub fn back(&mut self, w: World) -> Option<Missed> {
         if w.hidden || w.away || self.is_quiet(w.now) {
             return None;
@@ -295,15 +375,23 @@ impl Mind {
         let (asks, mut held): (Vec<_>, Vec<_>) = std::mem::take(&mut self.held).into_iter().partition(|a| matches!(a, Alert::Approval { ask: Some(_), .. }));
         asks.into_iter().for_each(|a| self.tell(a, w));
         held.retain(|a| !matches!(a, Alert::Finished { .. }) && !Self::over(a, w.minute));
-        if held.len() <= 1 {
+        if held.len() <= FEW {
             held.into_iter().for_each(|a| self.tell(a, w));
             self.advance(w);
             return None;
         }
         let mut m = Missed::default();
+        let mut news = Vec::new();
         for a in held {
             match a {
-                Alert::Mail { count, .. } => m.mails += count,
+                Alert::Mail { .. } => {
+                    m.mails += 1;
+                    news.push(a);
+                }
+                Alert::Message { ref ids, .. } => {
+                    m.others += ids.len();
+                    news.push(a);
+                }
                 Alert::Approval { ref key, ref agent, .. } => {
                     m.waiting.push(agent.clone());
                     self.asked.insert(key.clone(), (a.clone(), w.now, 2));
@@ -314,6 +402,7 @@ impl Mind {
         }
         m.waiting.sort();
         m.waiting.dedup();
+        news.into_iter().for_each(|a| self.tell(a, w));
         self.advance(w);
         Some(m)
     }
@@ -428,7 +517,19 @@ mod tests {
     }
 
     fn mail(from: &str) -> Alert {
-        Alert::Mail { from: from.into(), about: "Hi".into(), aumid: "m".into(), app: "Mail".into(), count: 1 }
+        let id = from.bytes().fold(0, |n, b| n * 31 + u32::from(b));
+        Alert::Mail { id, at: 1000, from: from.into(), text: "Hi".into(), aumid: "m".into(), app: "Mail".into() }
+    }
+
+    fn message(id: u32, title: &str, text: &str) -> Alert {
+        Alert::Message { ids: vec![id], at: 1000, app: "Slack".into(), title: title.into(), text: text.into(), aumid: "s".into() }
+    }
+
+    fn text(m: &Mind) -> &str {
+        match m.shown() {
+            Some(Alert::Message { text, .. } | Alert::Mail { text, .. }) => text,
+            _ => "",
+        }
     }
 
     fn meeting(at: i64, step: Step) -> Alert {
@@ -444,15 +545,76 @@ mod tests {
     }
 
     #[test]
-    fn mails_that_come_together_are_one() {
+    fn mails_that_come_together_are_told_one_after_the_other() {
         let mut m = Mind::default();
         m.tell(mail("Priya"), HERE);
         m.tell(mail("Amit"), later(10));
-        assert!(matches!(m.shown(), Some(Alert::Mail { from, count: 2, .. }) if from == "Amit"));
+        assert_eq!(m.shown(), Some(&mail("Priya")));
         m.tick(later(9_000), 0);
-        assert!(m.shown().is_some());
+        assert_eq!(m.shown(), Some(&mail("Priya")));
         m.tick(later(10_010), 0);
+        assert_eq!(m.shown(), Some(&mail("Amit")));
+        m.tick(later(20_020), 0);
         assert_eq!((m.shown(), m.holds()), (None, false), "seen, and done with");
+    }
+
+    #[test]
+    fn one_conversation_is_one_message_with_all_its_words() {
+        let mut m = Mind::default();
+        m.tell(message(1, "Amit", "Hello"), HERE);
+        m.tell(message(2, "Priya", "Lunch?"), HERE);
+        m.tell(message(3, "Amit", "Are you there?"), later(5_000));
+        assert_eq!(text(&m), "Hello\nAre you there?");
+        m.tick(later(14_000), 0);
+        assert_eq!(text(&m), "Hello\nAre you there?", "its time starts again");
+        m.tick(later(15_010), 0);
+        assert_eq!(text(&m), "Lunch?");
+        // The whole conversation again, and one too long to keep.
+        assert_eq!(together("Hello", "Hello\nYou"), "Hello\nYou");
+        assert_eq!(together(&format!("{}\nlast", "x".repeat(400)), "new"), "last\nnew");
+        assert_eq!(together(&"ok\n".repeat(20), "new"), format!("{}new", "ok\n".repeat(6)));
+        // Without a name of its own each stands for itself.
+        let mut m = Mind::default();
+        m.tell(message(1, "", "One"), HERE);
+        m.tell(message(2, "", "Two"), HERE);
+        assert_eq!(text(&m), "One");
+    }
+
+    #[test]
+    fn a_long_message_stays_as_long_as_it_takes_to_read() {
+        assert_eq!(message(1, "Amit", "Hello").stays(), Some(10_000));
+        let long = message(1, "Amit", &"word ".repeat(42)).stays().unwrap();
+        assert!((15_000..25_000).contains(&long), "{long}");
+        assert_eq!(message(1, "Amit", &"word ".repeat(400)).stays(), Some(25_000));
+    }
+
+    #[test]
+    fn of_a_flood_the_newest_are_told_and_the_rest_counted() {
+        let mut m = Mind::default();
+        for i in 0..9 {
+            m.tell(message(i, &format!("P{i}"), "Hi"), HERE);
+        }
+        // The first is shown, five wait.
+        assert_eq!(m.passed_over(), [1, 2, 3]);
+        assert!(m.passed_over().is_empty());
+        m.answered(HERE);
+        assert_eq!(m.shown(), Some(&message(4, "P4", "Hi")));
+    }
+
+    #[test]
+    fn what_was_read_elsewhere_is_not_told_any_more() {
+        let mut m = Mind::default();
+        for a in [message(1, "Amit", "Hello"), message(2, "Priya", "Lunch?"), mail("Ann"), message(3, "Priya", "Now?")] {
+            m.tell(a, HERE);
+        }
+        m.dealt_with(&HashSet::from([1, 2]));
+        assert_eq!(text(&m), "Hello", "it is being read");
+        m.answered(HERE);
+        assert_eq!(text(&m), "Lunch?\nNow?", "one of them is still new");
+        m.interrupted();
+        m.dealt_with(&HashSet::from([2, 3]));
+        m.back(HERE);
+        assert_eq!(m.shown(), Some(&mail("Ann")));
     }
 
     #[test]
@@ -466,7 +628,9 @@ mod tests {
         m.tick(later(3_600_000 / 60), 0);
         assert!(matches!(m.shown(), Some(Alert::Meeting { .. })), "it stays until answered");
         m.answered(HERE);
-        assert!(matches!(m.shown(), Some(Alert::Mail { count: 2, .. })));
+        assert_eq!(m.shown(), Some(&mail("Priya")), "where it was");
+        m.answered(HERE);
+        assert_eq!(m.shown(), Some(&mail("Amit")));
     }
 
     #[test]
@@ -531,7 +695,9 @@ mod tests {
         assert!(m.shown().is_some(), "nobody has touched the PC since");
         m.tick(later(13_000), 1_000);
         assert!(m.shown().is_some(), "somebody is there now");
-        m.tick(later(19_000), 500);
+        m.tick(later(22_900), 500);
+        assert!(m.shown().is_some(), "with time to read it");
+        m.tick(later(23_000), 500);
         assert_eq!((m.shown(), m.holds()), (None, false));
     }
 
@@ -561,10 +727,11 @@ mod tests {
     }
 
     #[test]
-    fn what_came_while_away_is_told_in_one_go() {
+    fn a_few_things_that_came_while_away_are_told_one_by_one() {
         let away = World { away: true, ..HERE };
+        let todo = Alert::Todo { text: "Rent".into(), key: 1 };
         let mut m = Mind::default();
-        for a in [mail("Priya"), mail("Amit"), Alert::Todo { text: "Rent".into(), key: 1 }] {
+        for a in [mail("Priya"), mail("Amit"), todo.clone()] {
             m.tell(a, away);
         }
         m.tell(approval("a"), away);
@@ -572,8 +739,38 @@ mod tests {
         m.tick(World { now: HERE.now + 60_000, ..away }, 120_000);
         assert_eq!((m.shown(), m.holds()), (None, true));
         assert_eq!(m.back(away), None, "still away");
-        assert_eq!(m.back(HERE), Some(Missed { mails: 2, waiting: vec!["Claude".into()], due: 1, others: 0 }));
-        assert!(!m.holds());
+        assert_eq!(m.back(HERE), None);
+        for a in [approval("a"), todo, mail("Priya"), mail("Amit")] {
+            assert_eq!(m.shown(), Some(&a));
+            m.answered(HERE);
+        }
+        assert!(m.idle());
+    }
+
+    #[test]
+    fn of_many_things_there_is_a_sentence_and_the_newest_messages() {
+        let away = World { away: true, ..HERE };
+        let mut m = Mind::default();
+        m.tell(mail("Priya"), away);
+        for i in 1..=6 {
+            m.tell(message(i, &format!("P{i}"), "Hi"), away);
+        }
+        m.tell(message(7, "P6", "Hello?"), away);
+        m.tell(Alert::Todo { text: "Rent".into(), key: 1 }, away);
+        let missed = m.back(HERE).expect("too many to tell each");
+        assert_eq!(missed, Missed { mails: 1, waiting: vec![], due: 1, others: 7 });
+        let hello = Alert::Says { title: "Welcome back".into(), text: String::new(), wave: true };
+        m.tell(hello.clone(), HERE);
+        assert_eq!(m.shown(), Some(&hello));
+        let mut told = Vec::new();
+        while m.shown().is_some() {
+            m.answered(HERE);
+            told.extend(m.shown().iter().flat_map(|a| a.ids().to_vec()));
+        }
+        let passed = m.passed_over();
+        assert!(!told.contains(&2) || !passed.contains(&2));
+        assert_eq!((told.len() + passed.len(), &told[told.len() - 2..]), (8, &[6, 7][..]), "none is lost");
+        assert!(told.len() <= FEW + 2, "{told:?}");
     }
 
     #[test]
@@ -598,7 +795,9 @@ mod tests {
         assert_eq!(m.back(HERE), None);
         let after = later(3_600_000);
         m.tick(after, 0);
-        assert!(m.back(after).is_some_and(|b| b.mails == 1 && b.waiting.len() == 1));
+        assert_eq!((m.back(after), m.shown()), (None, Some(&approval("a"))));
+        m.answered(after);
+        assert_eq!(m.shown(), Some(&mail("Priya")));
     }
 
     #[test]

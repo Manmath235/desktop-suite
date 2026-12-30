@@ -733,7 +733,7 @@ Is due now	Süresi şimdi doldu
 Is starting now	Şimdi başlıyor
 It is getting late	Geç oluyor
 It is in the Tools tab already.	Zaten Araçlar sekmesinde.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Toplantılarınızı, e-postalarınızı, kod aracılarınızı ve yapılacaklarınızı söyler. Ekranın alt kenarı boyunca sürükleyin.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	Toplantılarınızı, mesajlarınızı, kod aracılarınızı ve yapılacaklarınızı söyler. Ekranın alt kenarı boyunca sürükleyin.
 It types, has a coffee, goes for a walk and sleeps when you are away	Yazar, kahve içer, yürüyüşe çıkar ve siz yokken uyur
 Just checking in on you.	Sadece halinizi sormak istedim.
 Keep it up!	Böyle devam!
@@ -763,7 +763,6 @@ Stretch	Esneme
 Take five minutes	Beş dakika ayırın
 Talks to you	Sizinle konuşur
 The Tools tab is full: hide one to add another.	Araçlar sekmesi dolu: yenisini eklemek için birini gizleyin.
-The latest: {}	En yenisi: {}
 The others are only counted: the number on its desk	Diğerleri yalnızca sayılır: masasındaki sayı
 The rest can wait until tomorrow.	Gerisi yarına kalabilir.
 They started {} minutes ago	{} dakika önce başladı

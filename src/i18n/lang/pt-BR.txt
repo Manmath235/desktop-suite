@@ -733,7 +733,7 @@ Is due now	Vence agora
 Is starting now	Começa agora
 It is getting late	Está ficando tarde
 It is in the Tools tab already.	Já está na aba Ferramentas.
-It says your meetings, mails, coding agents and to-dos. Drag it along the screen's bottom edge.	Ele avisa sobre reuniões, e-mails, agentes de código e tarefas. Arraste-o pela borda inferior da tela.
+It says your meetings, messages, coding agents and to-dos. Drag it along the screen's bottom edge.	Ele avisa sobre reuniões, mensagens, agentes de código e tarefas. Arraste-o pela borda inferior da tela.
 It types, has a coffee, goes for a walk and sleeps when you are away	Digita, toma café, passeia e dorme quando você está longe
 Just checking in on you.	Só passando para saber de você.
 Keep it up!	Continue assim!
@@ -763,7 +763,6 @@ Stretch	Alongar
 Take five minutes	Tire cinco minutos
 Talks to you	Fala com você
 The Tools tab is full: hide one to add another.	A aba Ferramentas está cheia: oculte algo para adicionar outro.
-The latest: {}	O mais recente: {}
 The others are only counted: the number on its desk	Os outros são só contados: o número na mesa dele
 The rest can wait until tomorrow.	O resto pode esperar até amanhã.
 They started {} minutes ago	Começou há {} minutos

@@ -839,10 +839,10 @@ pub struct RobotCfg {
     pub enabled: bool,
     /// Percent of its usual size.
     pub size: f32,
-    /// Apps (by their names in Windows' notifications) it gets up for besides
-    /// mail apps and coding agents.
-    pub more_apps: Vec<String>,
-    /// Mail apps and coding agents it only counts.
+    /// Once the only apps besides mail and coding agents it got up for; now it
+    /// does for all.
+    pub more_apps: Gone,
+    /// Apps (by their names in Windows' notifications) it only counts.
     pub fewer_apps: Vec<String>,
     /// Types, has a coffee, walks and sleeps while nothing is to be told.
     pub lively: bool,
@@ -861,7 +861,7 @@ impl RobotCfg {
 
 impl Default for RobotCfg {
     fn default() -> Self {
-        Self { enabled: true, size: 100.0, more_apps: Vec::new(), fewer_apps: Vec::new(), lively: true, chats: true, answers: false }
+        Self { enabled: true, size: 100.0, more_apps: Gone::default(), fewer_apps: Vec::new(), lively: true, chats: true, answers: false }
     }
 }
 
