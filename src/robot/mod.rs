@@ -509,6 +509,8 @@ struct Robot {
     unread: HashSet<u32>,
     /// All that Windows had when it last looked.
     there: HashSet<u32>,
+    /// Those of them in which a coding agent asks something.
+    asking: Vec<Asking>,
     battery_said: bool,
     greet_from: u64,
     calendars_read: bool,
@@ -525,6 +527,14 @@ struct Robot {
     asks: Vec<Pending>,
     /// Takes them, if the user wants that.
     server: Option<pipe::Server>,
+}
+
+/// An agent's own notification of its question.
+struct Asking {
+    id: u32,
+    agent: String,
+    /// When it was heard (Unix ms).
+    at_ms: i64,
 }
 
 struct Pending {
@@ -605,6 +615,7 @@ impl Robot {
             todos_said: HashSet::new(),
             unread: HashSet::new(),
             there: HashSet::new(),
+            asking: Vec::new(),
             battery_said: false,
             greet_from: now + if feeds::feeds().is_empty() { GREET_AFTER } else { GREET_LATEST },
             calendars_read: false,
@@ -694,7 +705,7 @@ impl Robot {
                 } else if s.state == State::Waiting && was != Some(State::Waiting) {
                     self.mind.tell(Alert::Approval { key: s.id.clone(), agent, about: s.project.clone(), aumid: None, at_ms: now_ms(), ask: None }, w);
                 } else if s.state == State::Done && matches!(was, Some(State::Working | State::Waiting)) {
-                    self.mind.tell(Alert::Finished { agent, project: s.project.clone() }, w);
+                    self.mind.tell(Alert::Finished { agent, project: s.project.clone(), note: None }, w);
                 }
             }
         }
@@ -710,6 +721,7 @@ impl Robot {
         self.mind.keep(|a| !matches!(a, Alert::Approval { key, aumid: Some(_), .. } if !ids.contains(key)), w);
         self.unread.retain(|id| ids.contains(&notice_key(*id)));
         let now: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        self.asking.retain(|a| now.contains(&a.id));
         let gone: HashSet<u32> = std::mem::replace(&mut self.there, now).difference(&self.there).copied().collect();
         // With nobody there, or a full screen, one that goes was not read:
         // some only stay for a moment.
@@ -723,7 +735,11 @@ impl Robot {
     fn notice(&mut self, id: u32, app: &str, title: &str, body: &str, aumid: &str) {
         let about = || notice::about(app, title, body);
         let s = String::from;
-        let a = match notice::kind(app, title, body, &self.cfg) {
+        let kind = notice::kind(app, title, body, &self.cfg);
+        if kind == notice::Kind::Asks {
+            self.asking.push(Asking { id, agent: s(app), at_ms: now_ms() });
+        }
+        let a = match kind {
             notice::Kind::Counted => {
                 self.unread.insert(id);
                 return self.follow();
@@ -733,7 +749,7 @@ impl Robot {
             // The app's own notification of a question that is here already.
             notice::Kind::Asks if claude::is_app(aumid) && self.asks.iter().any(|p| now_ms() - p.at_ms() <= SAME_MS) => return,
             notice::Kind::Asks => Alert::Approval { key: notice_key(id), agent: s(app), about: about(), aumid: Some(s(aumid)), at_ms: now_ms(), ask: None },
-            notice::Kind::Done => Alert::Finished { agent: s(app), project: about() },
+            notice::Kind::Done => Alert::Finished { agent: s(app), project: about(), note: Some(id) },
             notice::Kind::Mail => Alert::Mail { id, at: remind::now(), from: if title.trim().is_empty() { s(app) } else { s(title.trim()) }, text: words::lines(app, "", body).join("\n"), aumid: s(aumid), app: s(app) },
             notice::Kind::Message => Alert::Message { ids: vec![id], at: remind::now(), app: s(app), title: s(title.trim()), text: s(body.trim()), aumid: s(aumid) },
         };
@@ -1529,6 +1545,11 @@ impl Robot {
         let Some(a) = self.mind.shown().cloned() else { return };
         let w = self.world();
         let mut glad = false;
+        // Answered here is read everywhere: on the island and in Windows too.
+        let read = if b == Button::Later { Vec::new() } else { notes(&a, &self.asking) };
+        if !read.is_empty() {
+            self.tx.send(AppEvent::NotificationsDone(read));
+        }
         match b {
             Button::Join => {
                 if let Alert::Meeting { link: Some(link), .. } = &a {
@@ -1628,6 +1649,21 @@ fn now_ms() -> i64 {
 
 fn notice_key(id: u32) -> String {
     format!("windows:{id}")
+}
+
+/// Windows' notifications that say what `a` says. A question that came from
+/// the hooks has one of `asking` beside it, if the agent's app told of it too.
+fn notes(a: &Alert, asking: &[Asking]) -> Vec<u32> {
+    match a {
+        Alert::Mail { id, .. } => vec![*id],
+        Alert::Message { ids, .. } => ids.clone(),
+        Alert::Finished { note, .. } => note.iter().copied().collect(),
+        Alert::Approval { key, agent, aumid, at_ms, .. } => {
+            let same = |n: &&Asking| if aumid.is_some() { notice_key(n.id) == *key } else { n.agent.eq_ignore_ascii_case(agent) && (n.at_ms - at_ms).abs() <= SAME_MS };
+            asking.iter().filter(same).map(|n| n.id).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Runs `f` on the robot, if there is one that isn't busy: Windows sends some
@@ -1943,6 +1979,19 @@ mod tests {
             wait(3_000);
         }
         shutdown();
+    }
+
+    #[test]
+    fn an_answer_clears_the_notifications_it_was_about() {
+        let asking = [(7, 5_000), (8, 60_000)].map(|(id, at_ms)| Asking { id, agent: "Claude".into(), at_ms });
+        let ask = |key: &str, aumid: Option<&str>, at_ms: i64| Alert::Approval { key: key.into(), agent: "claude".into(), about: String::new(), aumid: aumid.map(Into::into), at_ms, ask: None };
+        assert_eq!(notes(&ask(&notice_key(8), Some("c"), 5_000), &asking), [8], "its own only");
+        assert_eq!(notes(&ask("session", None, 6_000), &asking), [7], "the app told of the same question");
+        assert!(notes(&ask("session", None, 30_000), &asking).is_empty());
+        let message = Alert::Message { ids: vec![1, 2], at: 0, app: "Slack".into(), title: "Amit".into(), text: "Hi\nThere".into(), aumid: "s".into() };
+        assert_eq!(notes(&message, &asking), [1, 2], "all of the conversation it shows");
+        assert_eq!(notes(&Alert::Finished { agent: "Claude".into(), project: String::new(), note: Some(3) }, &asking), [3]);
+        assert!(notes(&Alert::Timer { minutes: 5 }, &asking).is_empty());
     }
 
     #[test]

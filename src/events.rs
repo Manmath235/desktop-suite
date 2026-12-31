@@ -102,6 +102,8 @@ pub enum AppEvent {
     ClipboardChanged,
     /// Every notification Windows currently holds.
     Notifications(Vec<crate::notifications::store::NotifItem>),
+    /// The user has answered these on the robot's message: they are read.
+    NotificationsDone(Vec<u32>),
     /// Whether Windows allowed reading notifications.
     NotificationAccess(bool),
     /// An app's picture, read for its notifications.

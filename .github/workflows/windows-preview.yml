@@ -43,6 +43,8 @@ jobs:
         run: cargo test --locked --target x86_64-pc-windows-msvc i18n::keys
       - name: Test the dock
         run: cargo test --locked --target x86_64-pc-windows-msvc -- calendar topbar popups joins_it taskbar::strip taskbar::lens taskbar::bar taskbar::buttons taskbar::numkeys taskbar::tasks settings::model switcher
+      - name: Test the notifications
+        run: cargo test --locked --target x86_64-pc-windows-msvc -- notifications robot::mind robot::tests taskbar::badges
   build:
     runs-on: windows-latest
     timeout-minutes: 30

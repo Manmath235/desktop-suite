@@ -3,7 +3,7 @@
 //! UI gets the full list as `AppEvent::Notifications` whenever it changes.
 
 use std::collections::hash_map::DefaultHasher;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
@@ -116,8 +116,10 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
     let mut active = true;
     let mut last = 0u64;
     let mut known = Known::new();
-    let mut send = |l: &UserNotificationListener| match read_all(l, &mut known) {
-        Ok(items) => {
+    let mut cleared = Cleared::default();
+    let mut send = |l: &UserNotificationListener, known: &mut Known, cleared: &Cleared| match read_all(l, known) {
+        Ok(all) => {
+            let items = cleared.others(all);
             let h = digest(&items);
             if h != last {
                 last = h;
@@ -126,7 +128,7 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
         }
         Err(e) => log::debug(&format!("notifications read failed: {e}")),
     };
-    send(l);
+    send(l, &mut known, &cleared);
     while let Some(cmd) = next(rx, (active && !events).then_some(Duration::from_millis(POLL_MS))) {
         match cmd {
             Cmd::Active(on) => {
@@ -136,18 +138,20 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
                 }
             }
             Cmd::Dismiss(id) => {
+                cleared.add(&known, |k| k == id);
                 if let Err(e) = l.RemoveNotification(id) {
                     log::debug(&format!("dismiss failed: {e}"));
                 }
             }
             Cmd::DismissAll => {
+                cleared.add(&known, |_| true);
                 if let Err(e) = l.ClearNotifications() {
                     log::debug(&format!("dismiss all failed: {e}"));
                 }
             }
             Cmd::Refresh | Cmd::Stop => {}
         }
-        send(l);
+        send(l, &mut known, &cleared);
     }
 }
 
@@ -164,11 +168,30 @@ fn next(rx: &Receiver<Cmd>, wait: Option<Duration>) -> Option<Cmd> {
     }
 }
 
-/// The notifications read before, by their number and time: a notification
-/// never changes, so only new ones are read in full.
-type Known = HashMap<(u32, i64), NotifItem>;
+/// A notification's number, and when it came as Windows counts.
+type Key = (u32, i64);
 
-fn read_all(l: &UserNotificationListener, known: &mut Known) -> windows::core::Result<Vec<NotifItem>> {
+/// The notifications read before: a notification never changes, so only new
+/// ones are read in full.
+type Known = HashMap<Key, NotifItem>;
+
+/// What the user is done with. Windows may take its time to remove one, or
+/// not do it at all: here it is gone at once, and doesn't come back.
+#[derive(Default)]
+struct Cleared(HashSet<Key>);
+
+impl Cleared {
+    /// Those of `known` whose number is `which`.
+    fn add(&mut self, known: &Known, which: impl Fn(u32) -> bool) {
+        self.0.extend(known.keys().filter(|k| which(k.0)));
+    }
+
+    fn others(&self, all: Vec<(Key, NotifItem)>) -> Vec<NotifItem> {
+        all.into_iter().filter(|(k, _)| !self.0.contains(k)).map(|(_, i)| i).collect()
+    }
+}
+
+fn read_all(l: &UserNotificationListener, known: &mut Known) -> windows::core::Result<Vec<(Key, NotifItem)>> {
     let list = l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?;
     let mut out = Vec::new();
     let mut now = Known::new();
@@ -181,7 +204,7 @@ fn read_all(l: &UserNotificationListener, known: &mut Known) -> windows::core::R
         match item {
             Ok(i) => {
                 now.insert(key, i.clone());
-                out.push(i);
+                out.push((key, i));
             }
             Err(e) => log::debug(&format!("notification skipped: {e}")),
         }
@@ -236,6 +259,20 @@ mod tests {
         assert!(matches!(next(&rx, soon), Some(Cmd::Dismiss(7))));
         assert!(next(&rx, soon).is_none());
         drop(windows);
+    }
+
+    #[test]
+    fn what_was_cleared_stays_away_although_windows_still_has_it() {
+        let item = |id: u32| NotifItem { id, aumid: String::new(), app: "Chat".into(), title: format!("t{id}"), body: String::new(), at_ms: 0 };
+        let list = |keys: &[Key]| keys.iter().map(|k| (*k, item(k.0))).collect::<Vec<_>>();
+        let left = |c: &Cleared, keys: &[Key]| c.others(list(keys)).iter().map(|i| i.id).collect::<Vec<_>>();
+        let known: Known = list(&[(1, 10), (2, 20), (3, 30)]).into_iter().collect();
+        let mut c = Cleared::default();
+        c.add(&known, |id| id == 2);
+        assert_eq!(left(&c, &[(1, 10), (2, 20), (3, 30)]), [1, 3]);
+        c.add(&known, |_| true);
+        assert_eq!(left(&c, &[(1, 10), (2, 20), (3, 30), (4, 40)]), [4], "only what is new");
+        assert_eq!(left(&c, &[(2, 50)]), [2], "another one with a number that was used before");
     }
 
     #[test]

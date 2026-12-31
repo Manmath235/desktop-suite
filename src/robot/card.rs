@@ -446,7 +446,7 @@ mod tests {
             ("message-lines", message("Amit", &"漢字\n".repeat(30))),
             ("todo", Alert::Todo { text: "Pay rent".into(), key: 1 }),
             ("hello", words::hello(9 * 60, &[630, 700, 800], 1, None)),
-            ("done", Alert::Finished { agent: "Claude".into(), project: "desktop-suite".into() }),
+            ("done", Alert::Finished { agent: "Claude".into(), project: "desktop-suite".into(), note: None }),
         ]
     }
 

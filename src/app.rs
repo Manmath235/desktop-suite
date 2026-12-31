@@ -1598,6 +1598,7 @@ impl App {
             | AppEvent::Search(_)
             | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
+            | AppEvent::NotificationsDone(_)
             | AppEvent::NotificationAccess(_)
             | AppEvent::Controls(_) => self.route_to_panels(&e),
             AppEvent::Volume { .. }

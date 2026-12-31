@@ -126,7 +126,7 @@ pub fn card(a: &Alert, minute: i64) -> Card {
             let (head, rest) = said.split_first().map_or((name.trim(), String::new()), |(h, r)| (*h, r.join("\n")));
             Card { app: app(aumid), ..of(name, '\u{EA8F}', head.to_string(), rest, &[Button::Open, Button::Close, Button::Later]) }
         }
-        Alert::Finished { agent, project } => of(agent, crate::agents::GLYPH, trf("{} is done", &[agent]), project.clone(), &[]),
+        Alert::Finished { agent, project, .. } => of(agent, crate::agents::GLYPH, trf("{} is done", &[agent]), project.clone(), &[]),
     }
 }
 

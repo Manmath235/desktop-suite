@@ -50,7 +50,8 @@ pub enum Alert {
     Mail { id: u32, at: i64, from: String, text: String, aumid: String, app: String },
     /// `ids`: one for each message in `text`.
     Message { ids: Vec<u32>, at: i64, app: String, title: String, text: String, aumid: String },
-    Finished { agent: String, project: String },
+    /// `note`: Windows' number, if a notification said so.
+    Finished { agent: String, project: String, note: Option<u32> },
     /// Its small talk: only while there is nothing else.
     Chat(Talk),
 }

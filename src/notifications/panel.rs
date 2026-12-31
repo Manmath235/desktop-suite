@@ -12,7 +12,7 @@ use super::listener::Listener;
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use super::swipe::{Lift, Swipe};
 use crate::clipboard::panel::relative_time;
-use crate::config::Rgba;
+use crate::config::{Config, Rgba};
 use crate::events::AppEvent;
 use crate::i18n::tr;
 use crate::layout::RectF;
@@ -63,10 +63,38 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
 /// The badge on the closed island counts at most this many (#73).
 const BADGE_MOST: usize = 9;
 
-/// Unread notifications after `fresh` new ones: they add up while the tab
-/// is closed, and are all seen while it is open.
-fn unread_after(unread: usize, fresh: usize, open: bool) -> usize {
-    if open { 0 } else { unread + fresh }
+/// Every notification heard of, also those that have gone: one that Windows
+/// lists again later is not news, nor is one from before this program.
+#[derive(Default)]
+struct Heard {
+    /// When the one with this number came (Unix ms).
+    at: HashMap<u32, i64>,
+    /// When this program started to listen.
+    since: i64,
+}
+
+impl Heard {
+    /// Hears of `items`; the numbers of those that are not news. `listed`:
+    /// what was in the list before them.
+    fn old_ones(&mut self, items: &[NotifItem], listed: &HashSet<u32>, now: i64) -> HashSet<u32> {
+        // The clock was ahead at the start and has been put right.
+        if now < self.since {
+            self.since = 0;
+        }
+        // Another time for a number: its words have changed, or, when that one
+        // had gone, Windows uses the number again.
+        let old = |i: &&NotifItem| i.at_ms < self.since || self.at.get(&i.id).is_some_and(|at| *at == i.at_ms || listed.contains(&i.id));
+        let ids = items.iter().filter(old).map(|i| i.id).collect();
+        self.at.extend(items.iter().map(|i| (i.id, i.at_ms)));
+        ids
+    }
+}
+
+/// The unread notifications once Windows lists `listed`, `fresh` of them new:
+/// they add up while the tab is closed until they are gone, and are all seen
+/// while it is open.
+fn unread_after(unread: &HashSet<u32>, fresh: &[u32], listed: &HashSet<u32>, open: bool) -> HashSet<u32> {
+    if open { HashSet::new() } else { unread.iter().chain(fresh).filter(|i| listed.contains(i)).copied().collect() }
 }
 
 /// The small count on the closed island; none while all are read.
@@ -113,8 +141,9 @@ pub struct NotifPanel {
     access: Access,
     listener: Option<Listener>,
     primed: bool,
-    /// New notifications since the tab was last open.
-    unread: usize,
+    heard: Heard,
+    /// New notifications since the tab was last open that are still there.
+    unread: HashSet<u32>,
     is_open: bool,
     scroll: f32,
     clear_armed: Option<u64>,
@@ -128,12 +157,17 @@ pub struct NotifPanel {
 impl NotifPanel {
     pub fn new(ctx_tx: &crate::events::EventSender) -> Self {
         crate::ui::app_icons::start(ctx_tx.clone());
+        Self::with(Some(Listener::start(ctx_tx.clone())))
+    }
+
+    fn with(listener: Option<Listener>) -> Self {
         NotifPanel {
             store: NotifStore::default(),
             access: Access::Waiting,
-            listener: Some(Listener::start(ctx_tx.clone())),
+            listener,
             primed: false,
-            unread: 0,
+            heard: Heard { since: now_unix_ms(), ..Heard::default() },
+            unread: HashSet::new(),
             is_open: false,
             scroll: 0.0,
             clear_armed: None,
@@ -143,22 +177,24 @@ impl NotifPanel {
         }
     }
 
-    fn take_list(&mut self, items: &[NotifItem], ctx: &Ctx) {
+    fn take_list(&mut self, items: &[NotifItem], cfg: &Config) {
+        let listed: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
+        let known = self.heard.old_ones(items, &listed, now_unix_ms());
         // What was turned off in Windows stays off here too.
         let mut looked: HashMap<String, Allowed> = HashMap::new();
         let mut allowed = |i: &NotifItem| *looked.entry(i.aumid.clone()).or_insert_with(|| windows_settings::for_app(&i.aumid));
         let kept: Vec<NotifItem> = items.iter().filter(|i| allowed(i) != Allowed::Nothing).cloned().collect();
-        let without = ctx.cfg.notifications.without_banners;
+        let without = cfg.notifications.without_banners;
         let banners: HashSet<u32> = kept.iter().filter(|i| windows_settings::pops(allowed(i), without)).map(|i| i.id).collect();
         let items = &kept[..];
-        let known: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
-        let fresh = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
+        let fresh = new_popups(&known, items, &cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
         // The robot decides itself which ones it says.
-        if ctx.cfg.popups.notifications || crate::robot::is_on() {
+        if cfg.popups.notifications || crate::robot::is_on() {
             self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { id: i.id, app: i.app.clone(), title: i.title.clone(), body: i.body.clone(), aumid: i.aumid.clone() }));
         }
-        self.unread = unread_after(self.unread, fresh.len(), self.is_open);
         let ids: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        let fresh: Vec<u32> = fresh.iter().map(|i| i.id).collect();
+        self.unread = unread_after(&self.unread, &fresh, &ids, self.is_open);
         self.store.sync(&ids);
         for i in items {
             self.store.upsert(i.clone());
@@ -181,6 +217,7 @@ impl NotifPanel {
 
     fn dismiss(&mut self, id: u32) {
         self.store.remove(id);
+        self.unread.remove(&id);
         if let Some(l) = &self.listener {
             l.dismiss(id);
         }
@@ -260,7 +297,7 @@ impl Panel for NotifPanel {
 
     fn on_open(&mut self, _ctx: &mut Ctx) {
         self.is_open = true;
-        self.unread = 0;
+        self.unread.clear();
         crate::robot::list_seen();
     }
 
@@ -347,7 +384,11 @@ impl Panel for NotifPanel {
             }
             AppEvent::Notifications(items) if ctx.cfg.notifications.enabled => {
                 self.access = Access::Allowed;
-                self.take_list(items, ctx);
+                self.take_list(items, ctx.cfg);
+                true
+            }
+            AppEvent::NotificationsDone(ids) => {
+                ids.iter().for_each(|id| self.dismiss(*id));
                 true
             }
             _ => false,
@@ -406,7 +447,7 @@ impl Panel for NotifPanel {
     }
 
     fn strip_indicator(&self) -> Option<StripIndicator> {
-        unread_badge(self.unread).map(|n| StripIndicator { glyph: GLYPH_DOT, color: DANGER, badge: Some(n) })
+        unread_badge(self.unread.len()).map(|n| StripIndicator { glyph: GLYPH_DOT, color: DANGER, badge: Some(n) })
     }
 }
 
@@ -443,9 +484,61 @@ mod tests {
 
     #[test]
     fn new_notifications_add_up_until_the_tab_is_opened() {
-        assert_eq!(unread_after(0, 2, false), 2);
-        assert_eq!(unread_after(2, 1, false), 3);
-        assert_eq!(unread_after(3, 4, true), 0, "seen while the tab is open");
+        let set = |ids: &[u32]| ids.iter().copied().collect::<HashSet<u32>>();
+        let two = unread_after(&set(&[]), &[1, 2], &set(&[1, 2]), false);
+        assert_eq!(two, set(&[1, 2]));
+        assert_eq!(unread_after(&two, &[3], &set(&[1, 2, 3]), false), set(&[1, 2, 3]));
+        assert_eq!(unread_after(&two, &[3], &set(&[2, 3]), false), set(&[2, 3]), "one was read elsewhere");
+        assert!(unread_after(&two, &[3], &set(&[1, 2, 3]), true).is_empty(), "seen while the tab is open");
+    }
+
+    #[test]
+    fn an_old_notification_is_never_news_again() {
+        let at = |id: u32, at_ms: i64| NotifItem { at_ms, ..n(id, "Chat") };
+        let none = HashSet::new();
+        let mut h = Heard { since: 100, ..Heard::default() };
+        assert_eq!(h.old_ones(&[at(1, 50), at(2, 150)], &none, 200), HashSet::from([1]), "one is from before the start");
+        // Windows' list was empty for a moment, or it was cleared here.
+        assert_eq!(h.old_ones(&[at(1, 50), at(2, 150), at(3, 210)], &none, 220), HashSet::from([1, 2]));
+        // Its words change while it is there; later its number is used again.
+        assert_eq!(h.old_ones(&[at(3, 230)], &HashSet::from([3]), 240), HashSet::from([3]));
+        assert!(h.old_ones(&[at(3, 300)], &none, 310).is_empty());
+        // The clock was two hours ahead when this started.
+        let mut h = Heard { since: 9_000, ..Heard::default() };
+        assert!(h.old_ones(&[at(1, 1_900)], &none, 2_000).is_empty());
+    }
+
+    #[test]
+    fn a_new_notification_does_not_bring_the_cleared_ones_back() {
+        let cfg = Config::default();
+        let mut panel = NotifPanel::with(None);
+        let start = panel.heard.since;
+        let at = |id: u32| NotifItem { at_ms: start + i64::from(id), ..n(id, "Chat") };
+        let told = |p: &mut NotifPanel| p.take_popups().iter().map(|k| if let PopupKind::Notification { id, .. } = k { *id } else { 0 }).collect::<Vec<_>>();
+        panel.take_list(&[], &cfg);
+        panel.take_list(&[at(1), at(2), at(3)], &cfg);
+        assert_eq!(told(&mut panel), [1, 2, 3]);
+        // The user is done with them, but Windows still has them.
+        [1, 2, 3].into_iter().for_each(|id| panel.dismiss(id));
+        panel.take_list(&[at(1), at(2), at(3), at(4)], &cfg);
+        assert_eq!(told(&mut panel), [4]);
+        assert_eq!(panel.unread, HashSet::from([4]));
+        // All of them are away for a moment.
+        panel.take_list(&[], &cfg);
+        panel.take_list(&[at(1), at(2), at(3), at(4), at(5)], &cfg);
+        assert_eq!(told(&mut panel), [5]);
+    }
+
+    #[test]
+    fn what_was_answered_on_the_robot_is_no_longer_counted() {
+        let mut panel = NotifPanel::with(None);
+        panel.store.items = vec![n(1, "Mail"), n(2, "Chat"), n(3, "Chat")];
+        panel.unread = HashSet::from([1, 2, 3]);
+        [2, 3].into_iter().for_each(|id| panel.dismiss(id));
+        assert_eq!(panel.store.items.iter().map(|i| i.id).collect::<Vec<_>>(), [1]);
+        assert_eq!(panel.strip_indicator().and_then(|s| s.badge).as_deref(), Some("1"));
+        panel.dismiss(1);
+        assert!(panel.strip_indicator().is_none());
     }
 
     #[test]

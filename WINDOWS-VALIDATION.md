@@ -23,7 +23,7 @@ You are working on AsterDock 0.5.1, a native Rust island/dock with an optional W
 - [ ] AI metric loader disabled by default. Use fixture then actual user-authorized local logs. Stale/absent metrics explicit; no tokens/credentials or provider network calls.
 - [ ] Verify hooks install/remove and backups on temporary configs before enabling on real user profile. Update providers if event schemas differ.
 - [ ] Opt-in one-time permission review in disposable project: allow, deny, terminal fallback, insufficient/incomplete input, oversized input, unsupported tool, closing window, expiration, parallel requests, disabled marker, and missing PowerShell. Confirm output exactly matches supported provider schema. No automatic or permanent permissions.
-- [ ] Notifications: the robot and the tab hear them with Windows' permission, and nothing breaks without it. Never reuse upstream certificates or suppress system notifications.
+- [ ] Notifications: the robot and the tab hear them with Windows' permission, and nothing breaks without it. Open or OK on the robot's message also takes it from the island's count and from Windows; Later leaves it. A new one is told alone, not with old ones. Never reuse upstream certificates or suppress system notifications.
 - [ ] Signing in starts it once (Run key); turning Start with Windows off, and uninstalling, removes the entry.
 - [ ] Measure idle CPU, memory, battery use; avoid polling improvements that increase wakeups. Test restart, Explorer restart, suspend, fullscreen and quitting both tray processes.
 - [ ] Record genuine test results; fix defects rather than label untested features complete. Final installer/signing is outside this phase.
